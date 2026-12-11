@@ -57,6 +57,49 @@ public sealed class StarlightAuthApi(HttpClient http, SettingsService settings, 
     public string BuildLauncherLoginUrl(bool steam, string state)
         => new Uri(ApiUrl, $"api/{(steam ? "steam" : "discord")}-auth/launcher-login?state={Uri.EscapeDataString(state)}").ToString();
 
+    /// <summary>
+    ///    Asks the auth server whether the browser login started with <paramref name="verifier"/> has finished.
+    ///    Returns nothing while it is still pending or the server could not be reached, so the caller keeps polling.
+    /// </summary>
+    public async Task<(HandoffResult? Handoff, string? Error)> ClaimHandoffAsync(bool steam, string verifier, CancellationToken cancel)
+    {
+        try
+        {
+            using var timeout = Linked(cancel);
+            using var resp = await http.PostAsync(
+                new Uri(ApiUrl, $"api/{(steam ? "steam" : "discord")}-auth/claim"),
+                JsonContent.Create(new { verifier }),
+                timeout.Token);
+
+            if (resp.StatusCode != HttpStatusCode.OK)
+            {
+                if (resp.StatusCode != HttpStatusCode.NoContent)
+                    Log.Debug("Handoff claim answered {Status}", resp.StatusCode);
+
+                return (null, null);
+            }
+
+            var claim = await resp.Content.ReadFromJsonAsync<HandoffClaim>(cancellationToken: timeout.Token);
+            if (!string.IsNullOrWhiteSpace(claim?.Error))
+                return (null, claim.Error);
+
+            return string.IsNullOrEmpty(claim?.Token)
+                ? (null, null)
+                : (new HandoffResult(claim.Token, claim.Refresh, claim.Session, null), null);
+        }
+        catch (OperationCanceledException) when (cancel.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception e)
+        {
+            Log.Debug(e, "Could not poll the auth server for the login handoff");
+            return (null, null);
+        }
+    }
+
+    private sealed record HandoffClaim(string? Token, string? Refresh, string? Session, string? Error);
+
     public async Task<string?> CreateSs14ChallengeAsync(CancellationToken cancel)
     {
         try

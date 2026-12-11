@@ -6,6 +6,7 @@ using Starlight.Launcher.WebUI.Models.DiscordAuthService;
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Security.Cryptography;
+using System.Text;
 using System.Web;
 
 namespace Starlight.Launcher.Services.Auth;
@@ -15,7 +16,8 @@ namespace Starlight.Launcher.Services.Auth;
 /// </summary>
 public abstract class StarlightOAuthService(StarlightAuthApi api, LoginManager loginManager)
 {
-    private static readonly TimeSpan _flowTimeout = TimeSpan.FromMinutes(5);
+    private static readonly TimeSpan _flowTimeout = TimeSpan.FromMinutes(10);
+    private static readonly TimeSpan _claimInterval = TimeSpan.FromSeconds(2);
 
     private readonly ConcurrentDictionary<string, TaskCompletionSource<HandoffResult>> _pending = new();
 
@@ -98,7 +100,7 @@ public abstract class StarlightOAuthService(StarlightAuthApi api, LoginManager l
     private async Task<(HandoffResult Handoff, (Guid UserId, string Username) User)> AuthorizeAsync(
         CancellationToken cancel, Func<string, Task>? beforeBrowser = null)
     {
-        var state = GenerateState();
+        var (verifier, state) = GenerateState();
         var tcs = new TaskCompletionSource<HandoffResult>(TaskCreationOptions.RunContinuationsAsynchronously);
         _pending[state] = tcs;
 
@@ -126,7 +128,19 @@ public abstract class StarlightOAuthService(StarlightAuthApi api, LoginManager l
 
             HandoffResult handoff;
             await using (timeoutCts.Token.Register(() => tcs.TrySetCanceled(timeoutCts.Token)))
-                handoff = await tcs.Task;
+            {
+                // the deep link is the fast path; polling covers a protocol handler or ipc pipe that never delivers it
+                var claiming = ClaimUntilDoneAsync(verifier, tcs, timeoutCts.Token);
+                try
+                {
+                    handoff = await tcs.Task;
+                }
+                finally
+                {
+                    await timeoutCts.CancelAsync();
+                    await claiming;
+                }
+            }
 
             var user = await GetUserAsync(handoff.Token, cancel);
             return (handoff, user);
@@ -134,6 +148,26 @@ public abstract class StarlightOAuthService(StarlightAuthApi api, LoginManager l
         finally
         {
             _ = _pending.TryRemove(state, out _);
+        }
+    }
+
+    private async Task ClaimUntilDoneAsync(string verifier, TaskCompletionSource<HandoffResult> tcs, CancellationToken cancel)
+    {
+        try
+        {
+            while (!tcs.Task.IsCompleted)
+            {
+                await Task.Delay(_claimInterval, cancel);
+
+                var (handoff, error) = await Api.ClaimHandoffAsync(IsSteam, verifier, cancel);
+                if (error != null)
+                    _ = tcs.TrySetException(Error(error));
+                else if (handoff != null && tcs.TrySetResult(handoff))
+                    Log.Information("{Provider} login picked up from the server instead of the deep link", DisplayName);
+            }
+        }
+        catch (OperationCanceledException)
+        {
         }
     }
 
@@ -222,10 +256,12 @@ public abstract class StarlightOAuthService(StarlightAuthApi api, LoginManager l
         return string.Equals(segment, ProviderSlug, StringComparison.OrdinalIgnoreCase);
     }
 
-    private static string GenerateState()
+    private static (string Verifier, string State) GenerateState()
     {
         Span<byte> bytes = stackalloc byte[32];
         RandomNumberGenerator.Fill(bytes);
-        return Convert.ToHexString(bytes);
+        var verifier = Convert.ToHexString(bytes);
+        var state = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(verifier)));
+        return (verifier, state);
     }
 }
