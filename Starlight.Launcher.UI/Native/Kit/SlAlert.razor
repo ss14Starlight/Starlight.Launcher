@@ -1,0 +1,29 @@
+@inherits SlContainerComponent
+
+<div class="@Classes("sl-alert", $"sl-alert-{Variant.Css()}", $"sl-alert-{Severity.Css()}", Dense ? "sl-dense" : null, Square ? null : "sl-rounded")" style="@Style" @attributes="Attributes">
+    @if (!NoIcon)
+    {
+        <sl-icon icon="@(Icon ?? DefaultIcon)" class="sl-alert-icon" />
+    }
+    <div class="sl-alert-message">@ChildContent</div>
+</div>
+
+@code {
+    [Parameter] public Severity Severity { get; set; }
+    [Parameter] public Variant Variant { get; set; } = Variant.Text;
+    [Parameter] public bool Dense { get; set; }
+    [Parameter] public bool Square { get; set; }
+    [Parameter] public bool NoIcon { get; set; }
+    [Parameter] public string? Icon { get; set; }
+
+    private string DefaultIcon => For(Severity);
+
+    internal static string For(Severity severity) => severity switch
+    {
+        Severity.Success => Icons.Material.Outlined.CheckCircle,
+        Severity.Warning => Icons.Material.Outlined.ReportProblem,
+        Severity.Error => Icons.Material.Outlined.ErrorOutline,
+        Severity.Info => Icons.Material.Outlined.Info,
+        _ => Icons.Material.Outlined.EventNote,
+    };
+}

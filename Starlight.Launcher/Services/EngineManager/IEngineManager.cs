@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Microsoft.Data.Sqlite;
 using Robust.Launcher.Api.Models;
 using static Robust.Launcher.Api.Utility.Helpers;
@@ -17,8 +18,18 @@ public interface IEngineManager
 
     Task<EngineModuleManifest> GetEngineModuleManifest(CancellationToken cancel = default);
 
+    /// <summary>
+    ///     Checks up front that an engine version may run, asking the player if needed.
+    /// </summary>
+    Task EnsureEngineAllowedAsync(
+        string engineVersion,
+        EngineLaunchTrust trust,
+        bool interactive = true,
+        CancellationToken cancel = default);
+
     Task<EngineInstallationResult> DownloadEngineIfNecessary(
         string engineVersion,
+        EngineLaunchTrust trust,
         DownloadProgressCallback? progress = null,
         bool interactive = true,
         CancellationToken cancel = default);
@@ -37,7 +48,9 @@ public interface IEngineManager
         string moduleName,
         string moduleVersion,
         EngineModuleManifest manifest,
+        EngineLaunchTrust trust,
         DownloadProgressCallback? progress = null,
+        bool interactive = true,
         CancellationToken cancel = default);
 
     Task DoEngineCullMaybeAsync(SqliteConnection contenCon);
@@ -57,13 +70,32 @@ public interface IEngineManager
             .Where(kv => engineVersionObj >= kv.Version)
             .MaxBy(kv => kv.Version);
 
-        return selectedVersion == null
-            ? throw new UpdateException("Unable to find suitable module version in manifest!")
-            : selectedVersion.Key;
+        if (selectedVersion == null)
+            throw new UpdateException("Unable to find suitable module version in manifest!");
+
+        // Redirect targets may be newer than the engine: the manifest vouches for them.
+        var key = selectedVersion.Key;
+        var versionData = selectedVersion.Value;
+        var seen = new HashSet<string> { key };
+        while (versionData.Redirect is { } redirect)
+        {
+            if (!seen.Add(redirect))
+                throw new UpdateException($"Module {moduleName} has a version redirect loop in manifest!");
+
+            if (!moduleData.Versions.TryGetValue(redirect, out var redirected))
+                throw new UpdateException($"Module {moduleName} redirects to version {redirect}, which is not in manifest!");
+
+            key = redirect;
+            versionData = redirected;
+        }
+
+        return key;
     }
 }
 
 public sealed class ForeignEngineSourceException(string message) : Exception(message);
+
+public sealed class InsecureEngineException(string message) : UpdateException(message);
 
 public record struct EngineInstallationResult(string Version, bool Changed);
 
@@ -77,7 +109,8 @@ public sealed record EngineModuleData(
 
 public sealed record EngineModuleVersionData(
     Dictionary<string, EngineModulePlatformData> Platforms,
-    bool Insecure = false
+    bool Insecure = false,
+    [property: JsonPropertyName("redirect")] string? Redirect = null
 );
 
 public sealed record EngineModulePlatformData(

@@ -1,0 +1,47 @@
+@using Starlight.Launcher.UI.Components.Pages
+@using Starlight.Launcher.UI.Localization;
+
+@inherits LocalizedComponentBase
+
+<SlStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
+    <SlIconButton Icon="@Icons.Material.Filled.ArrowBack" Class="icon-btn-ghost"
+                    OnClick="() => OnModeSwitch?.Invoke(Mode.AccountList)" Disabled="_busy" />
+    <SlText Typo="Typo.h5">@L["auth-menu-link-account-title"]</SlText>
+</SlStack>
+
+<SlText Class="mb-3 sl-text-secondary">
+    @L["auth-menu-link-account-hint"]
+</SlText>
+
+<SlTextField @bind-Value="Username"
+                Label="@L["auth-menu-username-label"]" Immediate="true" Disabled="_busy" Class="mb-3 auth-field" />
+
+<SlTextField @bind-Value="_password"
+              Label="@L["auth-menu-password-label"]"
+              InputType="InputType.Password" Immediate="true" Disabled="_busy" Class="mb-3 auth-field"
+              OnKeyDown="OnLinkKey" />
+
+@if (_tfaRequired)
+{
+    <SlTextField @bind-Value="_tfaCode"
+                  Label="@L["auth-menu-2fa-label"]" Immediate="true" Disabled="_busy" Class="mb-3 auth-field"
+                  OnKeyDown="OnLinkKey" />
+}
+
+@if (!string.IsNullOrEmpty(_error))
+{
+    <SlAlert Severity="Severity.Error" Class="mb-3 error-alert">@_error</SlAlert>
+}
+
+<SlButton Variant="Variant.Filled" Color="Color.Primary"
+            FullWidth="true" Disabled="_busy" OnClick="DoLinkAccount" Class="cta-btn-primary">
+    @if (_busy)
+    {
+        <SlProgressCircular Size="Size.Small" Class="mr-2" />
+        <span>@L["auth-menu-link-account-busy"]</span>
+    }
+    else
+    {
+        <span>@L["auth-menu-link-account-confirm"]</span>
+    }
+</SlButton>

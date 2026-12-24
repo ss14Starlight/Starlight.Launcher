@@ -1,5 +1,6 @@
 connecting-dialog-access-denied = Nessun permesso di scrittura nella cartella dati "{ $path }". Scegli un'altra cartella nelle impostazioni o avvia il launcher come amministratore.
 connecting-dialog-download-stalled = Il download ha smesso di ricevere dati. Controlla la connessione o prova a disattivare VPN/proxy, poi riconnettiti. I file già scaricati verranno conservati.
+connecting-dialog-insecure-engine = Questo server richiede un motore di gioco non sicuro con vulnerabilità note, e non ne esiste una versione corretta. Il launcher consente questi motori solo sui server NullLink, perché sono verificati.
 connecting-dialog-files-progress = { $downloaded } / { $total } file
 connecting-dialog-retrying = Connessione persa, nuovo tentativo di download ({ $attempt } di { $max })... I file già scaricati vengono conservati.
 
@@ -34,3 +35,6 @@ connecting-dialog-status-already-running = Il gioco è già in esecuzione o in a
 connecting-dialog-confirm-title = Connettersi al server?
 connecting-dialog-confirm-unknown = Un link chiede di connettersi a { $address }. Questo server non è tra i preferiti né nella cronologia di gioco. Connettiti solo se ti fidi del sito che ha aperto il link.
 connecting-dialog-confirm-connect = Connetti
+connecting-dialog-profile-account-missing = L'account scelto nel profilo di avvio di questo server non è più nel launcher. Accedi di nuovo o scegline un altro nel profilo.
+connecting-dialog-unsupported-platform = Il motore di gioco richiesto da questo server non ha una versione per il tuo sistema operativo o processore.
+connecting-dialog-launcher-files-missing = Mancano alcuni file del launcher necessari per avviare il gioco. Un antivirus potrebbe averli rimossi: controlla la quarantena, poi reinstalla il launcher.

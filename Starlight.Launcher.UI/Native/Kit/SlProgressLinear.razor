@@ -1,0 +1,14 @@
+@inherits SlComponent
+
+<div class="@Classes("sl-progress-linear", $"sl-progress-linear-{Size.Css()}", $"sl-{Color.Css()}-text", Rounded ? "sl-pill" : null)" style="@Style">
+    <div class="sl-progress-linear-track"></div>
+    <div class="@(Indeterminate ? "sl-progress-linear-bar indeterminate" : "sl-progress-linear-bar")" style="@(Indeterminate ? null : FormattableString.Invariant($"width:{Math.Clamp(Value, 0, 100):0.##}%"))"></div>
+</div>
+
+@code {
+    [Parameter] public Color Color { get; set; } = Color.Primary;
+    [Parameter] public Size Size { get; set; } = Size.Small;
+    [Parameter] public bool Rounded { get; set; }
+    [Parameter] public bool Indeterminate { get; set; }
+    [Parameter] public double Value { get; set; }
+}

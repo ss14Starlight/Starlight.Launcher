@@ -1,7 +1,7 @@
 using System.Text.Json.Nodes;
 using Starlight.Launcher.Services.Settings;
-using Starlight.Launcher.WebUI.Models.LocalServer;
-using Starlight.Launcher.WebUI.Models.Settings;
+using Starlight.Launcher.UI.Models.LocalServer;
+using Starlight.Launcher.UI.Models.Settings;
 
 namespace Starlight.Launcher.Tests;
 

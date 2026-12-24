@@ -1,0 +1,33 @@
+@inherits SlContainerComponent
+
+@* The frame, the label and the texts under a field; the field itself is the content. *@
+<div class="@Classes("sl-input-control", Dense ? "sl-input-dense" : null, string.IsNullOrEmpty(Label) ? null : "sl-input-labeled", Error ? "sl-input-error" : null, Disabled ? "sl-disabled" : null)" style="@Style" disabled="@Disabled" @attributes="Attributes">
+    <div class="@($"sl-input sl-input-outlined {(Raised ? "sl-shrink" : null)}")">
+        @ChildContent
+        @if (!string.IsNullOrEmpty(Label))
+        {
+            <div class="sl-input-label">@Label</div>
+        }
+        <sl-outline class="sl-input-outlined-border" notch="@(!string.IsNullOrEmpty(Label))" />
+    </div>
+    @if (Helper is not null || Counter is not null)
+    {
+        <div class="sl-input-helper-text">
+            <div class="flex-grow-1">@Helper</div>
+            @if (Counter is not null)
+            {
+                <div>@Counter</div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public string? Helper { get; set; }
+    [Parameter] public string? Counter { get; set; }
+    [Parameter] public bool Raised { get; set; }
+    [Parameter] public bool Dense { get; set; }
+    [Parameter] public bool Error { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+}

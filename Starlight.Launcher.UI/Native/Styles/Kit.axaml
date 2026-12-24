@@ -1,0 +1,1801 @@
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Styles.Resources>
+        <FontFamily x:Key="Heading">avares://Starlight.Launcher.UI/Assets/Fonts#Cormorant Garamond</FontFamily>
+        <FontFamily x:Key="Body">avares://Starlight.Launcher.UI/Assets/Fonts#Inter 18pt</FontFamily>
+        <FontFamily x:Key="Mono">Cascadia Code, Cascadia Mono, Consolas, DejaVu Sans Mono, monospace</FontFamily>
+    </Styles.Resources>
+
+    <Style Selector=":is(Control).sl-inline">
+        <Setter Property="Css.Display" Value="Inline" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-typography-h1">
+        <Setter Property="TextElement.FontFamily" Value="{StaticResource Heading}" />
+        <Setter Property="TextElement.FontSize" Value="88" />
+        <Setter Property="TextElement.FontWeight" Value="Medium" />
+        <Setter Property="Css.LineHeight" Value="1.1" />
+        <Setter Property="Css.LetterSpacing" Value="-0.02" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-typography-h2">
+        <Setter Property="TextElement.FontFamily" Value="{StaticResource Heading}" />
+        <Setter Property="TextElement.FontSize" Value="56" />
+        <Setter Property="TextElement.FontWeight" Value="Medium" />
+        <Setter Property="Css.LineHeight" Value="1.15" />
+        <Setter Property="Css.LetterSpacing" Value="-0.015" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-typography-h3">
+        <Setter Property="TextElement.FontFamily" Value="{StaticResource Heading}" />
+        <Setter Property="TextElement.FontSize" Value="44" />
+        <Setter Property="TextElement.FontWeight" Value="Medium" />
+        <Setter Property="Css.LineHeight" Value="1.2" />
+        <Setter Property="Css.LetterSpacing" Value="-0.01" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-typography-h4">
+        <Setter Property="TextElement.FontFamily" Value="{StaticResource Heading}" />
+        <Setter Property="TextElement.FontSize" Value="32" />
+        <Setter Property="TextElement.FontWeight" Value="Medium" />
+        <Setter Property="Css.LineHeight" Value="1.25" />
+        <Setter Property="Css.LetterSpacing" Value="-0.005" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-typography-h5">
+        <Setter Property="TextElement.FontFamily" Value="{StaticResource Heading}" />
+        <Setter Property="TextElement.FontSize" Value="24" />
+        <Setter Property="TextElement.FontWeight" Value="SemiBold" />
+        <Setter Property="Css.LineHeight" Value="1.3" />
+        <Setter Property="Css.LetterSpacing" Value="0" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-typography-h6">
+        <Setter Property="TextElement.FontFamily" Value="{StaticResource Heading}" />
+        <Setter Property="TextElement.FontSize" Value="20" />
+        <Setter Property="TextElement.FontWeight" Value="SemiBold" />
+        <Setter Property="Css.LineHeight" Value="1.4" />
+        <Setter Property="Css.LetterSpacing" Value="0" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-typography-subtitle1">
+        <Setter Property="TextElement.FontFamily" Value="{StaticResource Body}" />
+        <Setter Property="TextElement.FontSize" Value="16" />
+        <Setter Property="TextElement.FontWeight" Value="Medium" />
+        <Setter Property="Css.LineHeight" Value="1.6" />
+        <Setter Property="Css.LetterSpacing" Value="0" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-typography-subtitle2">
+        <Setter Property="TextElement.FontFamily" Value="{StaticResource Body}" />
+        <Setter Property="TextElement.FontSize" Value="14" />
+        <Setter Property="TextElement.FontWeight" Value="Medium" />
+        <Setter Property="Css.LineHeight" Value="1.55" />
+        <Setter Property="Css.LetterSpacing" Value="0" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-typography-body1">
+        <Setter Property="TextElement.FontFamily" Value="{StaticResource Body}" />
+        <Setter Property="TextElement.FontSize" Value="16" />
+        <Setter Property="TextElement.FontWeight" Value="Normal" />
+        <Setter Property="Css.LineHeight" Value="1.6" />
+        <Setter Property="Css.LetterSpacing" Value="0" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-typography-body2">
+        <Setter Property="TextElement.FontFamily" Value="{StaticResource Body}" />
+        <Setter Property="TextElement.FontSize" Value="14" />
+        <Setter Property="TextElement.FontWeight" Value="Normal" />
+        <Setter Property="Css.LineHeight" Value="1.55" />
+        <Setter Property="Css.LetterSpacing" Value="0" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-typography-button">
+        <Setter Property="TextElement.FontFamily" Value="{StaticResource Body}" />
+        <Setter Property="TextElement.FontSize" Value="14" />
+        <Setter Property="TextElement.FontWeight" Value="Medium" />
+        <Setter Property="Css.LineHeight" Value="1" />
+        <Setter Property="Css.LetterSpacing" Value="0.02" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-typography-caption">
+        <Setter Property="TextElement.FontFamily" Value="{StaticResource Body}" />
+        <Setter Property="TextElement.FontSize" Value="12" />
+        <Setter Property="TextElement.FontWeight" Value="Normal" />
+        <Setter Property="Css.LineHeight" Value="1.5" />
+        <Setter Property="Css.LetterSpacing" Value="0.12" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-typography-overline">
+        <Setter Property="TextElement.FontFamily" Value="{StaticResource Body}" />
+        <Setter Property="TextElement.FontSize" Value="11.2" />
+        <Setter Property="TextElement.FontWeight" Value="SemiBold" />
+        <Setter Property="Css.LineHeight" Value="1.5" />
+        <Setter Property="Css.LetterSpacing" Value="0.12" />
+        <Setter Property="Css.TextCase" Value="Upper" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-icon-default">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'text-secondary'}" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-icon-small">
+        <Setter Property="TextElement.FontSize" Value="20" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-icon-medium">
+        <Setter Property="TextElement.FontSize" Value="24" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-icon-large">
+        <Setter Property="TextElement.FontSize" Value="36" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-width-full">
+        <Setter Property="Css.Width" Value="100%" />
+    </Style>
+
+    <Style Selector="Box.sl-button">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'text-primary'}" />
+        <Setter Property="Padding" Value="8,6" />
+        <Setter Property="Css.MinWidth" Value="64" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="TextElement.FontFamily" Value="{StaticResource Body}" />
+        <Setter Property="TextElement.FontSize" Value="14" />
+        <Setter Property="TextElement.FontWeight" Value="Medium" />
+        <Setter Property="Css.LineHeight" Value="1" />
+        <Setter Property="Css.LetterSpacing" Value="0.02" />
+        <Setter Property="Css.WhiteSpace" Value="NoWrap" />
+        <Setter Property="Css.Transition" Value="Background 250ms 0.4;0;0.2;1, BoxShadow 250ms 0.4;0;0.2;1, BorderBrush 250ms 0.4;0;0.2;1, Foreground 250ms 0.4;0;0.2;1" />
+    </Style>
+
+    <Style Selector="Box.sl-button-filled">
+        <Setter Property="Padding" Value="16,6" />
+    </Style>
+
+    <Style Selector="Box.sl-button-outlined">
+        <Setter Property="Padding" Value="15,5" />
+    </Style>
+
+    <Style Selector="Box.sl-button-small">
+        <Setter Property="Padding" Value="5,4" />
+        <Setter Property="TextElement.FontSize" Value="13" />
+    </Style>
+
+    <Style Selector="Box.sl-button-small.sl-button-filled">
+        <Setter Property="Padding" Value="10,4" />
+    </Style>
+
+    <Style Selector="Box.sl-button-small.sl-button-outlined">
+        <Setter Property="Padding" Value="9,3" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-button-icon-start">
+        <Setter Property="TextElement.FontSize" Value="20" />
+        <Setter Property="Css.MarginLeft" Value="-4" />
+        <Setter Property="Css.MarginRight" Value="8" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-button-icon-end">
+        <Setter Property="TextElement.FontSize" Value="20" />
+        <Setter Property="Css.MarginLeft" Value="8" />
+        <Setter Property="Css.MarginRight" Value="-4" />
+    </Style>
+
+    <Style Selector="Box.sl-button-small :is(Control).sl-button-icon-start, Box.sl-button-small :is(Control).sl-button-icon-end">
+        <Setter Property="TextElement.FontSize" Value="18" />
+    </Style>
+
+    <Style Selector="Box.sl-icon-button">
+        <Setter Property="Css.Grow" Value="0" />
+        <Setter Property="Css.Shrink" Value="0" />
+        <Setter Property="Css.Basis" Value="auto" />
+        <Setter Property="Padding" Value="12" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="BorderBrush" Value="{Paint 'transparent'}" />
+        <Setter Property="CornerRadius" Value="999" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'action-default'}" />
+        <Setter Property="Css.Transition" Value="Background 150ms 0.4;0;0.2;1, Foreground 150ms ease, RenderTransform 150ms ease" />
+    </Style>
+
+    <Style Selector="Box.sl-icon-button-small">
+        <Setter Property="Padding" Value="3" />
+    </Style>
+
+    <Style Selector="Box.sl-icon-button.sl-button-filled">
+        <Setter Property="Padding" Value="6" />
+        <Setter Property="CornerRadius" Value="8" />
+    </Style>
+
+    <Style Selector="Box.sl-icon-button.sl-button-outlined">
+        <Setter Property="Padding" Value="5" />
+        <Setter Property="CornerRadius" Value="8" />
+    </Style>
+
+    <Style Selector="Box.sl-icon-button-small :is(Control).sl-icon-root">
+        <Setter Property="TextElement.FontSize" Value="20" />
+    </Style>
+
+    <Style Selector="Box.sl-button-text:pointerover">
+        <Setter Property="Background" Value="{Paint 'action-default-hover'}" />
+    </Style>
+
+    <Style Selector="Box.sl-button-text:focus-visible">
+        <Setter Property="Background" Value="{Paint 'action-default-hover'}" />
+    </Style>
+
+    <Style Selector="Box.sl-button-outlined:pointerover">
+        <Setter Property="Background" Value="{Paint 'action-default-hover'}" />
+    </Style>
+
+    <Style Selector="Box.sl-button-filled">
+        <Setter Property="Background" Value="{Paint 'action-default-hover'}" />
+        <Setter Property="BoxShadow" Value="{Shadow '0 3 1 -2 #000000/20;0 2 2 0 #000000/14;0 1 5 0 #000000/12'}" />
+    </Style>
+
+    <Style Selector="Box.sl-button-filled:pointerover">
+        <Setter Property="BoxShadow" Value="{Shadow '0 2 4 -1 #000000/20;0 4 5 0 #000000/14;0 1 10 0 #000000/12'}" />
+        <Setter Property="Background" Value="{Paint 'action-disabled-background'}" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-primary-text">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'primary'}" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-button-text.sl-button-primary">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'primary'}" />
+    </Style>
+
+    <Style Selector="Box.sl-button-text.sl-button-primary:pointerover">
+        <Setter Property="Background" Value="{Paint 'primary/8'}" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-button-outlined.sl-button-primary">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'primary'}" />
+    </Style>
+
+    <Style Selector="Box.sl-button-outlined.sl-button-primary:pointerover">
+        <Setter Property="Background" Value="{Paint 'primary/8'}" />
+    </Style>
+
+    <Style Selector="Box.sl-button-filled.sl-button-primary">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'primary-text'}" />
+        <Setter Property="Background" Value="{Paint 'primary'}" />
+    </Style>
+
+    <Style Selector="Box.sl-button-filled.sl-button-primary:pointerover">
+        <Setter Property="Background" Value="{Paint 'primary-8'}" />
+    </Style>
+
+    <Style Selector="Box.sl-chip-filled.sl-chip-primary">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'primary-text'}" />
+        <Setter Property="Background" Value="{Paint 'primary'}" />
+    </Style>
+
+    <Style Selector="Box.sl-chip-text.sl-chip-primary">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'primary'}" />
+        <Setter Property="Background" Value="{Paint 'primary/8'}" />
+    </Style>
+
+    <Style Selector="Box.sl-chip-outlined.sl-chip-primary">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'primary'}" />
+        <Setter Property="BorderBrush" Value="{Paint 'transparent'}" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-alert-text.sl-alert-primary, :is(Control).sl-alert-outlined.sl-alert-primary">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'primary-8'}" />
+    </Style>
+
+    <Style Selector="Box.sl-alert-text.sl-alert-primary :is(Control).sl-alert-icon, Box.sl-alert-outlined.sl-alert-primary :is(Control).sl-alert-icon">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'primary'}" />
+    </Style>
+
+    <Style Selector="Box.sl-alert-filled.sl-alert-primary">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'primary-text'}" />
+        <Setter Property="Background" Value="{Paint 'primary'}" />
+    </Style>
+
+    <Style Selector="Box.sl-avatar-filled.sl-avatar-primary">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'primary-text'}" />
+        <Setter Property="Background" Value="{Paint 'primary'}" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-avatar-outlined.sl-avatar-primary">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'primary'}" />
+    </Style>
+
+    <Style Selector="Box.sl-badge-primary">
+        <Setter Property="Background" Value="{Paint 'primary'}" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-secondary-text">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'secondary'}" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-button-text.sl-button-secondary">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'secondary'}" />
+    </Style>
+
+    <Style Selector="Box.sl-button-text.sl-button-secondary:pointerover">
+        <Setter Property="Background" Value="{Paint 'secondary/8'}" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-button-outlined.sl-button-secondary">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'secondary'}" />
+    </Style>
+
+    <Style Selector="Box.sl-button-outlined.sl-button-secondary:pointerover">
+        <Setter Property="Background" Value="{Paint 'secondary/8'}" />
+    </Style>
+
+    <Style Selector="Box.sl-button-filled.sl-button-secondary">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'secondary-text'}" />
+        <Setter Property="Background" Value="{Paint 'secondary'}" />
+    </Style>
+
+    <Style Selector="Box.sl-button-filled.sl-button-secondary:pointerover">
+        <Setter Property="Background" Value="{Paint 'secondary-8'}" />
+    </Style>
+
+    <Style Selector="Box.sl-chip-filled.sl-chip-secondary">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'secondary-text'}" />
+        <Setter Property="Background" Value="{Paint 'secondary'}" />
+    </Style>
+
+    <Style Selector="Box.sl-chip-text.sl-chip-secondary">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'secondary'}" />
+        <Setter Property="Background" Value="{Paint 'secondary/8'}" />
+    </Style>
+
+    <Style Selector="Box.sl-chip-outlined.sl-chip-secondary">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'secondary'}" />
+        <Setter Property="BorderBrush" Value="{Paint 'transparent'}" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-alert-text.sl-alert-secondary, :is(Control).sl-alert-outlined.sl-alert-secondary">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'secondary-8'}" />
+    </Style>
+
+    <Style Selector="Box.sl-alert-text.sl-alert-secondary :is(Control).sl-alert-icon, Box.sl-alert-outlined.sl-alert-secondary :is(Control).sl-alert-icon">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'secondary'}" />
+    </Style>
+
+    <Style Selector="Box.sl-alert-filled.sl-alert-secondary">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'secondary-text'}" />
+        <Setter Property="Background" Value="{Paint 'secondary'}" />
+    </Style>
+
+    <Style Selector="Box.sl-avatar-filled.sl-avatar-secondary">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'secondary-text'}" />
+        <Setter Property="Background" Value="{Paint 'secondary'}" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-avatar-outlined.sl-avatar-secondary">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'secondary'}" />
+    </Style>
+
+    <Style Selector="Box.sl-badge-secondary">
+        <Setter Property="Background" Value="{Paint 'secondary'}" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-tertiary-text">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'tertiary'}" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-button-text.sl-button-tertiary">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'tertiary'}" />
+    </Style>
+
+    <Style Selector="Box.sl-button-text.sl-button-tertiary:pointerover">
+        <Setter Property="Background" Value="{Paint 'tertiary/8'}" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-button-outlined.sl-button-tertiary">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'tertiary'}" />
+    </Style>
+
+    <Style Selector="Box.sl-button-outlined.sl-button-tertiary:pointerover">
+        <Setter Property="Background" Value="{Paint 'tertiary/8'}" />
+    </Style>
+
+    <Style Selector="Box.sl-button-filled.sl-button-tertiary">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'tertiary-text'}" />
+        <Setter Property="Background" Value="{Paint 'tertiary'}" />
+    </Style>
+
+    <Style Selector="Box.sl-button-filled.sl-button-tertiary:pointerover">
+        <Setter Property="Background" Value="{Paint 'tertiary-8'}" />
+    </Style>
+
+    <Style Selector="Box.sl-chip-filled.sl-chip-tertiary">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'tertiary-text'}" />
+        <Setter Property="Background" Value="{Paint 'tertiary'}" />
+    </Style>
+
+    <Style Selector="Box.sl-chip-text.sl-chip-tertiary">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'tertiary'}" />
+        <Setter Property="Background" Value="{Paint 'tertiary/8'}" />
+    </Style>
+
+    <Style Selector="Box.sl-chip-outlined.sl-chip-tertiary">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'tertiary'}" />
+        <Setter Property="BorderBrush" Value="{Paint 'transparent'}" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-alert-text.sl-alert-tertiary, :is(Control).sl-alert-outlined.sl-alert-tertiary">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'tertiary-8'}" />
+    </Style>
+
+    <Style Selector="Box.sl-alert-text.sl-alert-tertiary :is(Control).sl-alert-icon, Box.sl-alert-outlined.sl-alert-tertiary :is(Control).sl-alert-icon">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'tertiary'}" />
+    </Style>
+
+    <Style Selector="Box.sl-alert-filled.sl-alert-tertiary">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'tertiary-text'}" />
+        <Setter Property="Background" Value="{Paint 'tertiary'}" />
+    </Style>
+
+    <Style Selector="Box.sl-avatar-filled.sl-avatar-tertiary">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'tertiary-text'}" />
+        <Setter Property="Background" Value="{Paint 'tertiary'}" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-avatar-outlined.sl-avatar-tertiary">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'tertiary'}" />
+    </Style>
+
+    <Style Selector="Box.sl-badge-tertiary">
+        <Setter Property="Background" Value="{Paint 'tertiary'}" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-info-text">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'info'}" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-button-text.sl-button-info">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'info'}" />
+    </Style>
+
+    <Style Selector="Box.sl-button-text.sl-button-info:pointerover">
+        <Setter Property="Background" Value="{Paint 'info/8'}" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-button-outlined.sl-button-info">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'info'}" />
+    </Style>
+
+    <Style Selector="Box.sl-button-outlined.sl-button-info:pointerover">
+        <Setter Property="Background" Value="{Paint 'info/8'}" />
+    </Style>
+
+    <Style Selector="Box.sl-button-filled.sl-button-info">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'info-text'}" />
+        <Setter Property="Background" Value="{Paint 'info'}" />
+    </Style>
+
+    <Style Selector="Box.sl-button-filled.sl-button-info:pointerover">
+        <Setter Property="Background" Value="{Paint 'info-8'}" />
+    </Style>
+
+    <Style Selector="Box.sl-chip-filled.sl-chip-info">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'info-text'}" />
+        <Setter Property="Background" Value="{Paint 'info'}" />
+    </Style>
+
+    <Style Selector="Box.sl-chip-text.sl-chip-info">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'info'}" />
+        <Setter Property="Background" Value="{Paint 'info/8'}" />
+    </Style>
+
+    <Style Selector="Box.sl-chip-outlined.sl-chip-info">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'info'}" />
+        <Setter Property="BorderBrush" Value="{Paint 'transparent'}" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-alert-text.sl-alert-info, :is(Control).sl-alert-outlined.sl-alert-info">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'info-8'}" />
+    </Style>
+
+    <Style Selector="Box.sl-alert-text.sl-alert-info :is(Control).sl-alert-icon, Box.sl-alert-outlined.sl-alert-info :is(Control).sl-alert-icon">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'info'}" />
+    </Style>
+
+    <Style Selector="Box.sl-alert-filled.sl-alert-info">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'info-text'}" />
+        <Setter Property="Background" Value="{Paint 'info'}" />
+    </Style>
+
+    <Style Selector="Box.sl-avatar-filled.sl-avatar-info">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'info-text'}" />
+        <Setter Property="Background" Value="{Paint 'info'}" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-avatar-outlined.sl-avatar-info">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'info'}" />
+    </Style>
+
+    <Style Selector="Box.sl-badge-info">
+        <Setter Property="Background" Value="{Paint 'info'}" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-success-text">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'success'}" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-button-text.sl-button-success">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'success'}" />
+    </Style>
+
+    <Style Selector="Box.sl-button-text.sl-button-success:pointerover">
+        <Setter Property="Background" Value="{Paint 'success/8'}" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-button-outlined.sl-button-success">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'success'}" />
+    </Style>
+
+    <Style Selector="Box.sl-button-outlined.sl-button-success:pointerover">
+        <Setter Property="Background" Value="{Paint 'success/8'}" />
+    </Style>
+
+    <Style Selector="Box.sl-button-filled.sl-button-success">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'success-text'}" />
+        <Setter Property="Background" Value="{Paint 'success'}" />
+    </Style>
+
+    <Style Selector="Box.sl-button-filled.sl-button-success:pointerover">
+        <Setter Property="Background" Value="{Paint 'success-8'}" />
+    </Style>
+
+    <Style Selector="Box.sl-chip-filled.sl-chip-success">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'success-text'}" />
+        <Setter Property="Background" Value="{Paint 'success'}" />
+    </Style>
+
+    <Style Selector="Box.sl-chip-text.sl-chip-success">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'success'}" />
+        <Setter Property="Background" Value="{Paint 'success/8'}" />
+    </Style>
+
+    <Style Selector="Box.sl-chip-outlined.sl-chip-success">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'success'}" />
+        <Setter Property="BorderBrush" Value="{Paint 'transparent'}" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-alert-text.sl-alert-success, :is(Control).sl-alert-outlined.sl-alert-success">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'success-8'}" />
+    </Style>
+
+    <Style Selector="Box.sl-alert-text.sl-alert-success :is(Control).sl-alert-icon, Box.sl-alert-outlined.sl-alert-success :is(Control).sl-alert-icon">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'success'}" />
+    </Style>
+
+    <Style Selector="Box.sl-alert-filled.sl-alert-success">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'success-text'}" />
+        <Setter Property="Background" Value="{Paint 'success'}" />
+    </Style>
+
+    <Style Selector="Box.sl-avatar-filled.sl-avatar-success">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'success-text'}" />
+        <Setter Property="Background" Value="{Paint 'success'}" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-avatar-outlined.sl-avatar-success">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'success'}" />
+    </Style>
+
+    <Style Selector="Box.sl-badge-success">
+        <Setter Property="Background" Value="{Paint 'success'}" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-warning-text">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'warning'}" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-button-text.sl-button-warning">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'warning'}" />
+    </Style>
+
+    <Style Selector="Box.sl-button-text.sl-button-warning:pointerover">
+        <Setter Property="Background" Value="{Paint 'warning/8'}" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-button-outlined.sl-button-warning">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'warning'}" />
+    </Style>
+
+    <Style Selector="Box.sl-button-outlined.sl-button-warning:pointerover">
+        <Setter Property="Background" Value="{Paint 'warning/8'}" />
+    </Style>
+
+    <Style Selector="Box.sl-button-filled.sl-button-warning">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'warning-text'}" />
+        <Setter Property="Background" Value="{Paint 'warning'}" />
+    </Style>
+
+    <Style Selector="Box.sl-button-filled.sl-button-warning:pointerover">
+        <Setter Property="Background" Value="{Paint 'warning-8'}" />
+    </Style>
+
+    <Style Selector="Box.sl-chip-filled.sl-chip-warning">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'warning-text'}" />
+        <Setter Property="Background" Value="{Paint 'warning'}" />
+    </Style>
+
+    <Style Selector="Box.sl-chip-text.sl-chip-warning">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'warning'}" />
+        <Setter Property="Background" Value="{Paint 'warning/8'}" />
+    </Style>
+
+    <Style Selector="Box.sl-chip-outlined.sl-chip-warning">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'warning'}" />
+        <Setter Property="BorderBrush" Value="{Paint 'transparent'}" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-alert-text.sl-alert-warning, :is(Control).sl-alert-outlined.sl-alert-warning">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'warning-8'}" />
+    </Style>
+
+    <Style Selector="Box.sl-alert-text.sl-alert-warning :is(Control).sl-alert-icon, Box.sl-alert-outlined.sl-alert-warning :is(Control).sl-alert-icon">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'warning'}" />
+    </Style>
+
+    <Style Selector="Box.sl-alert-filled.sl-alert-warning">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'warning-text'}" />
+        <Setter Property="Background" Value="{Paint 'warning'}" />
+    </Style>
+
+    <Style Selector="Box.sl-avatar-filled.sl-avatar-warning">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'warning-text'}" />
+        <Setter Property="Background" Value="{Paint 'warning'}" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-avatar-outlined.sl-avatar-warning">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'warning'}" />
+    </Style>
+
+    <Style Selector="Box.sl-badge-warning">
+        <Setter Property="Background" Value="{Paint 'warning'}" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-error-text">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'error'}" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-button-text.sl-button-error">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'error'}" />
+    </Style>
+
+    <Style Selector="Box.sl-button-text.sl-button-error:pointerover">
+        <Setter Property="Background" Value="{Paint 'error/8'}" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-button-outlined.sl-button-error">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'error'}" />
+    </Style>
+
+    <Style Selector="Box.sl-button-outlined.sl-button-error:pointerover">
+        <Setter Property="Background" Value="{Paint 'error/8'}" />
+    </Style>
+
+    <Style Selector="Box.sl-button-filled.sl-button-error">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'error-text'}" />
+        <Setter Property="Background" Value="{Paint 'error'}" />
+    </Style>
+
+    <Style Selector="Box.sl-button-filled.sl-button-error:pointerover">
+        <Setter Property="Background" Value="{Paint 'error-8'}" />
+    </Style>
+
+    <Style Selector="Box.sl-chip-filled.sl-chip-error">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'error-text'}" />
+        <Setter Property="Background" Value="{Paint 'error'}" />
+    </Style>
+
+    <Style Selector="Box.sl-chip-text.sl-chip-error">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'error'}" />
+        <Setter Property="Background" Value="{Paint 'error/8'}" />
+    </Style>
+
+    <Style Selector="Box.sl-chip-outlined.sl-chip-error">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'error'}" />
+        <Setter Property="BorderBrush" Value="{Paint 'transparent'}" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-alert-text.sl-alert-error, :is(Control).sl-alert-outlined.sl-alert-error">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'error-8'}" />
+    </Style>
+
+    <Style Selector="Box.sl-alert-text.sl-alert-error :is(Control).sl-alert-icon, Box.sl-alert-outlined.sl-alert-error :is(Control).sl-alert-icon">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'error'}" />
+    </Style>
+
+    <Style Selector="Box.sl-alert-filled.sl-alert-error">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'error-text'}" />
+        <Setter Property="Background" Value="{Paint 'error'}" />
+    </Style>
+
+    <Style Selector="Box.sl-avatar-filled.sl-avatar-error">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'error-text'}" />
+        <Setter Property="Background" Value="{Paint 'error'}" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-avatar-outlined.sl-avatar-error">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'error'}" />
+    </Style>
+
+    <Style Selector="Box.sl-badge-error">
+        <Setter Property="Background" Value="{Paint 'error'}" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-button.sl-disabled, :is(Control).sl-icon-button.sl-disabled">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'action-disabled'}" />
+        <Setter Property="Cursor" Value="Arrow" />
+    </Style>
+
+    <Style Selector="Box.sl-button-filled.sl-button.sl-disabled, Box.sl-button-filled.sl-icon-button.sl-disabled">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'action-disabled'}" />
+        <Setter Property="Background" Value="{Paint 'action-disabled-background'}" />
+        <Setter Property="BoxShadow" Value="{Shadow ''}" />
+    </Style>
+
+    <Style Selector="Box.sl-button-outlined.sl-button.sl-disabled, Box.sl-button-outlined.sl-icon-button.sl-disabled">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'action-disabled'}" />
+        <Setter Property="BorderBrush" Value="{Paint 'action-disabled-background'}" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-tooltip-root">
+        <Setter Property="Css.Display" Value="InlineFlex" />
+    </Style>
+
+    <Style Selector="Box.sl-paper">
+        <Setter Property="Background" Value="{Paint 'surface'}" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'text-primary'}" />
+        <Setter Property="Css.Transition" Value="BoxShadow 300ms 0.4;0;0.2;1" />
+    </Style>
+
+    <Style Selector="Box.sl-rounded">
+        <Setter Property="CornerRadius" Value="8" />
+    </Style>
+
+    <Style Selector="Box.sl-paper-outlined">
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="{Paint 'lines-default'}" />
+    </Style>
+
+    <Style Selector="Box.sl-elevation-1">
+        <Setter Property="BoxShadow" Value="{Shadow '0 2 1 -1 #000000/20;0 1 1 0 #000000/14;0 1 3 0 #000000/12'}" />
+    </Style>
+
+    <Style Selector="Box.sl-elevation-2">
+        <Setter Property="BoxShadow" Value="{Shadow '0 3 1 -2 #000000/20;0 2 2 0 #000000/14;0 1 5 0 #000000/12'}" />
+    </Style>
+
+    <Style Selector="Box.sl-elevation-3">
+        <Setter Property="BoxShadow" Value="{Shadow '0 3 3 -2 #000000/20;0 3 4 0 #000000/14;0 1 8 0 #000000/12'}" />
+    </Style>
+
+    <Style Selector="Box.sl-divider">
+        <Setter Property="Css.Height" Value="1" />
+        <Setter Property="Css.Shrink" Value="0" />
+        <Setter Property="Background" Value="{Paint 'divider'}" />
+    </Style>
+
+    <Style Selector="Box.sl-container">
+        <Setter Property="Css.Width" Value="100%" />
+        <Setter Property="Css.AutoRight" Value="True" />
+        <Setter Property="Css.AutoLeft" Value="True" />
+        <Setter Property="Margin" Value="0" />
+        <Setter Property="Padding" Value="24,0" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-container-small">
+        <Setter Property="Css.MaxWidth" Value="600" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-container-medium">
+        <Setter Property="Css.MaxWidth" Value="960" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-container-large">
+        <Setter Property="Css.MaxWidth" Value="1280" />
+    </Style>
+
+    <Style Selector="Box.max-560 Box.sl-container">
+        <Setter Property="Padding" Value="16,0" />
+    </Style>
+
+    <Style Selector="Box.sl-alert">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Padding" Value="16,6" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-alert-icon">
+        <Setter Property="Css.AlignSelf" Value="Start" />
+        <Setter Property="TextElement.FontSize" Value="24" />
+        <Setter Property="Css.MarginRight" Value="12" />
+        <Setter Property="Css.MarginTop" Value="7" />
+        <Setter Property="Opacity" Value="0.9" />
+    </Style>
+
+    <Style Selector="Box.sl-alert-message">
+        <Setter Property="Css.Grow" Value="1" />
+        <Setter Property="Css.Shrink" Value="1" />
+        <Setter Property="Css.Basis" Value="0" />
+        <Setter Property="Css.MinWidth" Value="0" />
+        <Setter Property="Padding" Value="0,9" />
+    </Style>
+
+    <Style Selector="Box.sl-alert.sl-dense">
+        <Setter Property="Padding" Value="12,0" />
+    </Style>
+
+    <Style Selector="Box.sl-alert-filled">
+        <Setter Property="Background" Value="{Paint 'surface'}" />
+    </Style>
+
+    <Style Selector="Box.sl-chip">
+        <Setter Property="Css.Display" Value="InlineFlex" />
+        <Setter Property="Css.Align" Value="Center" />
+        <Setter Property="Css.Justify" Value="Center" />
+        <Setter Property="Css.MaxWidth" Value="100%" />
+        <Setter Property="Css.Height" Value="32" />
+        <Setter Property="Margin" Value="4" />
+        <Setter Property="Padding" Value="12,0" />
+        <Setter Property="CornerRadius" Value="16" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="{Paint 'transparent'}" />
+        <Setter Property="TextElement.FontSize" Value="14" />
+        <Setter Property="Css.LineHeight" Value="1.2" />
+        <Setter Property="Css.WhiteSpace" Value="NoWrap" />
+        <Setter Property="Background" Value="{Paint 'action-disabled-background'}" />
+        <Setter Property="Css.Transition" Value="Background 300ms 0.4;0;0.2;1" />
+    </Style>
+
+    <Style Selector="Box.sl-chip-small">
+        <Setter Property="Css.Height" Value="24" />
+        <Setter Property="Padding" Value="8,0" />
+        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="TextElement.FontSize" Value="12" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-chip-icon">
+        <Setter Property="TextElement.FontSize" Value="20" />
+        <Setter Property="Css.MarginLeft" Value="-4" />
+        <Setter Property="Css.MarginRight" Value="6" />
+    </Style>
+
+    <Style Selector="Box.sl-chip-small :is(Control).sl-chip-icon">
+        <Setter Property="TextElement.FontSize" Value="18" />
+        <Setter Property="Css.MarginRight" Value="4" />
+    </Style>
+
+    <Style Selector="Box.sl-chip-outlined">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="{Paint 'lines-default'}" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-clickable">
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-chip.sl-clickable:pointerover">
+        <Setter Property="Opacity" Value="0.85" />
+    </Style>
+
+    <Style Selector="Box.sl-avatar">
+        <Setter Property="Css.Display" Value="InlineFlex" />
+        <Setter Property="Css.Align" Value="Center" />
+        <Setter Property="Css.Justify" Value="Center" />
+        <Setter Property="Css.Shrink" Value="0" />
+        <Setter Property="Css.Overflow" Value="Hidden" />
+        <Setter Property="CornerRadius" Value="999" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="BorderBrush" Value="{Paint 'transparent'}" />
+        <Setter Property="Css.LineHeight" Value="1" />
+        <Setter Property="Background" Value="{Paint 'action-disabled'}" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'white'}" />
+    </Style>
+
+    <Style Selector="Box.sl-avatar-outlined">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'text-primary'}" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-avatar-small">
+        <Setter Property="Css.Width" Value="24" />
+        <Setter Property="Css.Height" Value="24" />
+        <Setter Property="TextElement.FontSize" Value="12" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-avatar-medium">
+        <Setter Property="Css.Width" Value="40" />
+        <Setter Property="Css.Height" Value="40" />
+        <Setter Property="TextElement.FontSize" Value="20" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-avatar-large">
+        <Setter Property="Css.Width" Value="56" />
+        <Setter Property="Css.Height" Value="56" />
+        <Setter Property="TextElement.FontSize" Value="24" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-badge-root">
+        <Setter Property="Css.Display" Value="InlineFlex" />
+    </Style>
+
+    <Style Selector="Box.sl-badge">
+        <Setter Property="Css.Position" Value="Absolute" />
+        <Setter Property="Css.Right" Value="-1" />
+        <Setter Property="Css.Bottom" Value="-1" />
+        <Setter Property="Css.Width" Value="9" />
+        <Setter Property="Css.Height" Value="9" />
+        <Setter Property="CornerRadius" Value="999" />
+        <Setter Property="BorderThickness" Value="2" />
+        <Setter Property="BorderBrush" Value="{Paint 'surface'}" />
+    </Style>
+
+    <Style Selector="Box.sl-badge-dark">
+        <Setter Property="Background" Value="{Paint '#7a8189'}" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-progress-circular">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'text-secondary'}" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-progress-circular.sl-primary-text">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'primary'}" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-progress-small">
+        <Setter Property="Css.Width" Value="24" />
+        <Setter Property="Css.Height" Value="24" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-progress-medium">
+        <Setter Property="Css.Width" Value="40" />
+        <Setter Property="Css.Height" Value="40" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-progress-large">
+        <Setter Property="Css.Width" Value="56" />
+        <Setter Property="Css.Height" Value="56" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-progress-linear">
+        <Setter Property="Css.Width" Value="100%" />
+        <Setter Property="Css.Height" Value="4" />
+        <Setter Property="Css.Overflow" Value="Hidden" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-progress-linear-medium">
+        <Setter Property="Css.Height" Value="8" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-progress-linear-large">
+        <Setter Property="Css.Height" Value="12" />
+    </Style>
+
+    <Style Selector="Box.sl-pill">
+        <Setter Property="CornerRadius" Value="999" />
+    </Style>
+
+    <Style Selector="Box.sl-progress-linear-track">
+        <Setter Property="Css.Position" Value="Absolute" />
+        <Setter Property="Css.Left" Value="0" />
+        <Setter Property="Css.Top" Value="0" />
+        <Setter Property="Css.Right" Value="0" />
+        <Setter Property="Css.Bottom" Value="0" />
+        <Setter Property="Background" Value="{Paint 'current'}" />
+        <Setter Property="Opacity" Value="0.2" />
+    </Style>
+
+    <Style Selector="Box.sl-progress-linear-bar">
+        <Setter Property="Css.Position" Value="Absolute" />
+        <Setter Property="Css.Top" Value="0" />
+        <Setter Property="Css.Left" Value="0" />
+        <Setter Property="Css.Bottom" Value="0" />
+        <Setter Property="CornerRadius" Value="999" />
+        <Setter Property="Background" Value="{Paint 'current'}" />
+        <Setter Property="Css.Transition" Value="Width 300ms linear" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-progress-linear-bar.indeterminate">
+        <Setter Property="Css.Width" Value="40%" />
+        <Setter Property="Css.Animation" Value="sweep" />
+    </Style>
+
+    <Style Selector="Box.sl-skeleton">
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Background" Value="{Paint 'text/11'}" />
+    </Style>
+
+    <Style Selector="Box.sl-list">
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Css.Overflow" Value="Hidden" />
+    </Style>
+
+    <Style Selector="Box.sl-menu-list">
+        <Setter Property="Padding" Value="0,4" />
+    </Style>
+
+    <Style Selector="Box.sl-list-item">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Align" Value="Center" />
+        <Setter Property="Padding" Value="16,12" />
+        <Setter Property="TextElement.FontSize" Value="16" />
+        <Setter Property="Css.LineHeight" Value="1.6" />
+        <Setter Property="Css.LetterSpacing" Value="0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Css.Transition" Value="Background 150ms 0.4;0;0.2;1" />
+    </Style>
+
+    <Style Selector="Box.sl-menu-list Box.sl-list-item">
+        <Setter Property="Padding" Value="12" />
+    </Style>
+
+    <Style Selector="Box.sl-list.sl-dense Box.sl-list-item">
+        <Setter Property="Padding" Value="16,8" />
+        <Setter Property="TextElement.FontSize" Value="14" />
+        <Setter Property="Css.LineHeight" Value="1.55" />
+    </Style>
+
+    <Style Selector="Box.sl-list-item.sl-clickable:pointerover">
+        <Setter Property="Background" Value="{Paint 'action-default-hover'}" />
+    </Style>
+
+    <Style Selector="Box.sl-list-item.sl-clickable:focus-visible">
+        <Setter Property="Background" Value="{Paint 'action-default-hover'}" />
+    </Style>
+
+    <Style Selector="Box.sl-list-item.sl-selected-item">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'primary'}" />
+        <Setter Property="Background" Value="{Paint 'primary/8'}" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-list-item.sl-disabled">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'text-disabled'}" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-list-item-icon">
+        <Setter Property="Css.MarginRight" Value="32" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'action-default'}" />
+    </Style>
+
+    <Style Selector="Box.sl-menu-list :is(Control).sl-list-item-icon">
+        <Setter Property="Css.MarginRight" Value="12" />
+    </Style>
+
+    <Style Selector="Box.sl-popover:pointerover">
+        <Setter Property="BorderBrush" Value="{Paint 'action-default'}" />
+    </Style>
+
+    <Style Selector="Box.sl-popover">
+        <Setter Property="Margin" Value="0,6" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="{Paint 'lines-inputs'}" />
+        <Setter Property="Css.Transition" Value="BorderBrush 150ms ease" />
+        <Setter Property="Background" Value="{Paint 'surface'}" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'text-primary'}" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="TextElement.FontFamily" Value="{StaticResource Body}" />
+        <Setter Property="TextElement.FontSize" Value="14" />
+        <Setter Property="Css.LineHeight" Value="1.43" />
+        <Setter Property="Css.LetterSpacing" Value="0.0107" />
+    </Style>
+
+    <!-- Padding makes up for the thinner border, so items do not move on hover. -->
+    <Style Selector="Box.sl-popover.sl-select-list">
+        <Setter Property="Padding" Value="1" />
+    </Style>
+
+    <Style Selector="Box.sl-popover.sl-select-list:pointerover">
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="BorderThickness" Value="2" />
+        <Setter Property="BorderBrush" Value="{Paint 'primary'}" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-select-list">
+        <Setter Property="Css.MaxHeight" Value="300" />
+        <Setter Property="Css.Overflow" Value="Auto" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-menu">
+        <Setter Property="Css.Display" Value="InlineFlex" />
+    </Style>
+
+    <Style Selector="Box.sl-table Box.tag-td">
+        <Setter Property="Padding" Value="16" />
+        <Setter Property="Css.BorderBottom" Value="1" />
+        <Setter Property="BorderBrush" Value="{Paint 'divider'}" />
+    </Style>
+
+    <Style Selector="Box.sl-table.sl-dense Box.tag-td">
+        <Setter Property="Padding" Value="16,6" />
+    </Style>
+
+    <Style Selector="Box.sl-table Box.tag-tr.last Box.tag-td">
+        <Setter Property="Css.BorderBottom" Value="0" />
+        <Setter Property="BorderBrush" Value="{Paint 'transparent'}" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-card">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Direction" Value="Column" />
+    </Style>
+
+    <Style Selector="Box.sl-card-content">
+        <Setter Property="Padding" Value="16" />
+        <Setter Property="Css.Grow" Value="1" />
+        <Setter Property="Css.Shrink" Value="1" />
+        <Setter Property="Css.Basis" Value="auto" />
+    </Style>
+
+    <Style Selector="Box.sl-card-actions">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Align" Value="Center" />
+        <Setter Property="Padding" Value="8" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-rating">
+        <Setter Property="Css.Display" Value="InlineFlex" />
+    </Style>
+
+    <Style Selector="Box.sl-rating-item">
+        <Setter Property="Padding" Value="1,0" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-switch">
+        <Setter Property="Css.Display" Value="InlineFlex" />
+        <Setter Property="Css.Align" Value="Center" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-switch-base">
+        <Setter Property="Css.Shrink" Value="0" />
+        <Setter Property="Css.Width" Value="58" />
+        <Setter Property="Css.Height" Value="38" />
+    </Style>
+
+    <Style Selector="Box.sl-switch-track">
+        <Setter Property="Css.Position" Value="Absolute" />
+        <Setter Property="Css.Left" Value="12" />
+        <Setter Property="Css.Top" Value="12" />
+        <Setter Property="Css.Width" Value="34" />
+        <Setter Property="Css.Height" Value="14" />
+        <Setter Property="CornerRadius" Value="7" />
+        <Setter Property="Opacity" Value="0.48" />
+        <Setter Property="Background" Value="{Paint 'action-default'}" />
+        <Setter Property="Css.Transition" Value="Background 150ms 0.4;0;0.2;1" />
+    </Style>
+
+    <Style Selector="Box.sl-switch-button">
+        <Setter Property="Css.Position" Value="Absolute" />
+        <Setter Property="Css.Left" Value="0" />
+        <Setter Property="Css.Top" Value="0" />
+        <Setter Property="Css.Width" Value="38" />
+        <Setter Property="Css.Height" Value="38" />
+        <Setter Property="CornerRadius" Value="999" />
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Align" Value="Center" />
+        <Setter Property="Css.Justify" Value="Center" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Css.Transition" Value="RenderTransform 150ms 0.4;0;0.2;1, Background 150ms 0.4;0;0.2;1" />
+        <Setter Property="RenderTransform" Value="translateX(0px)" />
+    </Style>
+
+    <Style Selector="Box.sl-switch-thumb">
+        <Setter Property="Css.Width" Value="20" />
+        <Setter Property="Css.Height" Value="20" />
+        <Setter Property="CornerRadius" Value="999" />
+        <Setter Property="Background" Value="{Paint 'text-2'}" />
+        <Setter Property="BoxShadow" Value="{Shadow '0 2 1 -1 #000000/20;0 1 1 0 #000000/14;0 1 3 0 #000000/12'}" />
+    </Style>
+
+    <Style Selector="Box.sl-switch:pointerover Box.sl-switch-button">
+        <Setter Property="Background" Value="{Paint 'action-default-hover'}" />
+    </Style>
+
+    <Style Selector="Box.sl-switch.sl-checked :is(Control).sl-switch-button">
+        <Setter Property="RenderTransform" Value="translateX(20px)" />
+    </Style>
+
+    <Style Selector="Box.sl-switch.sl-checked Box.sl-switch-track">
+        <Setter Property="Background" Value="{Paint 'current'}" />
+    </Style>
+
+    <Style Selector="Box.sl-switch.sl-checked Box.sl-switch-thumb">
+        <Setter Property="Background" Value="{Paint 'current'}" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-switch-label">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'text-primary'}" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-switch.sl-disabled">
+        <Setter Property="Opacity" Value="0.5" />
+        <Setter Property="Cursor" Value="Arrow" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-checkbox">
+        <Setter Property="Css.Display" Value="InlineFlex" />
+        <Setter Property="Css.Align" Value="Center" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+
+    <Style Selector="Box.sl-checkbox-button">
+        <Setter Property="Css.Display" Value="InlineFlex" />
+        <Setter Property="Padding" Value="12" />
+        <Setter Property="CornerRadius" Value="999" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'action-default'}" />
+        <Setter Property="Css.Transition" Value="Background 150ms 0.4;0;0.2;1" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-checkbox-button.sl-primary-text">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'primary'}" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-checkbox-button.sl-default-text">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'action-default'}" />
+    </Style>
+
+    <Style Selector="Box.sl-checkbox.sl-dense Box.sl-checkbox-button">
+        <Setter Property="Padding" Value="4" />
+    </Style>
+
+    <Style Selector="Box.sl-checkbox:pointerover Box.sl-checkbox-button">
+        <Setter Property="Background" Value="{Paint 'action-default-hover'}" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-checkbox.sl-disabled">
+        <Setter Property="Opacity" Value="0.5" />
+        <Setter Property="Cursor" Value="Arrow" />
+    </Style>
+
+    <Style Selector="Box.sl-toggle-group">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Overflow" Value="Hidden" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="{Paint 'lines-inputs'}" />
+    </Style>
+
+    <Style Selector="Box.sl-toggle-item">
+        <Setter Property="Css.Grow" Value="1" />
+        <Setter Property="Css.Shrink" Value="1" />
+        <Setter Property="Css.Basis" Value="0" />
+        <Setter Property="TextElement.FontSize" Value="14" />
+        <Setter Property="TextElement.FontWeight" Value="Medium" />
+        <Setter Property="Css.LetterSpacing" Value="0.02" />
+        <Setter Property="Padding" Value="8,6" />
+        <Setter Property="Css.MinHeight" Value="32" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Css.BorderLeft" Value="1" />
+        <Setter Property="BorderBrush" Value="{Paint 'lines-inputs'}" />
+        <Setter Property="Css.Transition" Value="Background 250ms 0.4;0;0.2;1" />
+    </Style>
+
+    <Style Selector="Box.sl-toggle-item.first">
+        <Setter Property="Css.BorderLeft" Value="0" />
+        <Setter Property="BorderBrush" Value="{Paint 'transparent'}" />
+    </Style>
+
+    <Style Selector="Box.sl-toggle-item:pointerover">
+        <Setter Property="Background" Value="{Paint 'action-default-hover'}" />
+    </Style>
+
+    <Style Selector="Box.sl-toggle-item-selected">
+        <Setter Property="Background" Value="{Paint 'primary/8'}" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-toggle-item-check">
+        <Setter Property="Css.Width" Value="24" />
+        <Setter Property="Css.Height" Value="20" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-toggle-item.sl-disabled">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'action-disabled'}" />
+    </Style>
+
+    <Style Selector="Box.sl-expansion-panels">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Direction" Value="Column" />
+        <Setter Property="Css.RowGap" Value="8" />
+        <Setter Property="Css.ColumnGap" Value="8" />
+        <Setter Property="CornerRadius" Value="8" />
+    </Style>
+
+    <Style Selector="Box.sl-expand-panel">
+        <Setter Property="Background" Value="{Paint 'surface'}" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="{Paint 'lines-default'}" />
+    </Style>
+
+    <Style Selector="Box.sl-expand-panel-header">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Align" Value="Center" />
+        <Setter Property="Css.MinHeight" Value="48" />
+        <Setter Property="Padding" Value="16,12" />
+        <Setter Property="TextElement.FontSize" Value="15" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-expand-panel-text">
+        <Setter Property="Css.Grow" Value="1" />
+        <Setter Property="Css.Shrink" Value="1" />
+        <Setter Property="Css.Basis" Value="auto" />
+        <Setter Property="Css.MinWidth" Value="0" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-expand-panel-icon">
+        <Setter Property="TextElement.FontSize" Value="24" />
+        <Setter Property="Css.Transition" Value="RenderTransform 200ms ease" />
+    </Style>
+
+    <Style Selector="Box.sl-panel-expanded &gt; Box.sl-expand-panel-header :is(Control).sl-expand-panel-icon">
+        <Setter Property="RenderTransform" Value="rotate(180deg)" />
+    </Style>
+
+    <Style Selector="Box.sl-expand-panel-content">
+        <Setter Property="Padding" Value="16,0,16,16" />
+    </Style>
+
+    <Style Selector="Box.sl-tabs-toolbar">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.MinHeight" Value="48" />
+        <Setter Property="Css.Overflow" Value="Hidden" />
+        <Setter Property="Background" Value="{Paint 'surface'}" />
+    </Style>
+
+    <Style Selector="Box.sl-tab">
+        <Setter Property="Css.MinWidth" Value="160" />
+        <Setter Property="Css.MinHeight" Value="48" />
+        <Setter Property="Padding" Value="12,6" />
+        <Setter Property="TextElement.FontSize" Value="14" />
+        <Setter Property="TextElement.FontWeight" Value="Medium" />
+        <Setter Property="Css.LineHeight" Value="1.75" />
+        <Setter Property="Css.LetterSpacing" Value="0.0286" />
+        <Setter Property="Css.TextCase" Value="Upper" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Css.Transition" Value="Background 150ms 0.4;0;0.2;1" />
+    </Style>
+
+    <Style Selector="Box.sl-tab:pointerover">
+        <Setter Property="Background" Value="{Paint 'action-default-hover'}" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-tab-active">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'primary'}" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-tab-icon">
+        <Setter Property="TextElement.FontSize" Value="24" />
+        <Setter Property="Css.MarginRight" Value="8" />
+    </Style>
+
+    <Style Selector="Box.sl-tab-slider">
+        <Setter Property="Css.Position" Value="Absolute" />
+        <Setter Property="Css.Left" Value="0" />
+        <Setter Property="Css.Right" Value="0" />
+        <Setter Property="Css.Bottom" Value="0" />
+        <Setter Property="Css.Height" Value="2" />
+        <Setter Property="Background" Value="{Paint 'primary'}" />
+        <Setter Property="RenderTransform" Value="scaleX(0)" />
+        <Setter Property="Css.Transition" Value="RenderTransform 250ms 0.64;0.09;0.08;1" />
+    </Style>
+
+    <Style Selector="Box.sl-tab-active :is(Control).sl-tab-slider">
+        <Setter Property="RenderTransform" Value="scaleX(1)" />
+    </Style>
+
+    <Style Selector="Box.sl-overlay">
+        <Setter Property="Css.Position" Value="Absolute" />
+        <Setter Property="Css.Left" Value="0" />
+        <Setter Property="Css.Top" Value="0" />
+        <Setter Property="Css.Right" Value="0" />
+        <Setter Property="Css.Bottom" Value="0" />
+        <Setter Property="Background" Value="{Paint 'overlay-dark'}" />
+        <Setter Property="Css.Animation" Value="fade-in" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-dialog-container">
+        <Setter Property="Css.Position" Value="Absolute" />
+        <Setter Property="Css.Left" Value="0" />
+        <Setter Property="Css.Top" Value="0" />
+        <Setter Property="Css.Right" Value="0" />
+        <Setter Property="Css.Bottom" Value="0" />
+        <Setter Property="ZIndex" Value="1400" />
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Align" Value="Center" />
+        <Setter Property="Css.Justify" Value="Center" />
+    </Style>
+
+    <Style Selector="Box.sl-dialog">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Direction" Value="Column" />
+        <Setter Property="Css.MaxHeight" Value="calc(100vh - 64)" />
+        <Setter Property="Css.MaxWidth" Value="calc(100% - 64)" />
+        <Setter Property="Css.Overflow" Value="Hidden" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'text-primary'}" />
+        <Setter Property="BoxShadow" Value="{Shadow '0 11 15 -7 #000000/20;0 24 38 3 #000000/14;0 9 46 8 #000000/12'}" />
+        <Setter Property="Css.Animation" Value="dialog" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-dialog-extra-small">
+        <Setter Property="Css.MaxWidth" Value="444" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-dialog-small">
+        <Setter Property="Css.MaxWidth" Value="600" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-dialog-medium">
+        <Setter Property="Css.MaxWidth" Value="960" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-dialog-large">
+        <Setter Property="Css.MaxWidth" Value="1280" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-dialog-full">
+        <Setter Property="Css.Width" Value="calc(100% - 64)" />
+    </Style>
+
+    <Style Selector="Box.sl-dialog-title">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Align" Value="Center" />
+        <Setter Property="Css.Shrink" Value="0" />
+        <Setter Property="Padding" Value="24,16" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-dialog-title-content">
+        <Setter Property="Css.Grow" Value="1" />
+        <Setter Property="Css.Shrink" Value="1" />
+        <Setter Property="Css.Basis" Value="auto" />
+        <Setter Property="Css.MinWidth" Value="0" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-dialog-close">
+        <Setter Property="Margin" Value="8,-8,-12,-8" />
+    </Style>
+
+    <Style Selector="Box.sl-dialog-content">
+        <Setter Property="Css.Grow" Value="1" />
+        <Setter Property="Css.Shrink" Value="1" />
+        <Setter Property="Css.Basis" Value="auto" />
+        <Setter Property="Css.MinHeight" Value="0" />
+        <Setter Property="Css.Overflow" Value="Auto" />
+        <Setter Property="Padding" Value="24,8" />
+    </Style>
+
+    <Style Selector="Box.sl-dialog-actions">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Align" Value="Center" />
+        <Setter Property="Css.Justify" Value="End" />
+        <Setter Property="Css.Shrink" Value="0" />
+        <Setter Property="Css.Wrap" Value="True" />
+        <Setter Property="Padding" Value="8" />
+        <Setter Property="Css.RowGap" Value="8" />
+        <Setter Property="Css.ColumnGap" Value="8" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-message">
+        <Setter Property="Css.WhiteSpace" Value="Normal" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-snackbars">
+        <Setter Property="Css.Position" Value="Absolute" />
+        <Setter Property="Css.Top" Value="72" />
+        <Setter Property="Css.Right" Value="24" />
+        <Setter Property="ZIndex" Value="1500" />
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Direction" Value="Column" />
+        <Setter Property="Css.Align" Value="End" />
+        <Setter Property="Css.PassThrough" Value="True" />
+    </Style>
+
+    <Style Selector="Box.sl-snackbar">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Align" Value="Center" />
+        <Setter Property="Css.MinWidth" Value="288" />
+        <Setter Property="Css.MaxWidth" Value="500" />
+        <Setter Property="Css.MarginTop" Value="16" />
+        <Setter Property="Padding" Value="16,6" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="BoxShadow" Value="{Shadow '0 3 5 -1 #000000/20;0 6 10 0 #000000/14;0 1 18 0 #000000/12'}" />
+        <Setter Property="Css.Animation" Value="pop" />
+    </Style>
+
+    <Style Selector="Box.sl-snackbar :is(Control).sl-alert-icon">
+        <Setter Property="Css.MarginTop" Value="0" />
+    </Style>
+
+    <Style Selector="Box.sl-snackbar-text">
+        <Setter Property="Css.Grow" Value="1" />
+        <Setter Property="Css.Shrink" Value="1" />
+        <Setter Property="Css.Basis" Value="auto" />
+        <Setter Property="Css.MinWidth" Value="0" />
+        <Setter Property="Padding" Value="0,8" />
+    </Style>
+
+    <Style Selector="Box.sl-snackbar :is(Control).sl-snackbar-action">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'current'}" />
+        <Setter Property="Css.MarginLeft" Value="16" />
+    </Style>
+
+    <Style Selector="Box.sl-snackbar :is(Control).sl-icon-button">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'current'}" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-nav-menu">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Direction" Value="Column" />
+    </Style>
+
+    <Style Selector="Box.sl-nav-link">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Align" Value="Center" />
+        <Setter Property="Padding" Value="16,4" />
+        <Setter Property="Margin" Value="0,2" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Css.LineHeight" Value="1.75" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Css.Transition" Value="Background 250ms 0.4;0;0.2;1" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-nav-link-icon">
+        <Setter Property="TextElement.FontSize" Value="24" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'drawer-icon'}" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-nav-link-text">
+        <Setter Property="Css.MarginLeft" Value="12" />
+    </Style>
+
+    <Style Selector="Box.sl-nav-link:pointerover">
+        <Setter Property="Background" Value="{Paint 'action-default-hover'}" />
+    </Style>
+
+    <Style Selector="Box.sl-nav-link.active">
+        <Setter Property="TextElement.FontWeight" Value="Medium" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'primary'}" />
+        <Setter Property="Background" Value="{Paint 'primary/8'}" />
+    </Style>
+
+    <Style Selector="Box.sl-nav-link.active :is(Control).sl-nav-link-icon">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'primary'}" />
+    </Style>
+
+    <Style Selector="Box.sl-appbar">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Align" Value="Center" />
+        <Setter Property="Css.Shrink" Value="0" />
+        <Setter Property="Css.Height" Value="64" />
+        <Setter Property="Padding" Value="24,0" />
+        <Setter Property="Background" Value="{Paint 'appbar-background'}" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'text'}" />
+    </Style>
+
+    <Style Selector="Box.sl-drawer">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Direction" Value="Column" />
+        <Setter Property="Css.Shrink" Value="0" />
+        <Setter Property="Css.Width" Value="240" />
+        <Setter Property="Css.PaddingBottom" Value="8" />
+        <Setter Property="Background" Value="{Paint 'drawer-background'}" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'text'}" />
+    </Style>
+
+    <Style Selector="Box.sl-drawer-header">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Align" Value="Center" />
+        <Setter Property="Css.MinHeight" Value="64" />
+        <Setter Property="Padding" Value="24,12" />
+    </Style>
+
+    <Style Selector="Box.sl-markdown :is(Control).tag-p">
+        <Setter Property="Margin" Value="0,0,0,8" />
+    </Style>
+
+    <Style Selector="Box.sl-markdown Box.tag-ul">
+        <Setter Property="Css.PaddingLeft" Value="20" />
+    </Style>
+
+    <Style Selector="Box.sl-markdown Box.tag-ol">
+        <Setter Property="Css.PaddingLeft" Value="20" />
+    </Style>
+
+    <Style Selector="Box.sl-markdown :is(Control).tag-h1">
+        <Setter Property="TextElement.FontSize" Value="24" />
+        <Setter Property="TextElement.FontWeight" Value="SemiBold" />
+    </Style>
+
+    <Style Selector="Box.sl-markdown :is(Control).tag-h2">
+        <Setter Property="TextElement.FontSize" Value="20" />
+        <Setter Property="TextElement.FontWeight" Value="SemiBold" />
+    </Style>
+
+    <Style Selector="Box.sl-markdown :is(Control).tag-h3">
+        <Setter Property="TextElement.FontSize" Value="18" />
+        <Setter Property="TextElement.FontWeight" Value="SemiBold" />
+    </Style>
+
+    <Style Selector=":is(Control).app-background">
+        <Setter Property="Css.Position" Value="Absolute" />
+        <Setter Property="Css.Left" Value="0" />
+        <Setter Property="Css.Top" Value="0" />
+        <Setter Property="Css.Right" Value="0" />
+        <Setter Property="Css.Bottom" Value="0" />
+    </Style>
+
+    <Style Selector=":is(Control).app-shell">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Width" Value="100%" />
+        <Setter Property="Css.Height" Value="100vh" />
+    </Style>
+
+    <Style Selector="Box.app-shell &gt; :is(Control).sl-layout">
+        <Setter Property="Css.Grow" Value="1" />
+        <Setter Property="Css.Shrink" Value="1" />
+        <Setter Property="Css.Basis" Value="0" />
+        <Setter Property="Css.MinWidth" Value="0" />
+    </Style>
+
+    <Style Selector="Box.app-titlebar">
+        <Setter Property="ZIndex" Value="2" />
+        <Setter Property="BoxShadow" Value="{Shadow '0 2 4 -1 #000000/20;0 4 5 0 #000000/14;0 1 10 0 #000000/12'}" />
+    </Style>
+
+    <Style Selector="Box.app-bottombar">
+        <Setter Property="Css.Position" Value="Absolute" />
+        <Setter Property="Css.Left" Value="0" />
+        <Setter Property="Css.Right" Value="0" />
+        <Setter Property="Css.Bottom" Value="0" />
+        <Setter Property="ZIndex" Value="2" />
+        <Setter Property="BoxShadow" Value="{Shadow '0 2 4 -1 #000000/20;0 4 5 0 #000000/14;0 1 10 0 #000000/12'}" />
+    </Style>
+
+    <Style Selector=":is(Control).page-view">
+        <Setter Property="Css.Grow" Value="1" />
+        <Setter Property="Css.Shrink" Value="1" />
+        <Setter Property="Css.Basis" Value="0" />
+        <Setter Property="Css.MinHeight" Value="0" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-markdown">
+        <Setter Property="TextElement.FontSize" Value="16" />
+        <Setter Property="Css.LineHeight" Value="1.6" />
+        <Setter Property="Css.LetterSpacing" Value="0" />
+    </Style>
+
+    <Style Selector="Box.sl-markdown Box.tag-h1">
+        <Setter Property="TextElement.FontFamily" Value="{StaticResource Heading}" />
+        <Setter Property="TextElement.FontSize" Value="88" />
+        <Setter Property="TextElement.FontWeight" Value="Medium" />
+        <Setter Property="Css.LineHeight" Value="1.1" />
+        <Setter Property="Css.LetterSpacing" Value="-0.02" />
+        <Setter Property="Margin" Value="0,22,0,26.4" />
+        <Setter Property="Css.PaddingBottom" Value="11" />
+        <Setter Property="Css.BorderBottom" Value="1" />
+        <Setter Property="BorderBrush" Value="{Paint 'text-disabled'}" />
+    </Style>
+
+    <Style Selector="Box.sl-markdown Box.tag-h2">
+        <Setter Property="TextElement.FontFamily" Value="{StaticResource Heading}" />
+        <Setter Property="TextElement.FontSize" Value="56" />
+        <Setter Property="TextElement.FontWeight" Value="Medium" />
+        <Setter Property="Css.LineHeight" Value="1.15" />
+        <Setter Property="Css.LetterSpacing" Value="-0.015" />
+        <Setter Property="Margin" Value="0,14,0,16.8" />
+        <Setter Property="Css.PaddingBottom" Value="7" />
+        <Setter Property="Css.BorderBottom" Value="1" />
+        <Setter Property="BorderBrush" Value="{Paint 'text-disabled'}" />
+    </Style>
+
+    <Style Selector="Box.sl-markdown :is(Control).tag-h3">
+        <Setter Property="TextElement.FontFamily" Value="{StaticResource Heading}" />
+        <Setter Property="TextElement.FontSize" Value="44" />
+        <Setter Property="TextElement.FontWeight" Value="Medium" />
+        <Setter Property="Css.LineHeight" Value="1.2" />
+        <Setter Property="Css.LetterSpacing" Value="-0.01" />
+        <Setter Property="Margin" Value="0,11,0,13.2" />
+    </Style>
+
+    <Style Selector="Box.sl-markdown :is(Control).tag-h4">
+        <Setter Property="TextElement.FontFamily" Value="{StaticResource Heading}" />
+        <Setter Property="TextElement.FontSize" Value="32" />
+        <Setter Property="TextElement.FontWeight" Value="Medium" />
+        <Setter Property="Css.LineHeight" Value="1.25" />
+        <Setter Property="Css.LetterSpacing" Value="-0.005" />
+        <Setter Property="Margin" Value="0,8,0,9.6" />
+    </Style>
+
+    <Style Selector="Box.sl-markdown :is(Control).tag-h5">
+        <Setter Property="TextElement.FontFamily" Value="{StaticResource Heading}" />
+        <Setter Property="TextElement.FontSize" Value="24" />
+        <Setter Property="TextElement.FontWeight" Value="SemiBold" />
+        <Setter Property="Css.LineHeight" Value="1.3" />
+        <Setter Property="Margin" Value="0,6,0,7.2" />
+    </Style>
+
+    <Style Selector="Box.sl-markdown :is(Control).tag-h6">
+        <Setter Property="TextElement.FontFamily" Value="{StaticResource Heading}" />
+        <Setter Property="TextElement.FontSize" Value="20" />
+        <Setter Property="TextElement.FontWeight" Value="SemiBold" />
+        <Setter Property="Css.LineHeight" Value="1.4" />
+        <Setter Property="Margin" Value="0,5,0,6" />
+    </Style>
+
+    <Style Selector="Box.sl-markdown :is(Control).tag-p">
+        <Setter Property="Css.MarginBottom" Value="20" />
+    </Style>
+
+    <Style Selector="Box.sl-markdown Box.tag-ul, Box.sl-markdown Box.tag-ol">
+        <Setter Property="Css.PaddingLeft" Value="28" />
+        <Setter Property="Css.MarginBottom" Value="17.5" />
+    </Style>
+
+    <Style Selector="Box.sl-markdown Box.tag-ul :is(Control).tag-ul">
+        <Setter Property="Css.MarginBottom" Value="0" />
+    </Style>
+
+    <Style Selector="Box.sl-markdown Box.tag-li :is(Control).tag-p">
+        <Setter Property="Css.MarginBottom" Value="0" />
+    </Style>
+
+    <Style Selector="Box.sl-markdown Box.sl-list-marker">
+        <Setter Property="Css.Position" Value="Absolute" />
+        <Setter Property="Css.Top" Value="0" />
+        <Setter Property="Css.Left" Value="-28" />
+        <Setter Property="Css.Width" Value="28" />
+        <Setter Property="Css.PaddingRight" Value="8" />
+        <Setter Property="Css.TextAlign" Value="Right" />
+    </Style>
+
+    <Style Selector="Box.sl-markdown Box.tag-blockquote">
+        <Setter Property="Margin" Value="0,7,0,17.5" />
+        <Setter Property="Padding" Value="14,3.5" />
+        <Setter Property="Css.BorderLeft" Value="3.5" />
+        <Setter Property="BorderBrush" Value="{Paint 'text-disabled'}" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'text-secondary'}" />
+        <Setter Property="Background" Value="{Paint 'table-hover'}" />
+    </Style>
+
+    <Style Selector="Box.sl-markdown Box.tag-blockquote :is(Control).tag-p">
+        <Setter Property="Css.MarginBottom" Value="0" />
+    </Style>
+
+    <Style Selector="Box.sl-markdown :is(Control).tag-a">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'primary'}" />
+    </Style>
+
+    <Style Selector="Box.sl-markdown Box.tag-code">
+        <Setter Property="TextElement.FontSize" Value="16" />
+        <Setter Property="Padding" Value="7.5,2.5" />
+        <Setter Property="CornerRadius" Value="5" />
+        <Setter Property="Background" Value="{Paint 'action-disabled-background'}" />
+    </Style>
+
+    <Style Selector="Box.sl-markdown :is(Control).tag-pre">
+        <Setter Property="Css.MarginBottom" Value="17.5" />
+        <Setter Property="Css.Overflow" Value="Auto" />
+    </Style>
+
+    <Style Selector="Box.sl-markdown Box.tag-hr">
+        <Setter Property="Css.Height" Value="1" />
+        <Setter Property="Margin" Value="0,14" />
+        <Setter Property="Background" Value="{Paint 'divider'}" />
+    </Style>
+
+    <Style Selector="Box.sl-markdown &gt; :is(Control).first">
+        <Setter Property="Css.MarginTop" Value="0" />
+    </Style>
+
+    <Style Selector="Box.sl-markdown &gt; :is(Control).last">
+        <Setter Property="Css.MarginBottom" Value="0" />
+    </Style>
+</Styles>

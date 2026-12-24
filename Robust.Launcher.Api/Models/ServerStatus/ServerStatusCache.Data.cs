@@ -21,7 +21,11 @@ public sealed class ServerStatusData : ObservableObject, IServerStatusData
     }
 
     public string Address { get; }
-    public string? HubAddress { get; }
+
+    /// <summary>
+    /// Can change while the server list loads: a higher priority hub may answer later than others.
+    /// </summary>
+    public string? HubAddress { get; set; }
 
     public string? Name
     {
@@ -67,6 +71,8 @@ public sealed class ServerStatusData : ObservableObject, IServerStatusData
         get;
         set => SetProperty(ref field, value);
     }
+
+    public bool IsFull => SoftMaxPlayerCount > 0 && PlayerCount >= SoftMaxPlayerCount;
 
     public DateTime? RoundStartTime
     {

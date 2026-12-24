@@ -3,8 +3,8 @@ using Serilog;
 using Starlight.Launcher.Models.Helpers;
 using Starlight.Launcher.Services.Auth;
 using Starlight.Launcher.Services.Settings;
-using Starlight.Launcher.WebUI.Models.Helpers;
-using Starlight.Launcher.WebUI.Models.Replays;
+using Starlight.Launcher.UI.Models.Helpers;
+using Starlight.Launcher.UI.Models.Replays;
 
 namespace Starlight.Launcher.Services.Replays;
 

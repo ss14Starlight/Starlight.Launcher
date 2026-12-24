@@ -4,7 +4,7 @@ on:
     tags: ['v*']
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 env:
   DOTNET_VERSION: '11.0.x'
   MAIN_PROJECT: 'Starlight.Launcher/Starlight.Launcher.csproj'
@@ -21,12 +21,11 @@ jobs:
         os: [windows-latest, ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           submodules: recursive
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:
-          dotnet-quality: preview
           dotnet-version: ${{ env.DOTNET_VERSION }}
       - name: Run tests
         shell: bash
@@ -36,12 +35,11 @@ jobs:
     needs: test
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           submodules: recursive
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:
-          dotnet-quality: preview
           dotnet-version: ${{ env.DOTNET_VERSION }}
       - name: Resolve version
         id: ver
@@ -57,9 +55,6 @@ jobs:
       - name: Inspect output
         shell: pwsh
         run: Get-ChildItem publish/win-x64 -Recurse
-      - name: Download WebView2 bootstrapper
-        shell: pwsh
-        run: Invoke-WebRequest "https://go.microsoft.com/fwlink/p/?LinkId=2124703" -OutFile installer/MicrosoftEdgeWebview2Setup.exe
       - name: Install Inno Setup
         run: choco install innosetup --no-progress -y
       - name: Build installer
@@ -71,7 +66,7 @@ jobs:
           /DExeName=${{ env.EXE_NAME }}
           "/DSourceDir=${{ github.workspace }}\publish\win-x64"
           installer\Starlight.iss
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: windows-installer
           path: installer/Output/*.exe
@@ -80,12 +75,11 @@ jobs:
     needs: test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           submodules: recursive
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:
-          dotnet-quality: preview
           dotnet-version: ${{ env.DOTNET_VERSION }}
       - name: Resolve version
         id: ver
@@ -104,7 +98,7 @@ jobs:
 
       - name: Package as tar.gz
         run: tar -czf Starlight.Launcher-linux-x64-${{ steps.ver.outputs.version }}.tar.gz -C publish/linux-x64 .
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: linux-tarball
           path: Starlight.Launcher-linux-x64-*.tar.gz
@@ -141,6 +135,9 @@ jobs:
           Terminal=false
           Categories=Game;
           MimeType=x-scheme-handler/starlight;x-scheme-handler/ss14;x-scheme-handler/ss14s;
+          Keywords=game;gaming;launcher;multiplayer;ss14;
+          SingleMainWindow=true
+          StartupWMClass=Starlight.Launcher
           DESKTOP
 
           cat > "$PKG_ROOT/DEBIAN/control" << CONTROL
@@ -171,12 +168,17 @@ jobs:
             "deb/starlight-launcher_${{ steps.ver.outputs.version }}_amd64" \
             "Starlight.Launcher-linux-x64-${{ steps.ver.outputs.version }}.deb"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: linux-deb
           path: Starlight.Launcher-*.deb
 
       - name: Build AppImage
+        env:
+          APPIMAGETOOL_VERSION: "1.9.1"
+          APPIMAGETOOL_SHA256: ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0
+          APPIMAGE_RUNTIME_VERSION: "20251108"
+          APPIMAGE_RUNTIME_SHA256: 2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d
         run: |
           set -e
           APPDIR=AppDir
@@ -199,6 +201,9 @@ jobs:
           Icon=starlight-launcher
           Categories=Game;
           MimeType=x-scheme-handler/starlight;x-scheme-handler/ss14;x-scheme-handler/ss14s;
+          Keywords=game;gaming;launcher;multiplayer;ss14;
+          SingleMainWindow=true
+          StartupWMClass=Starlight.Launcher
           DESKTOP
 
           cat > "$APPDIR/AppRun" << 'APPRUN'
@@ -208,12 +213,15 @@ jobs:
           APPRUN
           chmod +x "$APPDIR/AppRun"
 
-          wget -q https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage -O appimagetool
+          wget -q "https://github.com/AppImage/appimagetool/releases/download/${APPIMAGETOOL_VERSION}/appimagetool-x86_64.AppImage" -O appimagetool
+          echo "${APPIMAGETOOL_SHA256}  appimagetool" | sha256sum --check --strict -
+          wget -q "https://github.com/AppImage/type2-runtime/releases/download/${APPIMAGE_RUNTIME_VERSION}/runtime-x86_64" -O appimage-runtime
+          echo "${APPIMAGE_RUNTIME_SHA256}  appimage-runtime" | sha256sum --check --strict -
           chmod +x appimagetool
 
-          ./appimagetool --appimage-extract-and-run "$APPDIR" "Starlight.Launcher-linux-x64-${{ steps.ver.outputs.version }}.AppImage"
+          ./appimagetool --appimage-extract-and-run --runtime-file appimage-runtime "$APPDIR" "Starlight.Launcher-linux-x64-${{ steps.ver.outputs.version }}.AppImage"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: linux-appimage
           path: Starlight.Launcher-*.AppImage
@@ -228,7 +236,7 @@ jobs:
           flatpak-builder --user --install-deps-from=flathub --disable-rofiles-fuse --force-clean             --repo=flatpak-repo flatpak-build packaging/flatpak/io.github.ss14Starlight.Launcher.yml
           flatpak build-bundle --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo             flatpak-repo "Starlight.Launcher-linux-x64-${{ steps.ver.outputs.version }}.flatpak" io.github.ss14Starlight.Launcher
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: linux-flatpak
           path: Starlight.Launcher-*.flatpak
@@ -238,13 +246,13 @@ jobs:
     runs-on: ubuntu-latest
     container: archlinux:latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Resolve version
         id: ver
         run: |
           v="${GITHUB_REF_NAME#v}"
           echo "version=$v" >> "$GITHUB_OUTPUT"
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: linux-tarball
           path: packaging/arch
@@ -261,7 +269,7 @@ jobs:
           su builder -c "updpkgsums && makepkg -f --nodeps"
           mv ss14-starlight-launcher-bin-*.pkg.tar.zst "../../Starlight.Launcher-linux-x64-${VER}.pkg.tar.zst"
           cp PKGBUILD ../../PKGBUILD
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: linux-arch
           path: |
@@ -273,13 +281,13 @@ jobs:
     runs-on: ubuntu-latest
     container: fedora:latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Resolve version
         id: ver
         run: |
           v="${GITHUB_REF_NAME#v}"
           echo "version=$v" >> "$GITHUB_OUTPUT"
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: linux-tarball
           path: rpmbuild/SOURCES
@@ -291,7 +299,7 @@ jobs:
           cp PublishFiles/icon.png packaging/rpm/starlight-launcher.desktop rpmbuild/SOURCES/
           rpmbuild -bb --define "_topdir $PWD/rpmbuild" --define "pkg_version ${VER}" --define "dist %{nil}"             packaging/rpm/starlight-launcher.spec
           mv rpmbuild/RPMS/x86_64/starlight-launcher-*.rpm "Starlight.Launcher-linux-x64-${VER}.rpm"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: linux-rpm
           path: Starlight.Launcher-*.rpm
@@ -303,12 +311,11 @@ jobs:
       matrix:
         rid: [osx-x64, osx-arm64]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           submodules: recursive
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:
-          dotnet-quality: preview
           dotnet-version: ${{ env.DOTNET_VERSION }}
       - name: Resolve version
         id: ver
@@ -352,7 +359,7 @@ jobs:
           PLIST
       - name: Package
         run: ditto -c -k --sequesterRsrc --keepParent "Starlight Launcher.app" Starlight.Launcher-${{ matrix.rid }}-${{ steps.ver.outputs.version }}.zip
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: macos-${{ matrix.rid }}-build
           path: Starlight.Launcher-${{ matrix.rid }}-*.zip
@@ -360,9 +367,11 @@ jobs:
   release:
     needs: [windows, linux, arch, rpm, macos]
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           path: artifacts
       - name: Sign release assets
@@ -382,6 +391,6 @@ jobs:
             minisign -S -s "$key" -m "$f" -x "$f.minisig" -t "file:$name version:$version" </dev/null
             minisign -V -p PublishFiles/minisign.pub -m "$f" -x "$f.minisig"
           done
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           files: artifacts/**/*

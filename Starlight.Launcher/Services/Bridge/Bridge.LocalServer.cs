@@ -1,5 +1,5 @@
-using Starlight.Launcher.WebUI.Bridge;
-using Starlight.Launcher.WebUI.Models.LocalServer;
+using Starlight.Launcher.UI.Bridge;
+using Starlight.Launcher.UI.Models.LocalServer;
 
 namespace Starlight.Launcher.Services.Bridge;
 
@@ -31,7 +31,7 @@ public sealed partial class Bridge : IBridge
 
     public void OpenLocalServerFolder()
     {
-        if (_localServer.LastInstallDirectory is { } dir)
+        if (_localServer.LastServerDirectory is { } dir)
             OpenPath(dir);
     }
 

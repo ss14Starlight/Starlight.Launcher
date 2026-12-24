@@ -51,6 +51,7 @@ public static class ServerApi
         public const string TagLanguage = "lang:";
         public const string TagRolePlay = "rp:";
         public const string TagNoTagInfer = "no_tag_infer";
+        public const string TagWhitelist = "whitelist";
 
         public const string RegionAfricaCentral = "af_c";
         public const string RegionAfricaNorth = "af_n";

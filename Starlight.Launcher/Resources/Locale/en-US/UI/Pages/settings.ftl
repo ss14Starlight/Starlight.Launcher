@@ -1,6 +1,9 @@
 # Categories
 
 settings-menu-general-category = General
+settings-menu-game-category = Game
+settings-menu-logs-category = Logs
+settings-menu-updates-category = Updates
 settings-menu-servers-category = Servers
 settings-menu-appearance-category = Appearance
 settings-menu-server-list-category = Server List
@@ -23,6 +26,10 @@ settings-menu-language-option-system = System
 
 settings-menu-multiple-clients-option = Prevent Multiple Clients
 settings-menu-multiple-clients-option-description = Prevents launch of multiple clients at once.
+settings-menu-claim-game-links-option = Open ss14:// links here
+settings-menu-claim-game-links-option-description = Server links open in this launcher, even if the official one is installed: they are taken over on every start. When off, they are given back to the previous launcher.
+settings-menu-ready-to-run-option = Faster game startup
+settings-menu-ready-to-run-option-description = Use precompiled .NET code when launching the game. When off, all code is compiled from scratch on every launch, which makes startup slower. Applies from the next launch.
 
 settings-menu-prereleases-option = Pre-release Updates
 settings-menu-prereleases-option-description = Offer test versions of the launcher. They may be unstable.
@@ -62,6 +69,7 @@ settings-menu-auth-list-option-description = Manage the list of auth and select 
 settings-menu-auth-list-option-add-tooltip = Add auth server
 settings-menu-auth-list-option-empty-values = No auth servers configurated. Click + to add one.
 settings-menu-auth-list-option-text-label = Auth Server URL
+settings-menu-auth-selected = Current authorization server
 
 settings-menu-deauth-onchange-option = Deauth On Change
 settings-menu-deauth-onchange-option-description = Should we deauth launcher after changing auth server?
@@ -236,6 +244,27 @@ settings-menu-audio-output-mode-surround71 = 7.1 Surround
 settings-menu-audio-output-mode-mono = Mono
 settings-menu-audio-follow-device-option = Follow system output device
 settings-menu-audio-follow-device-option-description = Switch the game audio along when the system default output changes, e.g. when headphones are plugged in. Requires the Starlight engine.
+settings-menu-export-option = Export data
+settings-menu-export-option-description = Save settings, favorite servers and notes to a file. Accounts, tokens, proxy password and folder paths are not included. Notes are saved as they are.
+settings-menu-export-button = Export
+settings-menu-export-file-type = Launcher data
+settings-menu-export-success = Data saved to { $path }
+settings-menu-export-failed = Couldn't save the data, see the launcher log.
+settings-menu-import-option = Import data
+settings-menu-import-option-description = Load settings, favorite servers and notes from an exported file.
+settings-menu-import-button = Import
+settings-menu-import-success = Settings imported. Favorites added: { $favorites }, notes imported: { $notes }.
+settings-menu-import-proxy-password = Proxy password is not stored in the file, enter it again in the network settings.
+settings-menu-import-invalid = This isn't a launcher data file, or it is damaged. Nothing was changed.
+settings-menu-import-newer = This file was made by a newer launcher version. Update the launcher and try again.
+settings-menu-import-failed = Couldn't import the data, see the launcher log.
+import-trust-dialog-cdn-title = Trust new CDN keys?
+import-trust-dialog-cdn-body = This file adds CDNs with public keys the launcher doesn't know. The owner of such a key can run their own code on your computer. Trust them only if you got the keys from the CDN owner directly. Without them, everything else is imported and your current CDN list stays.
+import-trust-dialog-trust = Trust and import
+import-trust-dialog-cdn-skip = Import without CDNs
+import-trust-dialog-source-title = Trust new local server sources?
+import-trust-dialog-source-body = This file adds sources of local server builds the launcher doesn't know. These builds are unsigned and run without a sandbox, so the owner of such a source can run their own code on your computer once you start the server. Trust only sources you know. Without them, everything else is imported and your current source list stays.
+import-trust-dialog-source-skip = Import without sources
 settings-menu-diagnostics-bundle-option = Collect diagnostics
 settings-menu-diagnostics-bundle-option-description = Pack recent game and launcher logs, crash reports, system and GPU info into one zip for the developers. Logs contain your username and the servers you joined.
 settings-menu-diagnostics-bundle-button = Collect
@@ -261,6 +290,23 @@ client-diagnostics-threadpool-threads = Thread pool threads
 client-diagnostics-lock-contention = Lock contentions
 client-diagnostics-exceptions = Exceptions
 
+# Network
+
+settings-menu-network-category = Network
+settings-menu-proxy-option = Proxy
+settings-menu-proxy-option-description = Used for the server list, sign-in and downloads. Custom proxy is also passed to the game and local server for their web requests. Game connection itself always goes directly, as do addresses in your local network. Ping is not measured for servers reached through a proxy.
+settings-menu-proxy-mode-system = System
+settings-menu-proxy-mode-none = No proxy
+settings-menu-proxy-mode-custom = Custom
+settings-menu-proxy-address = Address
+settings-menu-proxy-address-helper = For example socks5://127.0.0.1:1080. Supported: http, https, socks4, socks4a, socks5.
+settings-menu-proxy-address-invalid = Enter an address with a port, for example socks5://127.0.0.1:1080
+settings-menu-proxy-username = Username (optional)
+settings-menu-proxy-password = Password (optional)
+settings-menu-proxy-save = Save and use
+settings-menu-proxy-saved = Proxy saved
+settings-menu-proxy-save-failed = Could not encrypt the proxy password, nothing was saved
+
 # Content
 
 settings-menu-content-category = Content
@@ -269,6 +315,17 @@ settings-menu-download-speed-limit-option = Download Speed Limit (KB/s)
 settings-menu-download-speed-limit-option-description = Caps how fast server content, engines and modules are downloaded, so the launcher doesn't take your whole connection. 0 means no limit.
 settings-menu-preload-favorites-option = Preload Favorite Servers
 settings-menu-preload-favorites-option-description = While the launcher is idle, downloads updates of your favorite servers in the background, so connecting to them is instant. Only servers whose privacy policy you have accepted are preloaded.
+settings-menu-preload-schedule-option = Preload on Schedule
+settings-menu-preload-schedule-option-description = Preloads only during the chosen hours (local time). If the end is earlier than the start, the window lasts until the next day. An unfinished download continues the next time.
+settings-menu-preload-schedule-start = Preload Schedule Start
+settings-menu-preload-schedule-end = Preload Schedule End
+settings-time-range-from = From
+settings-time-range-to = To
+settings-time-range-invalid = Enter a time, for example 23:30
+settings-menu-preload-speed-limit-option = Preload Speed Limit (KB/s)
+settings-menu-preload-speed-limit-option-description = Caps only background preloading. The overall download speed limit still applies. 0 means no separate limit.
+settings-menu-preload-metered-option = Pause on Metered Connection
+settings-menu-preload-metered-option-description = Doesn't preload while the system reports the connection as metered, such as mobile data or a phone hotspot.
 settings-menu-storage-category = Storage
 settings-storage-option = Disk Usage
 settings-storage-option-description = How much space downloaded content takes for each server fork, and each engine version and module.
@@ -289,3 +346,13 @@ settings-menu-verify-content-repaired = Repaired: { $corrupt } broken files remo
 settings-menu-verify-content-rebuilt = The content database was damaged and has been recreated. Server content will be downloaded again on the next join.
 settings-menu-verify-content-failed = Couldn't verify the content. See the launcher logs for details.
 settings-menu-verify-content-cancelled = Content check cancelled.
+
+settings-menu-compact-content-option = Compact Database
+settings-menu-compact-content-option-description = Returns space left in the content database by deleted files to the disk. Downloaded content is kept. Will free up: { $size }.
+settings-menu-compact-content-option-description-measuring = Measuring how much space can be freed...
+settings-menu-compact-content-option-description-empty = The content database has no unused space, nothing to compact.
+settings-menu-compact-content-button = Compact
+settings-menu-compact-content-success = Database compacted, freed up: { $size }.
+settings-menu-compact-content-no-space = Not enough free disk space to compact the database, { $size } needed.
+settings-menu-compact-content-cancelled = Database compaction cancelled.
+settings-menu-compact-content-failed = Couldn't compact the database. See the launcher logs for details.

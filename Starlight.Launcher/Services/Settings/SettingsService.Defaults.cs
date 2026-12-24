@@ -1,6 +1,6 @@
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Logging;
-using Starlight.Launcher.WebUI.Models.Settings;
+using Starlight.Launcher.UI.Models.Settings;
 
 namespace Starlight.Launcher.Services.Settings;
 

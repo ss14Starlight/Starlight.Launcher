@@ -1,0 +1,10 @@
+@inherits SlContainerComponent
+
+@if (Expanded)
+{
+    <div class="@Classes("sl-collapse")" style="@Style">@ChildContent</div>
+}
+
+@code {
+    [Parameter] public bool Expanded { get; set; }
+}

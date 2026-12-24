@@ -1,0 +1,36 @@
+@using Starlight.Launcher.UI.Localization;
+
+@inherits LocalizedComponentBase
+
+<SlPaper Class="sl-option-card pa-4 mb-2" Outlined="true" Elevation="0">
+    <div class="d-flex align-center">
+        <div class="sl-option-icon mr-4">
+            <SlIcon Icon="@Icon" Size="Size.Small" />
+        </div>
+        <div class="flex-grow-1">
+            <SlText Typo="Typo.body1">@Title</SlText>
+            <SlText Typo="Typo.caption" Class="sl-text-secondary">
+                @Description
+            </SlText>
+        </div>
+    </div>
+    <SlStack Row="true" Spacing="1" AlignItems="AlignItems.Center" Class="mt-3">
+        <SlTextField T="string"
+                      Class="flex-grow-1"
+                      Value="Value"
+                      ValueChanged="OnValueChanged"
+                      Label="@Label"
+                      HelperText="@Helper"
+                      ReadOnly="@(!AllowManualInput)"
+                      Adornment="Adornment.End"
+                      AdornmentIcon="@Icons.Material.Filled.FolderOpen"
+                      OnAdornmentClick="BrowseAsync" />
+        @if (ShowOpenButton)
+        {
+            <SlTooltip Text="@L["settings-file-path-option-tooltip"]">
+                <SlIconButton Icon="@Icons.Material.Filled.OpenInNew"
+                               OnClick="OpenFolder" />
+            </SlTooltip>
+        }
+    </SlStack>
+</SlPaper>

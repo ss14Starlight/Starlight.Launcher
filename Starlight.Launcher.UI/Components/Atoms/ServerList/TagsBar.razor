@@ -1,0 +1,67 @@
+@using Starlight.Launcher.UI.Localization;
+
+@inherits LocalizedComponentBase
+
+<SlCollapse Expanded="AlwaysExpanded || Filters.TagsExpanded">
+    <div class="server-toolbar__tags-panel @(HasSearchAbove ? "has-top-divider" : "") @(HasSearchBelow ? "has-bottom-divider" : "") @(IsBottom ? "is-bottom" : "")">
+
+        <div class="server-toolbar__tags-grid">
+
+            @if (AvailableRPTags.Count > 0)
+            {
+                <SlSelect Margin="Margin.Dense" T="string"
+                           Label="@L["servers-list-tags-bar-rp-tags-label"]"
+                           MultiSelection="true" SelectedValues="Filters.SelectedRP"
+                           SelectedValuesChanged="OnRPTagsChanged"
+                           Class="server-toolbar__pill">
+                    @foreach (var rpTag in AvailableRPTags)
+                    {
+                        <SlSelectItem T="string" Value="@rpTag">@rpTag</SlSelectItem>
+                    }
+                </SlSelect>
+            }
+
+            @if (AvailableLangTags.Count > 0)
+            {
+                <SlSelect Margin="Margin.Dense" T="string"
+                           Label="@L["servers-list-tags-bar-lang-tags-label"]"
+                           MultiSelection="true" SelectedValues="Filters.SelectedLang"
+                           SelectedValuesChanged="OnLangTagsChanged"
+                           Class="server-toolbar__pill">
+                    @foreach (var langTag in AvailableLangTags)
+                    {
+                        <SlSelectItem T="string" Value="@langTag">@langTag</SlSelectItem>
+                    }
+                </SlSelect>
+            }
+
+            @if (AvailableRegionTags.Count > 0)
+            {
+                <SlSelect Margin="Margin.Dense" T="string"
+                           Label="@L["servers-list-tags-bar-region-tags-label"]"
+                           MultiSelection="true" SelectedValues="Filters.SelectedRegion"
+                           SelectedValuesChanged="OnRegionTagsChanged"
+                           Class="server-toolbar__pill">
+                    @foreach (var regionTag in AvailableRegionTags)
+                    {
+                        <SlSelectItem T="string" Value="@regionTag">@regionTag</SlSelectItem>
+                    }
+                </SlSelect>
+            }
+
+        </div>
+
+        <SlCollapse Expanded="_hasActiveTagFilters">
+            <div class="server-toolbar__tag-actions">
+                <SlButton Size="Size.Small"
+                           Variant="Variant.Text"
+                           StartIcon="@Icons.Material.Filled.Clear"
+                           OnClick="ClearTagFilters"
+                           Class="server-toolbar__clear-btn">
+                    @L["servers-list-tags-bar-clear-filters"]
+                </SlButton>
+            </div>
+        </SlCollapse>
+
+    </div>
+</SlCollapse>

@@ -1,0 +1,24 @@
+@inherits SlContainerComponent
+
+<div class="@Classes("sl-chip", $"sl-chip-{Variant.Css()}", $"sl-chip-{Color.Css()}", $"sl-chip-{Size.Css()}", OnClick.HasDelegate ? "sl-clickable" : null, Disabled ? "sl-disabled" : null)"
+     style="@Style" disabled="@Disabled" tabindex="@(OnClick.HasDelegate ? "0" : null)" @attributes="Handlers">
+    @if (Icon is not null)
+    {
+        <sl-icon icon="@Icon" class="sl-chip-icon" />
+    }
+    @Text@ChildContent
+</div>
+
+@code {
+    [Parameter] public Variant Variant { get; set; } = Variant.Filled;
+    [Parameter] public Color Color { get; set; } = Color.Default;
+    [Parameter] public Size Size { get; set; } = Size.Medium;
+    [Parameter] public string? Icon { get; set; }
+    [Parameter] public string? Text { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public EventCallback<MouseEventArgs> OnClick { get; set; }
+
+    // Without a handler the click has to reach the elements around the chip.
+    private Dictionary<string, object> Handlers
+        => OnClick.HasDelegate ? new(Attributes ?? []) { ["onclick"] = OnClick } : Attributes ?? [];
+}

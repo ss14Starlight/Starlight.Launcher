@@ -6,3 +6,5 @@ server-list-hide-empty = Hide empty
 server-list-hide-full = Hide full
 server-list-hide-adult = Hide 18+
 server-list-only-adult = Only 18+
+server-list-hide-whitelisted = Hide whitelisted
+server-list-only-whitelisted = Only whitelisted

@@ -1,0 +1,70 @@
+@using Starlight.Launcher.UI.Components.Atoms.Settings
+@using Starlight.Launcher.UI.Localization
+@inherits LocalizedComponentBase
+
+<SlDialog Class="defaults-dialog">
+    <TitleContent>
+        <SlStack Row="true" AlignItems="AlignItems.Center" Spacing="3">
+            <div class="sl-dialog-icon">
+                <SlIcon Icon="@Icons.Material.Filled.SettingsBackupRestore" Size="Size.Small" />
+            </div>
+            <SlText Typo="Typo.h6">@L["defaults-changed-title"]</SlText>
+        </SlStack>
+    </TitleContent>
+
+    <DialogContent>
+        <SlText Typo="Typo.body2" Class="mb-3">@L["defaults-changed-text"]</SlText>
+
+        <div class="defaults-scroll">
+            @foreach (var item in _items)
+            {
+                var change = item.Change;
+
+                <div @key="change.Key" class="@($"defaults-item defaults-item--{item.State.ToString().ToLowerInvariant()}")">
+                    <div class="defaults-item-header">
+                        <div class="defaults-item-title">
+                            <SlText Typo="Typo.subtitle2">@SettingLabels.Get(L, change.Key)</SlText>
+                            <span class="defaults-item-key">@change.Key</span>
+                        </div>
+
+                        <SlButton Size="Size.Small" Variant="Variant.Text" StartIcon="@Icons.Material.Filled.Difference" OnClick="() => item.DiffOpen = !item.DiffOpen">
+                            @(item.DiffOpen ? L["defaults-changed-hide-diff"] : L["defaults-changed-show-diff"])
+                        </SlButton>
+
+                        @switch (item.State)
+                        {
+                            case ItemState.Pending:
+                                <SlButton Size="Size.Small" Variant="Variant.Text" OnClick="() => Keep(item)">
+                                    @L["defaults-changed-keep"]
+                                </SlButton>
+                                <SlButton Size="Size.Small" Variant="Variant.Filled" Class="cta-btn-primary" OnClick="() => Accept(item)">
+                                    @L["defaults-changed-accept"]
+                                </SlButton>
+                                break;
+                            case ItemState.Accepted:
+                                <span class="defaults-item-state defaults-item-state--accepted">@L["defaults-changed-accepted"]</span>
+                                break;
+                            case ItemState.Kept:
+                                <span class="defaults-item-state">@L["defaults-changed-kept"]</span>
+                                break;
+                        }
+                    </div>
+
+                    @if (item.DiffOpen)
+                    {
+                        <SettingDiff From="@change.CurrentValue" To="@change.MergedValue" FromLabel="@L["defaults-changed-yours"]" ToLabel="@L["defaults-changed-new"]" />
+                    }
+                </div>
+            }
+        </div>
+    </DialogContent>
+
+    <DialogActions>
+        <SlButton OnClick="Later" Class="mb-2">@L["defaults-changed-later"]</SlButton>
+        <SlSpacer />
+        <SlButton OnClick="KeepAll" Disabled="!_hasPending" Class="mb-2">@L["defaults-changed-keep-all"]</SlButton>
+        <SlButton Variant="Variant.Filled" OnClick="AcceptAll" Disabled="!_hasPending" Class="cta-btn-primary mr-3 mb-2">
+            @L["defaults-changed-accept-all"]
+        </SlButton>
+    </DialogActions>
+</SlDialog>

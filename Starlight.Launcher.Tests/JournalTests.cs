@@ -2,7 +2,7 @@ using System.Text.Json;
 using Robust.Launcher.Api.Api;
 using Robust.Launcher.Api.Models.ServerStatus;
 using Starlight.Launcher.Services.Journal;
-using Starlight.Launcher.WebUI.Models.Journal;
+using Starlight.Launcher.UI.Models.Journal;
 
 namespace Starlight.Launcher.Tests;
 

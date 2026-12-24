@@ -1,5 +1,6 @@
-using Starlight.Launcher.WebUI.Bridge;
-using Starlight.Launcher.WebUI.Models.Journal;
+using Robust.Launcher.Api.Models.ServerStatus;
+using Starlight.Launcher.UI.Bridge;
+using Starlight.Launcher.UI.Models.Journal;
 
 namespace Starlight.Launcher.Services.Bridge;
 
@@ -15,6 +16,12 @@ public sealed partial class Bridge : IBridge
     {
         add => _journal.WatchesChanged += value;
         remove => _journal.WatchesChanged -= value;
+    }
+
+    public event Action? ServerQueueChanged
+    {
+        add => _monitor.Queue.Changed += value;
+        remove => _monitor.Queue.Changed -= value;
     }
 
     public event Action? ServerActivityChanged
@@ -46,6 +53,14 @@ public sealed partial class Bridge : IBridge
     public List<ServerWatch> GetServerWatches() => _journal.GetWatches();
 
     public void SetServerWatch(ServerWatch watch) => _journal.SetWatch(watch);
+
+    public ServerStatusData? FindServerStatus(string address) => _monitor.FindStatus(address);
+
+    public ServerQueueEntry? GetServerQueueEntry(string address) => _monitor.Queue.Get(address);
+
+    public void EnterServerQueue(ServerQueueEntry entry) => _monitor.Queue.Enter(entry);
+
+    public void LeaveServerQueue(string address) => _ = _monitor.Queue.Leave(address);
 
     public ServerActivity? GetServerActivity(string address) => _journal.GetActivity(address);
 

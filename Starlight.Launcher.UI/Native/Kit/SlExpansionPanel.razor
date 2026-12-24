@@ -1,0 +1,40 @@
+@inherits SlContainerComponent
+
+<div class="@Classes("sl-expand-panel", _expanded ? "sl-panel-expanded" : null)" style="@Style">
+    <div class="sl-expand-panel-header" tabindex="0" role="button" @onclick="() => _expanded = !_expanded">
+        <div class="sl-expand-panel-text">
+            @if (TitleContent is not null)
+            {
+                @TitleContent
+            }
+            else
+            {
+                <div>@Text</div>
+            }
+        </div>
+        <sl-icon icon="@Icons.Material.Filled.ExpandMore" class="sl-expand-panel-icon" />
+    </div>
+    @if (_expanded)
+    {
+        <div class="sl-expand-panel-content">@ChildContent</div>
+    }
+</div>
+
+@code {
+    private bool _expanded;
+    private bool _initial;
+
+    [Parameter] public RenderFragment? TitleContent { get; set; }
+    [Parameter] public string? Text { get; set; }
+
+    /// <summary>The state at the start and whenever the value changes, in between it belongs to the user.</summary>
+    [Parameter] public bool Expanded { get; set; }
+
+    protected override void OnInitialized() => _expanded = _initial = Expanded;
+
+    protected override void OnParametersSet()
+    {
+        if (_initial != Expanded)
+            _expanded = _initial = Expanded;
+    }
+}

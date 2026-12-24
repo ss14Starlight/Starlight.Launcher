@@ -24,15 +24,20 @@ using Starlight.Launcher.Services.Localization;
 using Starlight.Launcher.Services.Logging;
 using Starlight.Launcher.Services.ServerStatus;
 using Starlight.Launcher.Services.Settings;
-using Starlight.Launcher.WebUI.Bridge;
-using Starlight.Launcher.WebUI.Localization;
-using Starlight.Launcher.WebUI.Services;
+using Starlight.Launcher.UI.Bridge;
+using Starlight.Launcher.UI.Localization;
+using Starlight.Launcher.UI.Models.LocalServer;
+using Starlight.Launcher.UI.Services;
 using Starlight.Launcher.Platforms.Windows.Services.Settings;
 using Starlight.Launcher.Services.ContentManagement;
 using Starlight.Launcher.Services.DeepLink;
+using Starlight.Launcher.Services.GameData;
 using Starlight.Launcher.Services.GameLaunch;
+using Starlight.Launcher.Services.Network;
 using Starlight.Launcher.Services.Tray;
-using Starlight.Launcher.Services.WebUI;
+using Starlight.Launcher.Services.UI;
+using Starlight.Launcher.UI.Native;
+using System.Net;
 
 namespace Starlight.Launcher;
 
@@ -41,8 +46,6 @@ public class App : Application
     internal static LauncherMessaging? PendingMessaging { get; set; }
 
     public static IServiceProvider Services { get; private set; } = default!;
-
-    private EmbeddedBlazorHost? _blazorHost;
 
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
 
@@ -58,14 +61,16 @@ public class App : Application
             RegisterServices(services);
             Services = services.BuildServiceProvider();
 
-            _blazorHost = new EmbeddedBlazorHost();
-            await _blazorHost.StartAsync(Services);
-
+            await Services.GetRequiredService<ProxyService>().InitializeAsync();
             await Services.GetRequiredService<ILocalizationManager>().Initialize();
             Services.GetRequiredService<DiscordRichPresence>().Initialize();
 
             var settings = Services.GetRequiredService<SettingsService>();
+            if (OperatingSystem.IsWindows())
+                _ = settings.Subscribe(s => s.ClaimGameLinks, ProtocolRegistration.RegisterWindows, fireImmediately: true);
+
             DownloadThrottle.LimitProvider = () => Math.Max(0, settings.GetSettings().DownloadSpeedLimitKb) * 1024L;
+            DownloadThrottle.BackgroundLimitProvider = () => Math.Max(0, settings.GetSettings().PreloadSpeedLimitKb) * 1024L;
             // Off the UI thread and not awaited: decrypting logins (DPAPI / keyring) and the first token
             // refresh must not hold back the window. Both log their own failures.
             _ = Task.Run(settings.InitializeLoginsAsync);
@@ -81,25 +86,32 @@ public class App : Application
                 // The UI warns about the unwritable data folder; updates will report the access error themselves.
                 Log.Error(e, "Can't initialize content DB: no access to the data folder");
             }
+            catch (Exception e)
+            {
+                Log.Error(e, "Can't initialize content DB");
+            }
 
             Services.GetRequiredService<TrayCoordinator>().Initialize();
 
             Services.GetRequiredService<ServerMonitor>().Start();
             Services.GetRequiredService<FriendsService>().Start();
             Services.GetRequiredService<ContentPreloader>().Start();
+            Services.GetRequiredService<GameDataGuard>().Start();
 
             var commands = Services.GetRequiredService<LauncherCommands>();
             var messaging = Services.GetRequiredService<LauncherMessaging>();
             commands.RunCommandTask();
+
+            // Never while something would be lost with this instance.
+            messaging.CanYieldTo = version => LauncherUpdater.IsNewer(version, LauncherUpdater.GetVersion())
+                && !commands.IsGameRunning
+                && Services.GetRequiredService<LocalServerManager>().CurrentState.Phase
+                    is LocalServerPhase.Idle or LocalServerPhase.Stopped or LocalServerPhase.Error;
+            messaging.YieldRequested += () => Avalonia.Threading.Dispatcher.UIThread.Post(() => desktop.TryShutdown());
             messaging.StartServerTask(commands);
             AttachUriActivationTarget(commands);
 
-            // WebView2 can't start in a folder it can't write to, which would leave the window blank
-            // and hide the warning about it. An empty path falls back to the default WebView data folder.
-            var dataDir = settings.GetSettings().DirLauncherData;
-            var webViewDataDir = DataDirectoryAccess.CanWrite(dataDir) ? dataDir : "";
-
-            var window = new MainWindow(_blazorHost.Url, webViewDataDir, Services.GetRequiredService<UiActivity>(), Services.GetRequiredService<ILocalizationManager>()) { Title = "Starlight.Launcher" };
+            var window = new MainWindow(Services) { Title = "Starlight.Launcher" };
 
             var flushing = false;
 
@@ -156,8 +168,10 @@ public class App : Application
 
                     await Step("IPC messaging stop", () => Task.Run(messaging.StopAndWait), TimeSpan.FromSeconds(3));
 
-                    await Step("Blazor host dispose",
-                        () => Task.Run(async () => await _blazorHost.DisposeAsync()),
+                    await Step("UI dispose", window.CloseUiAsync, TimeSpan.FromSeconds(5));
+
+                    await Step("account logouts",
+                        () => Services.GetRequiredService<LoginManager>().WaitForLogoutsAsync(),
                         TimeSpan.FromSeconds(5));
 
                     await Step("journal flush", () =>
@@ -167,6 +181,10 @@ public class App : Application
                         Services.GetRequiredService<ContentPreloader>().Stop();
                         return Services.GetRequiredService<JournalService>().FlushAsync();
                     }, TimeSpan.FromSeconds(5));
+
+                    await Step("trusted files flush", Services.GetRequiredService<GameDataGuard>().FlushAsync, TimeSpan.FromSeconds(5));
+
+                    await Step("launch profiles flush", Services.GetRequiredService<LaunchProfileService>().FlushAsync, TimeSpan.FromSeconds(5));
 
                     await Step("settings flush", settings.FlushPendingSavesAsync, TimeSpan.FromSeconds(5));
                 }
@@ -208,6 +226,8 @@ public class App : Application
             desktop.MainWindow = window;
 
             Services.GetRequiredService<IBridge>().InitializeWindow();
+
+            window.Show();
         }
 
         base.OnFrameworkInitializationCompleted();
@@ -275,6 +295,7 @@ public class App : Application
             ? services.AddSingleton<ILoginKeyProvider, DpapiKeyProvider>()
             : services.AddSingleton<FileKeyProvider>().AddSingleton<ILoginKeyProvider, SecretStoreKeyProvider>();
 
+        _ = services.AddNativeUi();
         _ = services.AddSingleton<INativeTray, AvaloniaTray>();
         _ = services.AddSingleton<IFileDialogService, AvaloniaFileDialogService>();
 
@@ -284,7 +305,13 @@ public class App : Application
         _ = services.AddSingleton(PendingMessaging ?? new LauncherMessaging());
         _ = services.AddSingleton<LauncherCommands>();
 
-        var httpClient = HappyEyeballsHttp.CreateHttpClient();
+        var proxy = new LauncherProxy(HttpClient.DefaultProxy);
+        HttpClient.DefaultProxy = proxy;
+        _ = services.AddSingleton(proxy);
+        _ = services.AddSingleton<IWebProxy>(proxy);
+        _ = services.AddSingleton<ProxyService>();
+
+        var httpClient = HappyEyeballsHttp.CreateHttpClient(proxy: proxy);
         _ = services.AddSingleton(httpClient);
         _ = services.AddSingleton<ILocalizationManager, LocalizationManager>();
         _ = services.AddSingleton<HubApi>();
@@ -299,6 +326,7 @@ public class App : Application
         _ = services.AddSingleton<ContentManager>();
         _ = services.AddSingleton<ICdnRegistry, CdnRegistry>();
         _ = services.AddSingleton<EngineSourceGuard>();
+        _ = services.AddSingleton<NullLinkServers>();
         _ = services.AddSingleton<IEngineManager, EngineManagerDynamic>();
         _ = services.AddSingleton<Updater>();
         _ = services.AddSingleton<LoginManager>();
@@ -317,8 +345,12 @@ public class App : Application
         _ = services.AddSingleton<RenderDocInstaller>();
         _ = services.AddSingleton<ServerMonitor>();
         _ = services.AddSingleton<FriendsService>();
+        _ = services.AddSingleton<MeteredConnection>();
         _ = services.AddSingleton<ContentPreloader>();
         _ = services.AddSingleton<ReplaysService>();
+        _ = services.AddSingleton<ConnectionChecker>();
+        _ = services.AddSingleton<GameDataGuard>();
+        _ = services.AddSingleton<LaunchProfileService>();
         _ = services.AddSingleton<Connector>();
         _ = services.AddSingleton<UiActivity>();
         _ = services.AddSingleton<UiTicker>();

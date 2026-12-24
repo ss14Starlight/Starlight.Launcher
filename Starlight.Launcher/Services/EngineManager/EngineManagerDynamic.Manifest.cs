@@ -1,5 +1,5 @@
 using Serilog;
-using Starlight.Launcher.WebUI.Models.Data;
+using Starlight.Launcher.UI.Models.Data;
 using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Headers;
@@ -11,6 +11,8 @@ namespace Starlight.Launcher.Services.EngineManager;
 public sealed partial class EngineManagerDynamic
 {
     // This part of the code is responsible for downloading and caching the Robust build manifest.
+
+    internal TimeSpan ManifestTimeout { get; init; } = TimeSpan.FromSeconds(30);
 
     private readonly SemaphoreSlim _manifestSemaphore = new(1);
     private readonly Stopwatch _manifestStopwatch = Stopwatch.StartNew();
@@ -149,6 +151,21 @@ public sealed partial class EngineManagerDynamic
     }
 
     private async Task UpdateBuildManifest(RobustCdn cdn, CdnManifestCache cache, CancellationToken cancel)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+        timeout.CancelAfter(ManifestTimeout);
+
+        try
+        {
+            await UpdateBuildManifestCore(cdn, cache, timeout.Token);
+        }
+        catch (OperationCanceledException e) when (!cancel.IsCancellationRequested)
+        {
+            throw new TimeoutException($"CDN did not serve the engine manifest within {ManifestTimeout}", e);
+        }
+    }
+
+    private async Task UpdateBuildManifestCore(RobustCdn cdn, CdnManifestCache cache, CancellationToken cancel)
     {
         var manifestUrl = cdn.BuildsManifest;
         Log.Debug("Loading manifest from {ManifestUrls}...", string.Join(", ", manifestUrl.Urls));

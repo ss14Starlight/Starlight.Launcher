@@ -1,0 +1,25 @@
+<SlPaper Class="sl-option-card pa-4 mb-2" Outlined="true" Elevation="0">
+    <div class="d-flex align-center">
+        <div class="sl-option-icon mr-4">
+            <SlIcon Icon="@Icon" Size="Size.Small" />
+        </div>
+        <div class="flex-grow-1">
+            <SlText Typo="Typo.body1">@Title</SlText>
+            <SlText Typo="Typo.caption" Class="sl-text-secondary">
+                @Description
+            </SlText>
+        </div>
+        <SlSelect T="string" Value="SelectedValue" ValueChanged="OnValueChanged">
+            @if (EmptyOption)
+            {
+                <SlSelectItem T="string" Value="(string?)null">@EmptyOptionName</SlSelectItem>
+            }
+            @foreach (var item in Values)
+            {
+                <SlSelectItem T="string" Value="@item">
+                    @(DisplayTextSelector?.Invoke(item) ?? item)
+                </SlSelectItem>
+            }
+        </SlSelect>
+    </div>
+</SlPaper>

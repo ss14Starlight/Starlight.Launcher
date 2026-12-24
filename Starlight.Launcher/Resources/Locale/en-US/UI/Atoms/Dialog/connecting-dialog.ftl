@@ -1,5 +1,6 @@
 connecting-dialog-access-denied = No permission to write to the data folder "{ $path }". Choose another folder in the settings or run the launcher as administrator.
 connecting-dialog-download-stalled = The download stopped receiving data. Check your internet connection or try disabling your VPN/proxy, then connect again. Already downloaded files will be kept.
+connecting-dialog-insecure-engine = This server needs an insecure game engine with known vulnerabilities, and there is no patched version of it. The launcher only allows such engines on NullLink servers, because they are verified.
 connecting-dialog-files-progress = { $downloaded } / { $total } files
 connecting-dialog-retrying = Connection lost, retrying download (attempt { $attempt } of { $max })... Already downloaded files are kept.
 
@@ -34,3 +35,6 @@ connecting-dialog-status-already-running = The game is already running or launch
 connecting-dialog-confirm-title = Connect to server?
 connecting-dialog-confirm-unknown = A link is asking to connect to { $address }. This server is not in your favorites or play history. Connect only if you trust the site that opened the link.
 connecting-dialog-confirm-connect = Connect
+connecting-dialog-profile-account-missing = The account chosen in the launch profile of this server is no longer in the launcher. Sign in to it again or pick another one in the profile.
+connecting-dialog-unsupported-platform = The game engine this server needs has no version for your operating system or processor.
+connecting-dialog-launcher-files-missing = Some launcher files needed to start the game are missing. An antivirus may have removed them: check its quarantine, then reinstall the launcher.

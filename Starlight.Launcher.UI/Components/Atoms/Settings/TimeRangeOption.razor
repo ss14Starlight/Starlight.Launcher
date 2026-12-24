@@ -1,0 +1,22 @@
+@using Starlight.Launcher.UI.Localization
+@inherits LocalizedComponentBase
+
+<SlPaper Class="sl-option-card pa-4 mb-2" Outlined="true" Elevation="0">
+    <div class="d-flex align-center">
+        <div class="sl-option-icon mr-4">
+            <SlIcon Icon="@Icon" Size="Size.Small" />
+        </div>
+        <div class="flex-grow-1">
+            <SlText Typo="Typo.body1">@Title</SlText>
+            <SlText Typo="Typo.caption" Class="sl-text-secondary">@Description</SlText>
+        </div>
+        <SlSwitch Value="_enabled" ValueChanged="OnEnabledChanged" Color="Color.Primary" />
+    </div>
+    @if (_enabled)
+    {
+        <div class="d-flex gap-2 mt-2">
+            <SlTextField T="string" Value="@_startText" ValueChanged="OnStartChanged" Validation="Validate" Label="@L["settings-time-range-from"]" />
+            <SlTextField T="string" Value="@_endText" ValueChanged="OnEndChanged" Validation="Validate" Label="@L["settings-time-range-to"]" />
+        </div>
+    }
+</SlPaper>

@@ -28,7 +28,6 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 
 [Files]
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "MicrosoftEdgeWebview2Setup.exe"; DestDir: "{tmp}"; Flags: deleteafterinstall; Check: NeedsWebView2
 
 [Icons]
 Name: "{group}\{#AppName}";            Filename: "{app}\{#ExeName}"
@@ -36,8 +35,6 @@ Name: "{group}\Uninstall {#AppName}";  Filename: "{uninstallexe}"
 Name: "{autodesktop}\{#AppName}";      Filename: "{app}\{#ExeName}"; Tasks: desktopicon
 
 [Run]
-Filename: "{tmp}\MicrosoftEdgeWebview2Setup.exe"; Parameters: "/silent /install"; \
-  StatusMsg: "Installing Microsoft Edge WebView2 Runtime..."; Check: NeedsWebView2
 Filename: "{app}\{#ExeName}"; Description: "Launch {#AppName}"; Flags: nowait postinstall skipifsilent
 
 [UninstallRun]
@@ -48,27 +45,6 @@ Filename: "{sys}\taskkill.exe"; Parameters: "/IM ""{#ExeName}"" /F"; \
 Type: filesandordirs; Name: "{app}"
 
 [Code]
-const
-  WV2_CLIENT = '{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}';
-
-function WV2Pv(RootKey: Integer; const SubKey: String): String;
-begin
-  if not RegQueryStringValue(RootKey, SubKey, 'pv', Result) then
-    Result := '';
-end;
-
-function NeedsWebView2: Boolean;
-var
-  V: String;
-begin
-  V := WV2Pv(HKLM, 'SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\' + WV2_CLIENT);
-  if V = '' then
-    V := WV2Pv(HKLM, 'SOFTWARE\Microsoft\EdgeUpdate\Clients\' + WV2_CLIENT);
-  if V = '' then
-    V := WV2Pv(HKCU, 'Software\Microsoft\EdgeUpdate\Clients\' + WV2_CLIENT);
-  Result := (V = '') or (V = '0.0.0.0');
-end;
-
 procedure CleanPreviousInstall(const Dir: String);
 var
   FR: TFindRec;

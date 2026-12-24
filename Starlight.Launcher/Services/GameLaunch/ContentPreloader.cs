@@ -1,28 +1,39 @@
 using Robust.Launcher.Api.Models;
+using Robust.Launcher.Api.Utility;
 using Serilog;
+using Starlight.Launcher.Services.Network;
+using Starlight.Launcher.Services.ServerStatus;
 using Starlight.Launcher.Services.Settings;
+using Starlight.Launcher.UI.Models.Settings;
 
 namespace Starlight.Launcher.Services.GameLaunch;
 
-public sealed class ContentPreloader(SettingsService settings, Connector connector, Updater updater)
+public sealed class ContentPreloader(SettingsService settings, Connector connector, Updater updater, NullLinkServers nullLink, MeteredConnection connection)
 {
     private static readonly TimeSpan _startupDelay = TimeSpan.FromMinutes(1);
     private static readonly TimeSpan _interval = TimeSpan.FromMinutes(15);
 
-    private static readonly TimeSpan _favoritesChangedDelay = TimeSpan.FromSeconds(15);
+    private static readonly TimeSpan _wakeDelay = TimeSpan.FromSeconds(15);
+
+    private static readonly TimeSpan _watchInterval = TimeSpan.FromSeconds(15);
 
     private readonly CancellationTokenSource _cts = new();
     private readonly SemaphoreSlim _wake = new(0, 1);
+    private IDisposable? _settingsSubscription;
 
     public void Start()
     {
         settings.FavoritesChanged += Wake;
+        _settingsSubscription = settings.Subscribe(
+            s => (s.PreloadFavoriteContent, s.PreloadScheduleEnabled, s.PreloadScheduleStart, s.PreloadScheduleEnd, s.PreloadPauseOnMetered),
+            _ => Wake());
         _ = Task.Run(() => RunAsync(_cts.Token));
     }
 
     public void Stop()
     {
         settings.FavoritesChanged -= Wake;
+        _settingsSubscription?.Dispose();
         _cts.Cancel();
     }
 
@@ -45,25 +56,103 @@ public sealed class ContentPreloader(SettingsService settings, Connector connect
 
             while (true)
             {
-                try
-                {
-                    await PreloadFavoritesAsync(cancel);
-                }
-                catch (OperationCanceledException) when (cancel.IsCancellationRequested)
-                {
-                    return;
-                }
-                catch (Exception e)
-                {
-                    Log.Error(e, "Favorite content preload pass failed");
-                }
+                await CompactContentAsync(cancel);
 
-                if (await _wake.WaitAsync(_interval, cancel))
-                    await Task.Delay(_favoritesChangedDelay, cancel);
+                await RunPassAsync(cancel);
+
+                if (await _wake.WaitAsync(GetNextPassDelay(), cancel))
+                    await Task.Delay(_wakeDelay, cancel);
             }
         }
         catch (OperationCanceledException)
         {
+        }
+    }
+
+    private async Task RunPassAsync(CancellationToken cancel)
+    {
+        if (!IsIdle() || !await IsAllowedAsync(cancel))
+            return;
+
+        using var pass = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+        var watch = CancelWhenDisallowedAsync(pass);
+
+        try
+        {
+            await PreloadFavoritesAsync(pass.Token);
+        }
+        catch (OperationCanceledException) when (cancel.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (OperationCanceledException) when (pass.IsCancellationRequested)
+        {
+            Log.Debug("Favorite content preload paused by its settings");
+        }
+        catch (Exception e)
+        {
+            Log.Error(e, "Favorite content preload pass failed");
+        }
+        finally
+        {
+            await pass.CancelAsync();
+            await watch;
+        }
+    }
+
+    private async Task CancelWhenDisallowedAsync(CancellationTokenSource pass)
+    {
+        try
+        {
+            do
+                await Task.Delay(_watchInterval, pass.Token);
+            while (await IsAllowedAsync(pass.Token));
+
+            await pass.CancelAsync();
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    private async Task<bool> IsAllowedAsync(CancellationToken cancel)
+    {
+        var appSettings = settings.GetSettings();
+
+        return appSettings.PreloadFavoriteContent
+            && GetTimeUntilScheduled(appSettings) == TimeSpan.Zero
+            && !(appSettings.PreloadPauseOnMetered && await connection.IsMeteredAsync(cancel));
+    }
+
+    private static TimeSpan GetTimeUntilScheduled(AppSettings appSettings)
+        => appSettings.PreloadScheduleEnabled
+            ? PreloadSchedule.UntilOpen(appSettings.PreloadScheduleStart, appSettings.PreloadScheduleEnd, TimeOnly.FromDateTime(DateTime.Now))
+            : TimeSpan.Zero;
+
+    private TimeSpan GetNextPassDelay()
+    {
+        var untilScheduled = GetTimeUntilScheduled(settings.GetSettings());
+        return untilScheduled > TimeSpan.Zero && untilScheduled < _interval
+            ? untilScheduled + TimeSpan.FromSeconds(1)
+            : _interval;
+    }
+
+    private async Task CompactContentAsync(CancellationToken cancel)
+    {
+        if (connector.ActiveLaunches > 0)
+            return;
+
+        try
+        {
+            await updater.TryCompactContentAsync(cancel);
+        }
+        catch (OperationCanceledException) when (!cancel.IsCancellationRequested)
+        {
+            Log.Debug("Content DB compaction gave way to another operation");
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            Log.Warning(e, "Failed to compact content DB");
         }
     }
 
@@ -80,7 +169,7 @@ public sealed class ContentPreloader(SettingsService settings, Connector connect
         var appSettings = settings.GetSettings();
 
         var maxBuilds = Math.Max(0, appSettings.MaxVersionsToKeep - 1);
-        var maxForkBuilds = Math.Max(0, appSettings.MaxForkVersionsToKeep);
+        var maxForkBuilds = Math.Max(1, appSettings.MaxForkVersionsToKeep);
 
         var builds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var forkBuilds = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
@@ -110,15 +199,16 @@ public sealed class ContentPreloader(SettingsService settings, Connector connect
 
             try
             {
-                if (!await updater.TryPreloadAsync(build, cancel))
+                var trust = await nullLink.GetTrustAsync(favorite.Address, cancel);
+                if (!await updater.TryPreloadAsync(build, trust, cancel))
                     return;
             }
-            catch (OperationCanceledException) when (!cancel.IsCancellationRequested)
+            catch (OperationCanceledException e) when (!cancel.IsCancellationRequested && !NetworkTimeout.IsTimeout(e))
             {
                 Log.Debug("Favorite content preload gave way to another update");
                 return;
             }
-            catch (Exception e) when (e is not OperationCanceledException)
+            catch (Exception e) when (e is not OperationCanceledException || NetworkTimeout.IsTimeout(e))
             {
                 Log.Warning(e, "Failed to preload content for favorite {Address}", favorite.Address);
             }

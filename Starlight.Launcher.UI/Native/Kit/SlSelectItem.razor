@@ -1,0 +1,48 @@
+@typeparam T
+@implements IDisposable
+
+@code {
+    [CascadingParameter] private SlSelect<T> Select { get; set; } = default!;
+
+    [Parameter] public T? Value { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>The content when it is plain text, shown in the closed field.</summary>
+    internal string? PlainText { get; private set; }
+
+    protected override void OnInitialized()
+    {
+        ReadText();
+        Select.Add(this);
+    }
+
+    protected override void OnParametersSet()
+    {
+        var old = PlainText;
+        ReadText();
+        if (old != PlainText)
+            Select.Refresh();
+    }
+
+    private void ReadText()
+    {
+#pragma warning disable BL0006 // There is no other way to read the text of a fragment.
+        PlainText = null;
+        if (ChildContent is null)
+            return;
+
+        using var builder = new Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder();
+        ChildContent(builder);
+        var frames = builder.GetFrames();
+        var text = string.Concat(frames.Array.Take(frames.Count).Select(f => f.FrameType switch
+        {
+            Microsoft.AspNetCore.Components.RenderTree.RenderTreeFrameType.Text => f.TextContent,
+            Microsoft.AspNetCore.Components.RenderTree.RenderTreeFrameType.Markup => System.Net.WebUtility.HtmlDecode(f.MarkupContent),
+            _ => "",
+        }));
+        PlainText = string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+#pragma warning restore BL0006
+    }
+
+    public void Dispose() => Select.Remove(this);
+}

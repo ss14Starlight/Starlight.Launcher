@@ -6,33 +6,39 @@ using Robust.Launcher.Api.Models;
 using Robust.Launcher.Api.Utility;
 using Serilog;
 using Starlight.Launcher.Services.LocalServer.Dotnet;
+using Starlight.Launcher.Services.Network;
 using Starlight.Launcher.Services.Settings;
-using Starlight.Launcher.WebUI.Models.Helpers;
-using Starlight.Launcher.WebUI.Models.LocalServer;
+using Starlight.Launcher.UI.Models.Helpers;
+using Starlight.Launcher.UI.Models.LocalServer;
 using static Robust.Launcher.Api.Utility.Helpers;
 
 namespace Starlight.Launcher.Services.LocalServer;
 
-public sealed partial class LocalServerManager(HttpClient http, SettingsService settings, DotnetRuntimeManager dotnet)
+public sealed partial class LocalServerManager(HttpClient http, SettingsService settings, DotnetRuntimeManager dotnet, ProxyService proxy)
 {
     private const int MaxConsoleLines = 5000;
 
-    private const string InstallMarkerFileName = ".starlight-install-complete";
-
     private static readonly TimeSpan _gracefulShutdownTimeout = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan _outputDrainTimeout = TimeSpan.FromSeconds(5);
 
     private readonly HttpClient _http = http;
     private readonly SettingsService _settings = settings;
     private readonly DotnetRuntimeManager _dotnet = dotnet;
+    private readonly ProxyService _proxy = proxy;
 
     private readonly Lock _lock = new();
     private readonly RingBuffer<LocalServerLogLine> _consoleBuffer = [with(MaxConsoleLines)];
     private Process? _process;
+    private Task _pumpTask = Task.CompletedTask;
+    private Task _stopTask = Task.CompletedTask;
     private Win32JobObject? _jobObject;
 
     public LocalServerState CurrentState { get; private set; } = new(LocalServerPhase.Idle);
 
-    public string? LastInstallDirectory { get; private set; }
+    /// <summary>
+    /// Folder with data, logs and config of the last started server.
+    /// </summary>
+    public string? LastServerDirectory { get; private set; }
 
     public event Action<LocalServerLogLine>? OutputReceived;
     public event Action<LocalServerState>? StateChanged;
@@ -69,9 +75,16 @@ public sealed partial class LocalServerManager(HttpClient http, SettingsService 
 
             var asset = build.Server[rid];
 
-            var installDir = GetInstallDirectory(manifestUrl, buildHash);
+            if (!LocalServerStorage.IsValidBuildHash(buildHash))
+                throw new UpdateException($"Manifest contains an invalid build key: '{buildHash}'.");
+
+            var storage = GetStorage();
+            var source = GetSourceSlug(manifestUrl);
+            var installDir = storage.GetBuildDirectory(source, buildHash);
             var exePath = GetServerExecutablePath(installDir);
-            var markerPath = Path.Combine(installDir, InstallMarkerFileName);
+            var markerPath = Path.Combine(installDir, LocalServerStorage.InstallMarkerFileName);
+
+            await Task.Run(() => storage.MoveDataOutOfBuilds(source), cancel);
 
             if (!File.Exists(exePath) || !File.Exists(markerPath))
             {
@@ -79,15 +92,18 @@ public sealed partial class LocalServerManager(HttpClient http, SettingsService 
                 await DownloadAndExtractAsync(installDir, asset, sourceName, buildHash, build.Time, cancel);
             }
 
-            LastInstallDirectory = installDir;
+            await Task.Run(() => storage.DeleteOldBuilds(source, buildHash), cancel);
+
+            _ = Directory.CreateDirectory(storage.GetDataDirectory(source));
+            LastServerDirectory = storage.GetServerDirectory(source);
 
             var runtime = await EnsureRuntimeAsync(installDir, sourceName, buildHash, build.Time, cancel);
 
-            ApplyCVarOverrides(installDir, cvarOverrides);
+            PrepareConfig(storage, source, installDir, cvarOverrides);
 
             SetState(new LocalServerState(LocalServerPhase.Starting, sourceName, buildHash, build.Time));
 
-            LaunchProcess(installDir, exePath, runtime);
+            LaunchProcess(storage, source, installDir, exePath, runtime);
 
             SetState(new LocalServerState(LocalServerPhase.Running, sourceName, buildHash, build.Time));
         }
@@ -106,36 +122,40 @@ public sealed partial class LocalServerManager(HttpClient http, SettingsService 
 
     public void Stop() => _ = StopAsync();
 
-    private async Task StopAsync()
+    private Task StopAsync()
     {
-        Process? process;
         lock (_lock)
         {
-            process = _process;
+            if (_process is not { } process)
+                return _stopTask.IsCompleted ? Task.CompletedTask : _stopTask;
+
+            var pumpTask = _pumpTask;
             _process = null;
+            return _stopTask = Task.Run(() => StopProcessAsync(process, pumpTask));
         }
+    }
 
-        if (process == null)
-            return;
-
+    private async Task StopProcessAsync(Process process, Task pumpTask)
+    {
         SetState(CurrentState with { Phase = LocalServerPhase.Stopping });
 
         try
         {
-            if (process.HasExited)
-                return;
+            if (!process.HasExited && !await TryGracefulShutdownAsync(process))
+            {
+                AppendLine("[Starlight.Launcher] Server did not shut down in time, killing process.", isError: true);
+                process.Kill(entireProcessTree: true);
+                await process.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(10));
+            }
 
-            if (await TryGracefulShutdownAsync(process))
-                return;
-
-            AppendLine("[Starlight.Launcher] Server did not shut down in time, killing process.", isError: true);
-            process.Kill(entireProcessTree: true);
-            await process.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(10));
+            await pumpTask.WaitAsync(_outputDrainTimeout);
         }
         catch (Exception e)
         {
             Log.Warning(e, "Failed to stop local server process");
         }
+
+        SetState(CurrentState with { Phase = LocalServerPhase.Stopped });
     }
 
     private async Task<bool> TryGracefulShutdownAsync(Process process)
@@ -192,12 +212,20 @@ public sealed partial class LocalServerManager(HttpClient http, SettingsService 
     {
         await StopAsync();
 
-        var dir = Path.Combine(_settings.GetSettings().DirLauncherData, "local-servers");
-        await DeleteDirectoryWithRetryAsync(dir);
+        var storage = GetStorage();
+        await Task.Run(() =>
+        {
+            if (!Directory.Exists(storage.BuildsRoot))
+                return;
+
+            foreach (var dir in Directory.GetDirectories(storage.BuildsRoot))
+                storage.MoveDataOutOfBuilds(Path.GetFileName(dir));
+        });
+        await DeleteDirectoryWithRetryAsync(storage.BuildsRoot);
 
         await _dotnet.PruneCacheAsync(GetInstalledRuntimeRequirements());
 
-        LastInstallDirectory = null;
+        LastServerDirectory = null;
         SetState(new LocalServerState(LocalServerPhase.Idle));
     }
 
@@ -260,21 +288,26 @@ public sealed partial class LocalServerManager(HttpClient http, SettingsService 
         // The Development page's dotnet-* tools share this runtime cache, don't prune theirs.
         List<DotnetRuntimeRequirements> inUse = [DotnetTools.RuntimeRequirements];
 
-        var root = Path.Combine(_settings.GetSettings().DirLauncherData, "local-servers");
+        var root = GetStorage().BuildsRoot;
         return !Directory.Exists(root)
             ? inUse
             :
             [
                 .. Directory.EnumerateDirectories(root)
                     .SelectMany(Directory.EnumerateDirectories)
-                    .Where(dir => File.Exists(Path.Combine(dir, InstallMarkerFileName)))
+                    .Where(dir => File.Exists(Path.Combine(dir, LocalServerStorage.InstallMarkerFileName)))
                     .Select(DotnetRuntimeRequirements.TryLoad)
                     .OfType<DotnetRuntimeRequirements>(),
                 .. inUse,
             ];
     }
 
-    private void LaunchProcess(string installDir, string exePath, DotnetInstallation? runtime)
+    private void LaunchProcess(
+        LocalServerStorage storage,
+        string source,
+        string installDir,
+        string exePath,
+        DotnetInstallation? runtime)
     {
         var startInfo = new ProcessStartInfo
         {
@@ -307,6 +340,15 @@ public sealed partial class LocalServerManager(HttpClient http, SettingsService 
             startInfo.FileName = exePath;
         }
 
+        startInfo.ArgumentList.Add("--data-dir");
+        startInfo.ArgumentList.Add(storage.GetDataDirectory(source));
+        startInfo.ArgumentList.Add("--config-file");
+        startInfo.ArgumentList.Add(storage.GetConfigPath(source));
+        startInfo.ArgumentList.Add("--cvar");
+        startInfo.ArgumentList.Add($"log.path={storage.GetLogsDirectory(source)}");
+
+        _proxy.ApplyTo(startInfo);
+
         var process = Process.Start(startInfo) ?? throw new UpdateException("Failed to start server process.");
 
         if (OperatingSystem.IsWindows())
@@ -314,12 +356,13 @@ public sealed partial class LocalServerManager(HttpClient http, SettingsService 
         else
             StartOrphanWatchdog(process.Id);
 
-        lock (_lock)
-            _process = process;
-
         AppendLine("[Starlight.Launcher] Server process started.", isError: false);
 
-        _ = PumpOutputAsync(process);
+        lock (_lock)
+        {
+            _process = process;
+            _pumpTask = Task.Run(() => PumpOutputAsync(process));
+        }
     }
 
     private void BindToKillOnCloseJob(Process process)
@@ -383,19 +426,23 @@ public sealed partial class LocalServerManager(HttpClient http, SettingsService 
             Log.Warning(e, "Failed to await local server exit");
         }
 
-        var wasIntentionalStop = CurrentState.Phase == LocalServerPhase.Stopping;
+        AppendLine($"[Starlight.Launcher] Server process exited (code {exitCode?.ToString() ?? "unknown"}).", isError: false);
+
+        lock (_lock)
+        {
+            if (_process != process)
+                return;
+        }
+
+        SetState(exitCode is null or 0
+            ? CurrentState with { Phase = LocalServerPhase.Stopped }
+            : CurrentState with { Phase = LocalServerPhase.Error, ErrorMessage = $"Server exited with code {exitCode}." });
 
         lock (_lock)
         {
             if (_process == process)
                 _process = null;
         }
-
-        AppendLine($"[Starlight.Launcher] Server process exited (code {exitCode?.ToString() ?? "unknown"}).", isError: false);
-
-        SetState(wasIntentionalStop || exitCode is null or 0
-            ? CurrentState with { Phase = LocalServerPhase.Stopped }
-            : CurrentState with { Phase = LocalServerPhase.Error, ErrorMessage = $"Server exited with code {exitCode}." });
     }
 
     private async Task PumpStreamAsync(StreamReader reader, bool isError)
@@ -405,16 +452,21 @@ public sealed partial class LocalServerManager(HttpClient http, SettingsService 
             AppendLine(line, isError);
     }
 
-    private const string ServerConfigFileName = "server_config.toml";
-
-    private static void ApplyCVarOverrides(string installDir, IReadOnlyList<ServerCVarValue> overrides)
+    private static void PrepareConfig(
+        LocalServerStorage storage,
+        string source,
+        string installDir,
+        IReadOnlyList<ServerCVarValue> overrides)
     {
-        if (overrides.Count == 0)
-            return;
+        var configPath = storage.GetConfigPath(source);
 
         try
         {
-            var configPath = Path.Combine(installDir, ServerConfigFileName);
+            storage.UpdateConfig(source, installDir);
+
+            if (overrides.Count == 0)
+                return;
+
             var doc = File.Exists(configPath) ? TomlDocument.Parse(File.ReadAllText(configPath)) : new TomlDocument();
 
             foreach (var cvar in overrides)
@@ -429,7 +481,7 @@ public sealed partial class LocalServerManager(HttpClient http, SettingsService 
         }
         catch (Exception e)
         {
-            Log.Warning(e, "Failed to apply CVar overrides to {InstallDir}", installDir);
+            Log.Warning(e, "Failed to prepare local server config {ConfigPath}", configPath);
         }
     }
 
@@ -462,10 +514,10 @@ public sealed partial class LocalServerManager(HttpClient http, SettingsService 
         SetState(new LocalServerState(LocalServerPhase.Extracting, sourceName, buildHash, buildTime));
 
         _ = tempFile.Seek(0, SeekOrigin.Begin);
-        ExtractZipToDirectory(installDir, tempFile);
+        await Task.Run(() => ExtractZipToDirectory(installDir, tempFile), cancel);
 
         // Written last: marks the install as complete and safe to launch.
-        await File.WriteAllTextAsync(Path.Combine(installDir, InstallMarkerFileName), asset.Sha256, cancel);
+        await File.WriteAllTextAsync(Path.Combine(installDir, LocalServerStorage.InstallMarkerFileName), asset.Sha256, cancel);
     }
 
     private static async Task<string> ComputeSha256HexAsync(Stream stream, CancellationToken cancel)
@@ -480,17 +532,7 @@ public sealed partial class LocalServerManager(HttpClient http, SettingsService 
     private static string GetServerExecutablePath(string installDir)
         => Path.Combine(installDir, OperatingSystem.IsWindows() ? "Robust.Server.exe" : "Robust.Server");
 
-    private string GetInstallDirectory(string manifestUrl, string buildHash)
-    {
-        if (!IsValidBuildHash(buildHash))
-            throw new UpdateException($"Manifest contains an invalid build key: '{buildHash}'.");
-
-        var settings = _settings.GetSettings();
-        return Path.Combine(settings.DirLauncherData, "local-servers", GetSourceSlug(manifestUrl), buildHash);
-    }
-
-    private static bool IsValidBuildHash(string buildHash)
-        => buildHash.Length is > 0 and <= 128 && buildHash.All(char.IsAsciiHexDigit);
+    private LocalServerStorage GetStorage() => new(_settings.GetSettings().DirLauncherData);
 
     private static string GetSourceSlug(string manifestUrl)
     {

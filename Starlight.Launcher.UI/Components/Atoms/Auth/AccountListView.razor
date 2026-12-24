@@ -1,0 +1,159 @@
+@using Robust.Launcher.Api.Models
+@using Starlight.Launcher.UI.Models.Auth;
+@using Starlight.Launcher.UI.Localization;
+
+@inherits LocalizedComponentBase
+
+<SlText Typo="Typo.h5" Class="mb-4"> @L["auth-menu-accounts-mode"] </SlText>
+
+@if (_bridge.GetLoginEntries().Count == 0)
+{
+    <SlStack AlignItems="AlignItems.Center" Class="empty-state py-8">
+        <SlIcon Icon="@Icons.Material.Outlined.PersonOff"
+                    Class="empty-icon mb-2" />
+        <SlText Typo="Typo.body1">@L["auth-menu-no-accounts"]</SlText>
+        <SlText Typo="Typo.caption" Class="sl-text-secondary mt-1">
+            @L["auth-menu-no-accounts-hint"]
+        </SlText>
+    </SlStack>
+}
+else
+{
+    <div class="account-list">
+        @foreach (var account in _bridge.GetLoginEntries())
+        {
+            var acc = account;
+            var isActive = _bridge.GetActiveAccountId() == acc.UserId;
+            var isViewed = ViewedUserId == acc.UserId;
+
+            <div @key="acc.UserId"
+                 class="@($"account-row {(isActive ? "account-row-active" : "")} {(isViewed ? "account-row-viewed" : "")}")"
+                 role="button" tabindex="0"
+                 @onclick="() => OnView?.Invoke(acc)">
+                @if (isActive)
+                {
+                    <div class="account-row-bar"></div>
+                }
+
+                <SlAvatar Class="account-avatar" Color="Color.Primary" Size="Size.Medium">
+                    @(string.IsNullOrEmpty(acc.LoginInfo.Username)
+                        ? "?"
+                        : char.ToUpperInvariant(acc.LoginInfo.Username[0]).ToString())
+                </SlAvatar>
+
+                <div class="account-info">
+                    <div class="account-name-row">
+                        <span class="account-name">@acc.LoginInfo.Username</span>
+                        @if (acc.LoginInfo.Token != null && acc.Ss14Expired)
+                        {
+                            <SlTooltip Text="@L["auth-menu-ss14-expired-status"]">
+                                <SlIcon Icon="@Icons.Material.Filled.Error"
+                                         Size="Size.Small" Color="Color.Warning" />
+                            </SlTooltip>
+                        }
+                        else if (acc.LoginInfo.Token != null)
+                        {
+                            <SlTooltip Text="@L["auth-menu-can-play-no-discord"]">
+                                <SlIcon Icon="@Icons.Material.Filled.CheckCircle"
+                                         Size="Size.Small" Color="Color.Success" />
+                            </SlTooltip>
+                        }
+                        else
+                        {
+                            <SlTooltip Text="@L["auth-menu-needs-discord"]">
+                                <SlIcon Icon="@Icons.Material.Filled.Cancel"
+                                         Size="Size.Small" Color="Color.Error" />
+                            </SlTooltip>
+                        }
+                        @if (acc.LoginInfo.DiscordToken != null)
+                        {
+                            <SlTooltip Text="@L["auth-menu-discord-linked-tooltip"]">
+                                <SlIcon Icon="@Icons.Custom.Brands.Discord" Size="Size.Small" Color="Color.Info" />
+                            </SlTooltip>
+                        }
+                        @if (acc.LoginInfo.SteamToken != null)
+                        {
+                            <SlTooltip Text="@L["auth-menu-steam-linked-tooltip"]">
+                                <SlIcon Icon="@Icons.Custom.Brands.Steam" Size="Size.Small" Color="Color.Info" />
+                            </SlTooltip>
+                        }
+                    </div>
+
+                    <div class="account-status">
+                        <span class="status-dot"
+                              style="@($"background:{StatusColor(acc)};box-shadow:0 0 8 1 {StatusColor(acc)}")"></span>
+                        <span class="sl-text-secondary">@(isActive && !NeedsSs14Relogin(acc) ? L["auth-menu-active-chip"] : StatusLabel(acc))</span>
+                    </div>
+                </div>
+
+                <div class="account-actions" @onclick:stopPropagation="true">
+                    @if (acc.Status == AccountLoginStatus.Expired)
+                    {
+                        <SlTooltip Text="@L["auth-menu-login-again-button"]">
+                            <SlIconButton Icon="@Icons.Material.Filled.Refresh" Size="Size.Small" Color="Color.Warning"
+                                           Disabled="Busy"
+                                           OnClick="() => OnAccountRelogin?.Invoke(acc)" />
+                        </SlTooltip>
+                    }
+                    else
+                    {
+                        @if (NeedsSs14Relogin(acc))
+                        {
+                            <SlTooltip Text="@L["auth-menu-ss14-relogin-button"]">
+                                <SlIconButton Icon="@Icons.Material.Filled.Refresh" Size="Size.Small" Color="Color.Warning"
+                                               Disabled="Busy"
+                                               OnClick="() => OnAccountRelogin?.Invoke(acc)" />
+                            </SlTooltip>
+                        }
+                        <SlTooltip Text="@(isActive ? L["auth-menu-active-chip"] : L["auth-menu-select-button"])">
+                            <SlIconButton Icon="@(isActive ? Icons.Material.Filled.RadioButtonChecked : Icons.Material.Filled.RadioButtonUnchecked)"
+                                           Size="Size.Small"
+                                           Color="@(isActive ? Color.Primary : Color.Default)"
+                                           Disabled="@(isActive || Busy)"
+                                           OnClick="() => Select(acc)" />
+                        </SlTooltip>
+                    }
+
+                    <SlMenu Icon="@Icons.Material.Filled.MoreVert" Size="Size.Small" Class="row-menu-btn"
+                             Dense="true"
+                             Disabled="Busy">
+                        @if (CanLinkDiscord(acc))
+                        {
+                            <SlMenuItem Icon="@Icons.Custom.Brands.Discord" IconColor="Color.Info"
+                                         OnClick="() => OnDiscordLink?.Invoke(acc)">
+                                @L["auth-menu-link-discord-button"]
+                            </SlMenuItem>
+                        }
+                        @if (CanLinkSteam(acc))
+                        {
+                            <SlMenuItem Icon="@Icons.Custom.Brands.Steam" IconColor="Color.Info"
+                                         OnClick="() => OnSteamLink?.Invoke(acc)">
+                                @L["auth-menu-link-steam-button"]
+                            </SlMenuItem>
+                        }
+                        @if (CanLinkSs14(acc))
+                        {
+                            <SlMenuItem Icon="@Icons.Material.Filled.Key" IconColor="Color.Info"
+                                         OnClick="() => OnLink?.Invoke(acc)">
+                                @L["auth-menu-link-account-button"]
+                            </SlMenuItem>
+                        }
+                        <SlMenuItem Icon="@Icons.Material.Filled.Delete" IconColor="Color.Error"
+                                     OnClick="() => RemoveAccount(acc)">
+                            @L["auth-menu-delete-account-button"]
+                        </SlMenuItem>
+                    </SlMenu>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+<SlButton Variant = "Variant.Filled"
+    Color = "Color.Primary"
+    FullWidth = "true"
+    StartIcon = "@Icons.Material.Filled.Add"
+    Class="mt-4 cta-btn-primary"
+    OnClick = "() => OnSignIn?.Invoke()" >
+    @L["auth-menu-add-account-button"]
+</SlButton>

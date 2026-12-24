@@ -5,7 +5,7 @@ using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using Serilog;
 using Starlight.Launcher.Services.Settings;
-using Starlight.Launcher.WebUI.Models.Diagnostics;
+using Starlight.Launcher.UI.Models.Diagnostics;
 
 namespace Starlight.Launcher.Services.Diagnostics;
 

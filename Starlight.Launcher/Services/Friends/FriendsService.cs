@@ -1,12 +1,13 @@
 using System.Net;
 using System.Net.Http.Headers;
+using Robust.Launcher.Api.Models;
+using Robust.Launcher.Api.Models.Data;
 using Serilog;
 using Starlight.Launcher.Services.Auth;
 using Starlight.Launcher.Services.Journal;
-using Starlight.Launcher.WebUI.Localization;
-using Starlight.Launcher.WebUI.Models.Auth;
-using Starlight.Launcher.WebUI.Models.Friends;
-using Starlight.Launcher.WebUI.Models.Journal;
+using Starlight.Launcher.UI.Localization;
+using Starlight.Launcher.UI.Models.Friends;
+using Starlight.Launcher.UI.Models.Journal;
 
 namespace Starlight.Launcher.Services.Friends;
 
@@ -20,19 +21,20 @@ public sealed class FriendsService(
 {
     private static readonly TimeSpan _requestTimeout = TimeSpan.FromSeconds(15);
     private static readonly TimeSpan _heartbeatInterval = TimeSpan.FromSeconds(60);
-    private static readonly TimeSpan _requestsPollInterval = TimeSpan.FromMinutes(3);
+    private static readonly TimeSpan _friendsPollInterval = TimeSpan.FromMinutes(3);
 
     private readonly CancellationTokenSource _cts = new();
     private CancellationTokenSource? _heartbeatCts;
     private HashSet<Guid>? _knownIncoming;
-    private Guid? _knownIncomingFor;
+    private HashSet<Guid> _knownIdle = [];
+    private Guid? _knownFor;
 
     public event Action? Changed;
 
     public void Start()
     {
         journal.ActiveSessionChanged += OnActiveSessionChanged;
-        _ = Task.Run(() => PollRequestsAsync(_cts.Token));
+        _ = Task.Run(() => PollFriendsAsync(_cts.Token));
     }
 
     public void Stop()
@@ -65,14 +67,14 @@ public sealed class FriendsService(
 
     public async Task<FriendActionResult> SetSharePresenceAsync(bool share, CancellationToken cancel = default)
     {
-        var result = await ActionAsync(HttpMethod.Put, "api/friends/settings", new { sharePresence = share }, cancel);
+        var result = await ActionAsync(HttpMethod.Put, "api/friends/settings", new { sharePresence = share }, cancel, requireSuccess: true);
         if (result.Status == FriendsStatus.Loaded && share && journal.ActiveSession is { } session)
             OnActiveSessionChanged(session);
 
         return result;
     }
 
-    private async Task<FriendActionResult> ActionAsync(HttpMethod method, string path, object? body, CancellationToken cancel)
+    private async Task<FriendActionResult> ActionAsync(HttpMethod method, string path, object? body, CancellationToken cancel, bool requireSuccess = false)
     {
         var (status, response) = await SendAsync(method, path, body, cancel);
         if (response is null)
@@ -80,6 +82,13 @@ public sealed class FriendsService(
 
         using (response)
         {
+            // SendAsync also reports 400, 404 and 409 as Loaded
+            if (requireSuccess && !response.IsSuccessStatusCode)
+            {
+                Log.Warning("Backend rejected {Path} with {Status}", path, response.StatusCode);
+                return new FriendActionResult(FriendsStatus.Unavailable);
+            }
+
             string? result = null;
             if (response.Content.Headers.ContentLength is not 0)
             {
@@ -97,9 +106,10 @@ public sealed class FriendsService(
         if (logins.ActiveAccount is not { } account)
             return (FriendsStatus.NotLinked, null);
 
+        string? rejected = null;
         for (var attempt = 0; ; attempt++)
         {
-            if (Token(account) is not { } token)
+            if (PickToken(account.LoginInfo, rejected) is not { } token)
                 return (attempt == 0 ? FriendsStatus.NotLinked : FriendsStatus.Unauthorized, null);
 
             HttpResponseMessage response;
@@ -131,6 +141,7 @@ public sealed class FriendsService(
                 if (attempt > 0)
                     return (FriendsStatus.Unauthorized, null);
 
+                rejected = token;
                 _ = await logins.EnsureFreshAsync(account, cancel);
                 continue;
             }
@@ -144,8 +155,12 @@ public sealed class FriendsService(
         }
     }
 
-    private static string? Token(LoggedInAccount account)
-        => (account.LoginInfo.DiscordToken ?? account.LoginInfo.SteamToken)?.Token;
+    internal static string? PickToken(LoginInfo info, string? rejected = null)
+        => new[] { info.DiscordToken, info.SteamToken }
+            .OfType<LoginToken>()
+            .Where(x => !string.IsNullOrWhiteSpace(x.Token) && x.Token != rejected)
+            .OrderBy(x => x.IsTimeExpired())
+            .FirstOrDefault()?.Token;
 
     private void OnActiveSessionChanged(PlaySession? session)
     {
@@ -199,17 +214,17 @@ public sealed class FriendsService(
         }
     }
 
-    private async Task PollRequestsAsync(CancellationToken cancel)
+    private async Task PollFriendsAsync(CancellationToken cancel)
     {
         try { await Task.Delay(TimeSpan.FromSeconds(20), cancel); }
         catch (OperationCanceledException) { return; }
 
-        using var timer = new PeriodicTimer(_requestsPollInterval);
+        using var timer = new PeriodicTimer(_friendsPollInterval);
         do
         {
             try
             {
-                await CheckIncomingAsync(cancel);
+                await CheckFriendsAsync(cancel);
             }
             catch (OperationCanceledException) when (cancel.IsCancellationRequested)
             {
@@ -217,7 +232,7 @@ public sealed class FriendsService(
             }
             catch (Exception e)
             {
-                Log.Debug(e, "Friend request check failed");
+                Log.Debug(e, "Friends check failed");
             }
 
             try
@@ -232,9 +247,9 @@ public sealed class FriendsService(
         } while (true);
     }
 
-    private async Task CheckIncomingAsync(CancellationToken cancel)
+    private async Task CheckFriendsAsync(CancellationToken cancel)
     {
-        if (logins.ActiveAccount is not { } account || Token(account) is null)
+        if (logins.ActiveAccount is not { } account || PickToken(account.LoginInfo) is null)
             return;
 
         var result = await GetAsync(cancel);
@@ -244,7 +259,7 @@ public sealed class FriendsService(
         var incoming = list.Incoming.Select(x => x.UserId).ToHashSet();
         var accountId = account.LoginInfo.UserId;
 
-        if (_knownIncoming is { } known && _knownIncomingFor == accountId)
+        if (_knownIncoming is { } known && _knownFor == accountId)
         {
             var fresh = list.Incoming.Where(x => !known.Contains(x.UserId)).ToList();
             if (fresh.Count > 0)
@@ -255,10 +270,35 @@ public sealed class FriendsService(
                     loc.GetString("notify-friend-request-body", ("name", string.Join(", ", fresh.Select(x => x.Name))))));
                 Changed?.Invoke();
             }
+
+            var started = FindStartedPlaying(_knownIdle, list.Friends);
+            foreach (var friend in started)
+                NotifyFriendPlaying(friend.Name, friend.Presence!);
+
+            if (started.Count > 0)
+                Changed?.Invoke();
         }
 
         _knownIncoming = incoming;
-        _knownIncomingFor = accountId;
+        _knownIdle = list.Friends.Where(x => x.Presence is null).Select(x => x.UserId).ToHashSet();
+        _knownFor = accountId;
+    }
+
+    internal static List<FriendEntry> FindStartedPlaying(IReadOnlySet<Guid> knownIdle, IEnumerable<FriendEntry> friends)
+        => [.. friends.Where(x => x.Presence is not null && knownIdle.Contains(x.UserId))];
+
+    private void NotifyFriendPlaying(string name, FriendPresence presence)
+    {
+        var address = string.IsNullOrWhiteSpace(presence.Address) ? null : presence.Address;
+        var server = string.IsNullOrWhiteSpace(presence.ServerName) ? address : presence.ServerName;
+
+        monitor.Notify(new LauncherNotification(
+            LauncherNotificationKind.FriendPlaying,
+            loc.GetString("notify-friend-playing-title", ("name", name)),
+            server is null
+                ? loc.GetString("notify-friend-playing-body-unknown")
+                : loc.GetString("notify-friend-playing-body", ("server", server)),
+            address));
     }
 
     private sealed record ActionResponse(string? Result);

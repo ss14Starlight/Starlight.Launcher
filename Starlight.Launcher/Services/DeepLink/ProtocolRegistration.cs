@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.Versioning;
 using Microsoft.Win32;
 using Serilog;
 using Starlight.Launcher.Services.Settings;
@@ -10,34 +11,47 @@ internal static class ProtocolRegistration
     internal const string Scheme = "starlight";
     private const string ProgId = "Starlight.Launcher.Protocol";
     private const string AppRegName = "Starlight.Launcher";
+    private const string PreviousHandlersKey = $@"Software\{AppRegName}\PreviousHandlers";
 
-    internal static readonly string[] Schemes = [Scheme, "ss14", "ss14s"];
+    private static readonly string[] _gameSchemes = ["ss14", "ss14s"];
+
+    internal static readonly string[] Schemes = [Scheme, .. _gameSchemes];
 
     internal static bool IsHandledScheme(string scheme)
         => Schemes.Any(s => s.Equals(scheme, StringComparison.OrdinalIgnoreCase));
 
-    public static void RegisterWindows()
+    /// <param name="claimGameLinks">
+    /// Take ss14:// and ss14s:// over from other launchers. If false, they are given back to the previous handler.
+    /// </param>
+    public static void RegisterWindows(bool claimGameLinks)
     {
-        if (!OperatingSystem.IsWindows())
+        if (!OperatingSystem.IsWindows() || Environment.ProcessPath is not { } exePath)
             return;
 
+        RegisterWindows(Registry.CurrentUser, exePath, claimGameLinks);
+    }
+
+    [SupportedOSPlatform("windows")]
+    internal static void RegisterWindows(RegistryKey root, string exePath, bool claimGameLinks)
+    {
         try
         {
-            var exePath = Environment.ProcessPath;
-            if (exePath is null)
-                return;
-
             var command = $"\"{exePath}\" \"%1\"";
-            var schemes = Schemes.Where(scheme =>
+
+            if (!claimGameLinks)
             {
-                using var existingKey = Registry.CurrentUser.OpenSubKey($@"Software\Classes\{scheme}\shell\open\command");
-                return !ShouldYieldTo(scheme, existingKey?.GetValue("") as string, command);
-            }).ToArray();
+                foreach (var scheme in _gameSchemes)
+                    ReleaseScheme(root, scheme, command);
+            }
+
+            var schemes = (claimGameLinks ? Schemes : [Scheme])
+                .Where(scheme => !ShouldYieldTo(scheme, GetSchemeCommand(root, scheme), command))
+                .ToArray();
 
             if (schemes.Length == 0)
                 return;
 
-            using (var progIdKey = Registry.CurrentUser.CreateSubKey($@"Software\Classes\{ProgId}"))
+            using (var progIdKey = root.CreateSubKey($@"Software\Classes\{ProgId}"))
             {
                 progIdKey.SetValue("", "Starlight Launcher Protocol");
                 using var iconKey = progIdKey.CreateSubKey("DefaultIcon");
@@ -46,7 +60,7 @@ internal static class ProtocolRegistration
                 commandKey.SetValue("", command);
             }
 
-            using (var capsKey = Registry.CurrentUser.CreateSubKey($@"Software\{AppRegName}\Capabilities"))
+            using (var capsKey = root.CreateSubKey($@"Software\{AppRegName}\Capabilities"))
             {
                 capsKey.SetValue("ApplicationName", "Starlight Launcher");
                 capsKey.SetValue("ApplicationDescription", "Starlight Launcher");
@@ -55,14 +69,16 @@ internal static class ProtocolRegistration
                     urlAssoc.SetValue(scheme, ProgId);
             }
 
-            using (var registeredApps = Registry.CurrentUser.CreateSubKey(@"Software\RegisteredApplications"))
+            using (var registeredApps = root.CreateSubKey(@"Software\RegisteredApplications"))
             {
                 registeredApps.SetValue(AppRegName, $@"Software\{AppRegName}\Capabilities");
             }
 
             foreach (var scheme in schemes)
             {
-                using var schemeKey = Registry.CurrentUser.CreateSubKey($@"Software\Classes\{scheme}");
+                RememberPreviousHandler(root, scheme, exePath);
+
+                using var schemeKey = root.CreateSubKey($@"Software\Classes\{scheme}");
                 schemeKey.SetValue("", $"URL:{scheme} Protocol");
                 schemeKey.SetValue("URL Protocol", "");
                 using var directIconKey = schemeKey.CreateSubKey("DefaultIcon");
@@ -75,6 +91,68 @@ internal static class ProtocolRegistration
         {
             Log.Warning(ex, "Failed to register {schemes} protocol handlers (Windows)", Schemes);
         }
+    }
+
+    [SupportedOSPlatform("windows")]
+    private static string? GetSchemeCommand(RegistryKey root, string scheme)
+    {
+        using var key = root.OpenSubKey($@"Software\Classes\{scheme}\shell\open\command");
+        return key?.GetValue("") as string;
+    }
+
+    [SupportedOSPlatform("windows")]
+    private static void RememberPreviousHandler(RegistryKey root, string scheme, string exePath)
+    {
+        if (GetSchemeCommand(root, scheme) is not { } previous
+            || ExtractExe(previous) is not { } holder
+            || Path.GetFileName(holder).Equals(Path.GetFileName(exePath), StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        using var backupKey = root.CreateSubKey(PreviousHandlersKey);
+        backupKey.SetValue(scheme, previous);
+    }
+
+    [SupportedOSPlatform("windows")]
+    private static void ReleaseScheme(RegistryKey root, string scheme, string ourCommand)
+    {
+        using (var urlAssoc = root.OpenSubKey($@"Software\{AppRegName}\Capabilities\URLAssociations", writable: true))
+            urlAssoc?.DeleteValue(scheme, throwOnMissingValue: false);
+
+        using var backupKey = root.OpenSubKey(PreviousHandlersKey, writable: true);
+        var previous = backupKey?.GetValue(scheme) as string;
+
+        if (string.Equals(GetSchemeCommand(root, scheme), ourCommand, StringComparison.OrdinalIgnoreCase))
+        {
+            if (previous is not null && ExtractExe(previous) is { } holder && File.Exists(holder))
+            {
+                using var iconKey = root.CreateSubKey($@"Software\Classes\{scheme}\DefaultIcon");
+                iconKey.SetValue("", $"\"{holder}\",0");
+                using var commandKey = root.CreateSubKey($@"Software\Classes\{scheme}\shell\open\command");
+                commandKey.SetValue("", previous);
+                Log.Information("Gave {scheme}:// back to {holder}", scheme, holder);
+            }
+            else
+            {
+                root.DeleteSubKeyTree($@"Software\Classes\{scheme}", throwOnMissingSubKey: false);
+                Log.Information("Unregistered {scheme}://", scheme);
+            }
+        }
+
+        backupKey?.DeleteValue(scheme, throwOnMissingValue: false);
+    }
+
+    private static string? ExtractExe(string command)
+    {
+        if (command.StartsWith('"'))
+        {
+            var end = command.IndexOf('"', 1);
+            return end > 1 ? command[1..end] : null;
+        }
+
+        var extension = command.IndexOf(".exe", StringComparison.OrdinalIgnoreCase);
+        return extension > 0 ? command[..(extension + 4)] : null;
     }
 
     public static void RegisterLinux()
@@ -106,6 +184,9 @@ internal static class ProtocolRegistration
                     + $"Exec=\"{exePath}\" %u\n"
                     + "Terminal=false\n"
                     + "Categories=Game;\n"
+                    + "Keywords=game;gaming;launcher;multiplayer;ss14;\n"
+                    + "SingleMainWindow=true\n"
+                    + "StartupWMClass=Starlight.Launcher\n"
                     + $"MimeType={string.Concat(Schemes.Select(s => $"x-scheme-handler/{s};"))}\n";
 
             var existing = File.Exists(desktopPath) ? File.ReadAllText(desktopPath) : null;

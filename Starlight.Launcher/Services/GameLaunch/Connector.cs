@@ -1,4 +1,6 @@
+using System.ComponentModel;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO.Compression;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -15,15 +17,19 @@ using Starlight.Launcher.Services.Auth;
 using Starlight.Launcher.Services.Diagnostics;
 using Starlight.Launcher.Services.Discord;
 using Starlight.Launcher.Services.EngineManager;
+using Starlight.Launcher.Services.GameData;
 using Starlight.Launcher.Services.Journal;
 using Starlight.Launcher.Services.Logging;
+using Starlight.Launcher.Services.Network;
 using Starlight.Launcher.Services.Replays;
+using Starlight.Launcher.Services.ServerStatus;
 using Starlight.Launcher.Services.Settings;
 using Starlight.Launcher.Services.Tray;
-using Starlight.Launcher.WebUI.Models.Connector;
-using Starlight.Launcher.WebUI.Models.DiscordRichPresence;
-using Starlight.Launcher.WebUI.Models.Helpers;
-using Starlight.Launcher.WebUI.Models.Settings;
+using Starlight.Launcher.UI.Models.Auth;
+using Starlight.Launcher.UI.Models.Connector;
+using Starlight.Launcher.UI.Models.DiscordRichPresence;
+using Starlight.Launcher.UI.Models.Helpers;
+using Starlight.Launcher.UI.Models.Settings;
 using static Starlight.Launcher.Services.Discord.DiscordRichPresence;
 
 namespace Starlight.Launcher.Services.GameLaunch;
@@ -32,13 +38,14 @@ namespace Starlight.Launcher.Services.GameLaunch;
 /// Responsible for actually launching the game.
 /// Either by connecting to a game server, or by launching a local content bundle.
 /// </summary>
-public class Connector(Updater updater, IEngineManager engineManager, HttpClient http, LoginManager login, SettingsService settings, INativeTray tray, DiscordRichPresence presence, ClientLogManager clientLogs, JournalService journal, TracyProfiler tracy, RenderDocInstaller renderDoc, ClientConsole console)
+public class Connector(Updater updater, IEngineManager engineManager, HttpClient http, LoginManager login, SettingsService settings, INativeTray tray, DiscordRichPresence presence, ClientLogManager clientLogs, JournalService journal, TracyProfiler tracy, RenderDocInstaller renderDoc, ClientConsole console, NullLinkServers nullLink, GameDataGuard gameData, LaunchProfileService profiles, ProxyService proxy)
 {
     private readonly Updater _updater = updater;
     private readonly LoginManager _loginManager = login;
     private readonly IEngineManager _engineManager = engineManager;
     private readonly SettingsService _settings = settings;
     private readonly HttpClient _http = http;
+    private readonly ProxyService _proxy = proxy;
     private readonly INativeTray _tray = tray;
     private readonly DiscordRichPresence _presence = presence;
     private readonly ClientLogManager _clientLogs = clientLogs;
@@ -46,6 +53,11 @@ public class Connector(Updater updater, IEngineManager engineManager, HttpClient
     private readonly TracyProfiler _tracy = tracy;
     private readonly RenderDocInstaller _renderDoc = renderDoc;
     private readonly ClientConsole _console = console;
+    private readonly NullLinkServers _nullLink = nullLink;
+    private readonly GameDataGuard _gameData = gameData;
+    private readonly LaunchProfileService _profiles = profiles;
+
+    private static readonly TimeSpan _serverInfoTimeout = TimeSpan.FromSeconds(15);
 
     private int _activeLaunches;
 
@@ -102,7 +114,7 @@ public class Connector(Updater updater, IEngineManager engineManager, HttpClient
             Log.Error(e, "Failed to launch: {status}", e.Status);
             launch.Status = e.Status;
         }
-        catch (OperationCanceledException e)
+        catch (OperationCanceledException e) when (!NetworkTimeout.IsTimeout(e))
         {
             Log.Information(e, "Cancelled launch");
             launch.Status = ConnectionStatus.Cancelled;
@@ -124,6 +136,10 @@ public class Connector(Updater updater, IEngineManager engineManager, HttpClient
         launch.Status = ConnectionStatus.Connecting;
         launch.Target = (address, displayName);
 
+        var profile = _profiles.Get(address);
+
+        _ = ResolveAccount(profile);
+
         var (info, parsedAddr, infoAddr) = await GetServerInfoAsync(address, cancel);
 
         using var session = _presence.BeginServerSession(
@@ -139,11 +155,12 @@ public class Connector(Updater updater, IEngineManager engineManager, HttpClient
         // Must have been set when retrieving build info (inferred to be automatic zipping).
         Debug.Assert(info.BuildInformation != null, "info.BuildInformation != null");
 
-        var installation = await RunUpdateAsync(info.BuildInformation, cancel);
+        var trust = await _nullLink.GetTrustAsync(address, cancel);
+        var installation = await RunUpdateAsync(info.BuildInformation, trust, cancel);
 
         var connectAddress = GetConnectAddress(info, infoAddr);
 
-        await LaunchClientWrap(launch, session, installation, info, info.BuildInformation, connectAddress, parsedAddr, false, cancel);
+        await LaunchClientWrap(launch, session, installation, info, info.BuildInformation, connectAddress, parsedAddr, false, profile, cancel);
     }
 
     private async Task HandlePrivacyPolicyAsync(LaunchState launch, ServerInfo info, CancellationToken cancel)
@@ -271,7 +288,7 @@ public class Connector(Updater updater, IEngineManager engineManager, HttpClient
                 && metadata.BaseBuild is not null
                 && file.FullPath is { } localPath)
             {
-                installation = await RunUpdateAsync(metadata.GetBaseBuildInformation(), cancel);
+                installation = await RunUpdateAsync(metadata.GetBaseBuildInformation(), EngineLaunchTrust.AskPlayer, cancel);
                 installation = installation with { OverlayZip = localPath };
             }
             else
@@ -287,7 +304,7 @@ public class Connector(Updater updater, IEngineManager engineManager, HttpClient
 
         // I originally wanted to pass through build info,
         // but then realized I'd need to pipe the entries in the SQLite DB ("AnonymousContentBundle") up and ehhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh.
-        await LaunchClientWrap(launch, null, installation, null, null, null, null, true, cancel);
+        await LaunchClientWrap(launch, null, installation, null, null, null, null, true, null, cancel);
     }
 
     /// <summary>
@@ -371,17 +388,24 @@ public class Connector(Updater updater, IEngineManager engineManager, HttpClient
         Uri? connectAddress = null,
         Uri? parsedAddr = null,
         bool contentBundle = false,
+        LaunchProfile? profile = null,
         CancellationToken cancel = default)
     {
         launch.Status = ConnectionStatus.StartingClient;
         session?.SetState(PresenceState.LaunchingGame);
 
+        var account = ResolveAccount(profile);
+        if (profile != null)
+            Log.Information("Using the launch profile of {Address}, account: {Account}", profile.Address, account?.Username);
+
         // An update can take a long time, and access tokens are short-lived. Renew now so the game
         // starts with a token that will still be valid when it reaches the server.
         if (info != null && info.AuthInformation.Mode != AuthMode.Disabled)
-            await EnsureAccountFreshForLaunchAsync(cancel);
+            await EnsureAccountFreshForLaunchAsync(account, cancel);
 
-        var clientProc = await ConnectLaunchClient(launchInfo, info, buildInfo, connectAddress, parsedAddr, contentBundle);
+        await using var gameDataWatch = await _gameData.BeginSessionAsync(launch.Target is { } server ? server.Name ?? server.Address : null);
+
+        var clientProc = await ConnectLaunchClient(launchInfo, info, buildInfo, connectAddress, parsedAddr, contentBundle, account, profile);
 
         if (clientProc != null)
         {
@@ -437,11 +461,17 @@ public class Connector(Updater updater, IEngineManager engineManager, HttpClient
     }
 
     /// <summary>
-    ///     Renews the selected account's tokens before they are handed to the client.
+    ///     Account of the profile, or the selected one when the profile doesn't set it.
+    ///     A removed account is an error: joining under another one instead could expose the player.
     /// </summary>
-    private async Task EnsureAccountFreshForLaunchAsync(CancellationToken cancel)
+    private LoggedInAccount? ResolveAccount(LaunchProfile? profile)
+        => profile?.AccountId is { } id
+            ? _loginManager.GetAccount(id) ?? throw new ConnectException(ConnectionStatus.ProfileAccountMissing)
+            : _loginManager.ActiveAccount;
+
+    private async Task EnsureAccountFreshForLaunchAsync(LoggedInAccount? account, CancellationToken cancel)
     {
-        if (_loginManager.ActiveAccount is not { } account)
+        if (account is null)
             return;
 
         try
@@ -451,11 +481,7 @@ public class Connector(Updater updater, IEngineManager engineManager, HttpClient
             if (status == AccountLoginStatus.Expired)
                 Log.Warning("Launching for {Account} whose session the auth server rejected", account.Username);
         }
-        catch (OperationCanceledException)
-        {
-            throw;
-        }
-        catch (Exception e)
+        catch (Exception e) when (e is not OperationCanceledException || NetworkTimeout.IsTimeout(e))
         {
             Log.Warning(e, "Could not renew tokens before launch; using the stored ones");
         }
@@ -466,15 +492,15 @@ public class Connector(Updater updater, IEngineManager engineManager, HttpClient
         ServerBuildInformation? serverBuildInformation,
         Uri? connectAddress,
         Uri? parsedAddr,
-        bool contentBundle)
+        bool contentBundle,
+        LoggedInAccount? account,
+        LaunchProfile? profile)
     {
         var settings = _settings.GetSettings();
         var cVars = new List<(string, string)>();
 
-        if (info != null && info.AuthInformation.Mode != AuthMode.Disabled && _loginManager.ActiveAccount != null)
+        if (info != null && info.AuthInformation.Mode != AuthMode.Disabled && account != null)
         {
-            var account = _loginManager.ActiveAccount;
-
             if (account.LoginInfo.Token != null && !string.IsNullOrWhiteSpace(account.LoginInfo.Token.Token))
                 cVars.Add(("ROBUST_AUTH_TOKEN", account.LoginInfo.Token.Token));
 
@@ -489,19 +515,19 @@ public class Connector(Updater updater, IEngineManager engineManager, HttpClient
             cVars.Add(("ROBUST_AUTH_USERID", account.LoginInfo.UserId.ToString()));
             cVars.Add(("ROBUST_AUTH_PUBKEY", info.AuthInformation.PublicKey));
             if ((account.LoginInfo.AuthServerUrl ?? settings.SelectedAuthServer) is { } authServer)
-                cVars.Add(("ROBUST_AUTH_SERVER", authServer));
+                cVars.Add(("ROBUST_AUTH_SERVER", OfficialMirrors.For(authServer).GetPreferredUrl()));
         }
 
         try
         {
             // Turned on automatically by PipeOutput after the client fails to create its GL window.
-            var compatMode = _settings.GetSettings().CompatMode && !OperatingSystem.IsMacOS();
+            var compatMode = (profile?.CompatMode ?? _settings.GetSettings().CompatMode) && !OperatingSystem.IsMacOS();
 
             var args = new List<string>
             {
                 // Pass username to launched client.
                 // We don't load username from client_config.toml when launched via launcher.
-                "--username", _loginManager.ActiveAccount?.Username ?? AppSettings.FallbackUsername,
+                "--username", account?.Username ?? AppSettings.FallbackUsername,
 
                 // GLES2 forcing or using default fallback
                 "--cvar", $"display.compat={compatMode}",
@@ -580,10 +606,21 @@ public class Connector(Updater updater, IEngineManager engineManager, HttpClient
                 args.Add($"{name}={value}");
             }
 
+            if (profile != null)
+            {
+                foreach (var (name, value) in ParseCVarOverrides(profile.CVars))
+                {
+                    args.Add("--cvar");
+                    args.Add($"{name}={value}");
+                }
+
+                args.AddRange(LaunchProfileService.SplitArguments(profile.Arguments));
+            }
+
             // Launch client.
-            return await LaunchClient(launchInfo, args, cVars);
+            return await LaunchClient(launchInfo, args, cVars, compatMode, profile);
         }
-        catch (Exception e) when (!DataDirectoryAccess.IsAccessDenied(e))
+        catch (Exception e) when (e is not ConnectException && !DataDirectoryAccess.IsAccessDenied(e))
         {
             // Access errors (e.g. an unwritable client logs folder) propagate so the user sees why the launch failed.
             Log.Error(e, "Exception while starting client");
@@ -649,6 +686,21 @@ public class Connector(Updater updater, IEngineManager engineManager, HttpClient
         }
     }
 
+    /// <summary>
+    ///     Launch command for the log, without cvar values: they may be secrets.
+    /// </summary>
+    internal static string DescribeCommand(string fileName, IReadOnlyList<string> args)
+    {
+        var sb = new StringBuilder(fileName);
+        for (var i = 0; i < args.Count; i++)
+        {
+            var arg = i > 0 && args[i - 1] == "--cvar" ? $"{args[i].Split('=', 2)[0]}=***" : args[i];
+            _ = sb.Append(CultureInfo.InvariantCulture, $" [{i}] {arg}");
+        }
+
+        return sb.ToString();
+    }
+
     internal static IEnumerable<(string Name, string Value)> ParseCVarOverrides(string? raw)
     {
         if (string.IsNullOrWhiteSpace(raw))
@@ -662,7 +714,8 @@ public class Connector(Updater updater, IEngineManager engineManager, HttpClient
             var pos = entry.IndexOf('=');
             if (pos <= 0)
             {
-                Log.Warning("Ignoring malformed cvar override {Entry}", entry);
+                // Logs end up in the diagnostics bundle, and the whole entry may be a secret here.
+                Log.Warning("Ignoring malformed cvar override, expected name=value");
                 continue;
             }
 
@@ -670,7 +723,7 @@ public class Connector(Updater updater, IEngineManager engineManager, HttpClient
             var value = entry[(pos + 1)..].Trim();
             if (name.Length == 0 || name.Any(char.IsWhiteSpace))
             {
-                Log.Warning("Ignoring malformed cvar override {Entry}", entry);
+                Log.Warning("Ignoring cvar override with malformed name {Name}", name);
                 continue;
             }
 
@@ -702,13 +755,13 @@ public class Connector(Updater updater, IEngineManager engineManager, HttpClient
         }
     }
 
-    private async Task<ContentLaunchInfo> RunUpdateAsync(ServerBuildInformation info, CancellationToken cancel)
+    private async Task<ContentLaunchInfo> RunUpdateAsync(ServerBuildInformation info, EngineLaunchTrust trust, CancellationToken cancel)
     {
         try
         {
-            return await _updater.RunUpdateForLaunchAsync(info, cancel);
+            return await _updater.RunUpdateForLaunchAsync(info, trust, cancel);
         }
-        catch (Exception e) when (e is not OperationCanceledException)
+        catch (Exception e) when (e is not OperationCanceledException || NetworkTimeout.IsTimeout(e))
         {
             throw UpdateFailed(e);
         }
@@ -717,7 +770,10 @@ public class Connector(Updater updater, IEngineManager engineManager, HttpClient
     private static ConnectException UpdateFailed(Exception e) => e switch
     {
         _ when DataDirectoryAccess.IsAccessDenied(e) => new ConnectException(ConnectionStatus.AccessDenied, e),
+        InsecureEngineException => new ConnectException(ConnectionStatus.InsecureEngine, e),
+        NoEngineForPlatformException or NoModuleForPlatformException => new ConnectException(ConnectionStatus.UnsupportedPlatform, e),
         DownloadStalledException => new ConnectException(ConnectionStatus.DownloadStalled, e),
+        _ when NetworkTimeout.IsTimeout(e) => new ConnectException(ConnectionStatus.DownloadStalled, e),
         _ => new ConnectException(ConnectionStatus.UpdateError, e),
     };
 
@@ -739,9 +795,24 @@ public class Connector(Updater updater, IEngineManager engineManager, HttpClient
             // An entry's data is damaged (bad deflate stream or CRC), the central directory alone can't fix that.
             throw new ConnectException(ConnectionStatus.CorruptArchive, e);
         }
-        catch (Exception e) when (e is not OperationCanceledException)
+        catch (Exception e) when (e is not OperationCanceledException || NetworkTimeout.IsTimeout(e))
         {
             throw UpdateFailed(e);
+        }
+    }
+
+    internal static async Task<ServerInfo?> FetchServerInfoAsync(HttpClient http, Uri address, TimeSpan timeout, CancellationToken cancel)
+    {
+        using var timeoutSource = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+        timeoutSource.CancelAfter(timeout);
+
+        try
+        {
+            return await http.GetFromJsonAsync<ServerInfo>(address, timeoutSource.Token);
+        }
+        catch (OperationCanceledException e) when (!cancel.IsCancellationRequested)
+        {
+            throw new TimeoutException($"Server did not answer within {timeout}", e);
         }
     }
 
@@ -758,7 +829,7 @@ public class Connector(Updater updater, IEngineManager engineManager, HttpClient
 
         try
         {
-            var info = await _http.GetFromJsonAsync<ServerInfo>(infoAddr, cancel) ?? throw new InvalidDataException();
+            var info = await FetchServerInfoAsync(_http, infoAddr, _serverInfoTimeout, cancel) ?? throw new InvalidDataException();
             if (info.BuildInformation is { } buildInfo && (buildInfo.Acz || string.IsNullOrEmpty(buildInfo.DownloadUrl)))
             {
                 var acz = info.BuildInformation.Acz;
@@ -777,7 +848,7 @@ public class Connector(Updater updater, IEngineManager engineManager, HttpClient
 
             return (info, parsedAddress, infoAddr);
         }
-        catch (Exception e) when (e is JsonException or HttpRequestException or InvalidDataException)
+        catch (Exception e) when (e is JsonException or HttpRequestException or InvalidDataException or TimeoutException)
         {
             throw new ConnectException(ConnectionStatus.ConnectionFailed, e);
         }
@@ -792,21 +863,31 @@ public class Connector(Updater updater, IEngineManager engineManager, HttpClient
             .Where(m => m.Name == moduleName)
             .Select(m => (Module: m, Version: Version.TryParse(m.Version, out var v) ? v : null))
             .Where(m => m.Version != null && engineVersion >= m.Version)
-            .MaxBy(m => m.Version)
+            .OrderByDescending(m => m.Version)
+            .FirstOrDefault()
             .Module;
 
     private async Task<Process?> LaunchClient(
         ContentLaunchInfo launchInfo,
         IEnumerable<string> extraArgs,
-        List<(string, string)> env)
+        List<(string, string)> env,
+        bool compatMode,
+        LaunchProfile? profile)
     {
         var settings = _settings.GetSettings();
         var engineVersion = launchInfo.ModuleInfo.Single(x => x.Module == "Robust").Version;
         var binPath = _engineManager.GetEnginePath(engineVersion);
         var sig = _engineManager.GetEngineSignature(engineVersion);
-        var pubKey = _engineManager.GetEnginePublicKeyPath(engineVersion);
+        var pubKey = await Task.Run(() => _engineManager.GetEnginePublicKeyPath(engineVersion));
 
         var startInfo = await GetLoaderStartInfo();
+
+        // Usually means an antivirus removed it.
+        if (!File.Exists(startInfo.FileName))
+        {
+            Log.Error("Game loader is missing: {Path}", startInfo.FileName);
+            throw new ConnectException(ConnectionStatus.LauncherFilesMissing);
+        }
 
         startInfo.ArgumentList.Add(binPath);
         startInfo.ArgumentList.Add(sig);
@@ -816,6 +897,8 @@ public class Connector(Updater updater, IEngineManager engineManager, HttpClient
         {
             startInfo.EnvironmentVariables[k] = v;
         }
+
+        _proxy.ApplyTo(startInfo);
 
         EnvVar("SS14_LOADER_CONTENT_DB", settings.PathContentDb);
         EnvVar("SS14_LOADER_CONTENT_VERSION", launchInfo.Version.ToString());
@@ -842,7 +925,7 @@ public class Connector(Updater updater, IEngineManager engineManager, HttpClient
 
         // Performance tweaks
         EnvVar("DOTNET_TieredPGO", "1");
-        EnvVar("DOTNET_ReadyToRun", "0");
+        EnvVar("DOTNET_ReadyToRun", settings.ClientReadyToRun ? "1" : "0");
 
         if (launchInfo.ServerGC)
             EnvVar("DOTNET_gcServer", "1");
@@ -854,23 +937,17 @@ public class Connector(Updater updater, IEngineManager engineManager, HttpClient
         // EnvVar("DOTNET_ROLL_FORWARD", "Major");
         EnvVar("DOTNET_MULTILEVEL_LOOKUP", "0");
 
+        // Input methods crash the client in SDL when X11 dead keys meet the Steam overlay.
+        if (OperatingSystem.IsLinux())
+            EnvVar("XMODIFIERS", "@im=none");
+
         startInfo.UseShellExecute = false;
 
         // ProcessStartInfo.ArgumentList is a Collection<string> which has no AddRange, so loop.
         foreach (var arg in extraArgs)
             startInfo.ArgumentList.Add(arg);
 
-        var commandBuilder = new StringBuilder();
-        _ = commandBuilder.Append(startInfo.FileName);
-
-        for (var i = 0; i < startInfo.ArgumentList.Count; i++)
-        {
-            var arg = startInfo.ArgumentList[i];
-
-            _ = commandBuilder.Append($" [{i}] {arg}");
-        }
-
-        Log.Debug("Launch command: {LaunchCommand}", commandBuilder.ToString());
+        Log.Debug("Launch command: {LaunchCommand}", DescribeCommand(startInfo.FileName, startInfo.ArgumentList));
 
         var logSession = await _clientLogs.BeginSessionAsync(new ClientLogContext(
             Target: launchInfo.OverlayZip ?? "content-db",
@@ -878,6 +955,8 @@ public class Connector(Updater updater, IEngineManager engineManager, HttpClient
 
         startInfo.RedirectStandardOutput = true;
         startInfo.RedirectStandardError = true;
+
+        await Task.Run(GameDataExecuteBlock.Apply);
 
         Process? process;
         try
@@ -898,7 +977,7 @@ public class Connector(Updater updater, IEngineManager engineManager, HttpClient
 
         await logSession.WriteProcessStartedAsync(process.Id);
         Log.Debug("Setting up manual-pipe logging for new client with PID {pid}.", process.Id);
-        PipeOutput(process, logSession, compatMode: settings.CompatMode && !OperatingSystem.IsMacOS());
+        PipeOutput(process, logSession, compatMode, profile);
 
         return process;
 
@@ -918,7 +997,7 @@ public class Connector(Updater updater, IEngineManager engineManager, HttpClient
 
     private const string GlWindowFailureMarker = "Failed to create main game window";
 
-    private async void PipeOutput(Process process, ClientLogSession session, bool compatMode)
+    private async void PipeOutput(Process process, ClientLogSession session, bool compatMode, LaunchProfile? profile)
     {
         var glFailure = false;
 
@@ -993,7 +1072,7 @@ public class Connector(Updater updater, IEngineManager engineManager, HttpClient
             {
                 try
                 {
-                    ForceCompatMode();
+                    ForceCompatMode(profile);
                 }
                 catch (Exception e)
                 {
@@ -1080,8 +1159,16 @@ public class Connector(Updater updater, IEngineManager engineManager, HttpClient
         }
     }
 
-    private void ForceCompatMode()
+    private void ForceCompatMode(LaunchProfile? profile)
     {
+        // Global switch wouldn't help while the profile turns the mode off.
+        if (!OperatingSystem.IsMacOS() && profile != null && _profiles.Get(profile.Address) is { CompatMode: false } current)
+        {
+            Log.Warning("Client failed to create an OpenGL window, enabling compatibility mode in the launch profile of {Address}", current.Address);
+            _profiles.Set(current with { CompatMode = true });
+            return;
+        }
+
         if (OperatingSystem.IsMacOS() || _settings.GetSettings().CompatMode)
             return;
 
@@ -1134,8 +1221,7 @@ public class Connector(Updater updater, IEngineManager engineManager, HttpClient
 
         if (Release)
         {
-            basePath = settings.DirLauncherInstall;
-            basePath = OperatingSystem.IsMacOS() ? Path.Combine(basePath, "..", "..") : Path.Combine(basePath, "loader");
+            basePath = Path.Combine(settings.DirLauncherInstall, "loader");
         }
         else
         {
@@ -1170,9 +1256,6 @@ public class Connector(Updater updater, IEngineManager engineManager, HttpClient
         {
             if (Release)
             {
-                var appPath = Path.GetFullPath(Path.Combine(basePath, "Space Station 14.app"));
-                Log.Debug("Using app bundle: {appPath}", appPath);
-
                 Log.Debug("Clearing quarantine on loader.");
 
                 // Clear the quarantine attribute off the loader to avoid any funny business with failing to start it.
@@ -1181,46 +1264,7 @@ public class Connector(Updater updater, IEngineManager engineManager, HttpClient
                 // Fucking stupid since we can clearly just work around it like this...
                 // Thank you, Blaisorblade on Ask Different
                 // https://apple.stackexchange.com/questions/105155/denied-file-read-access-on-file-i-own-and-have-full-r-w-permissions-on
-                var xattr = Process.Start(new ProcessStartInfo
-                {
-                    FileName = "xattr",
-                    ArgumentList = { "-d", "com.apple.quarantine", appPath },
-                    RedirectStandardError = true,
-                    RedirectStandardOutput = true
-                });
-
-                if (xattr != null)
-                {
-                    PipeLogOutput(xattr);
-
-                    await xattr.WaitForExitAsync();
-                }
-
-                var startInfo = new ProcessStartInfo
-                {
-                    FileName = "open",
-                    ArgumentList = { "-W", "-n", appPath }
-                };
-
-                if (RuntimeInformation.OSArchitecture != Architecture.X64)
-                {
-                    // Intel macs may be running unsupported macOS versions without open --arch.
-                    // So don't add it. It's not necessary anyways.
-
-                    // Versions before Sonoma also don't have it.
-                    // If you're on one of those... uhh.. Why are you running an outdated OS?
-                    // But don't add --arch so that people on an outdated OS can still use native Apple Silicon.
-                    if (OperatingSystem.IsMacOSVersionAtLeast(14))
-                    {
-                        startInfo.ArgumentList.Add("--arch");
-                        startInfo.ArgumentList.Add(
-                            RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? "arm64" : "x86_64");
-                    }
-                }
-
-                startInfo.ArgumentList.Add("--args");
-
-                return startInfo;
+                await ClearQuarantineAsync(basePath);
             }
 
             return new ProcessStartInfo
@@ -1232,6 +1276,33 @@ public class Connector(Updater updater, IEngineManager engineManager, HttpClient
         throw new NotSupportedException("Unsupported platform.");
     }
 #pragma warning restore 162
+
+    private static async Task ClearQuarantineAsync(string path)
+    {
+        try
+        {
+            var xattr = Process.Start(new ProcessStartInfo
+            {
+                FileName = "xattr",
+                ArgumentList = { "-d", "-r", "com.apple.quarantine", path },
+                RedirectStandardError = true,
+                RedirectStandardOutput = true
+            });
+
+            if (xattr == null)
+                return;
+
+            PipeLogOutput(xattr);
+            await xattr.WaitForExitAsync();
+
+            if (xattr.ExitCode != 0)
+                Log.Warning("xattr exited with code {ExitCode}, the loader may still be quarantined", xattr.ExitCode);
+        }
+        catch (Win32Exception e)
+        {
+            Log.Warning(e, "Can't run xattr to clear quarantine on the loader");
+        }
+    }
 
     private sealed class ConnectException : Exception
     {

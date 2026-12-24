@@ -25,18 +25,15 @@ public sealed partial class LocalizationUsageTests
         "Chromium",
     ];
 
-    private static readonly HashSet<string> _skippedFiles = ["Components/App.razor"];
-
-    private static readonly string _webUiDir = Path.Combine(FindRepositoryRoot(), "Starlight.Launcher.WebUI");
+    private static readonly string _uiDir = Path.Combine(FindRepositoryRoot(), "Starlight.Launcher.UI");
 
     public static TheoryData<string> RazorFiles()
     {
         var data = new TheoryData<string>();
         foreach (var file in EnumerateSources("*.razor"))
         {
-            var relative = Path.GetRelativePath(_webUiDir, file).Replace('\\', '/');
-            if (!_skippedFiles.Contains(relative))
-                data.Add(relative);
+            var relative = Path.GetRelativePath(_uiDir, file).Replace('\\', '/');
+            data.Add(relative);
         }
 
         return data;
@@ -46,7 +43,7 @@ public sealed partial class LocalizationUsageTests
     [MemberData(nameof(RazorFiles))]
     public void MarkupHasNoHardcodedText(string file)
     {
-        var markup = StripNonMarkup(File.ReadAllText(Path.Combine(_webUiDir, file)));
+        var markup = StripNonMarkup(File.ReadAllText(Path.Combine(_uiDir, file)));
         var found = new List<string>();
 
         foreach (Match m in TextNodeRegex().Matches(markup))
@@ -82,7 +79,7 @@ public sealed partial class LocalizationUsageTests
             {
                 var key = m.Groups[1].Value;
                 if (!defaults.ContainsKey(key))
-                    _ = missing.Add($"{Path.GetRelativePath(_webUiDir, file)}: {key}");
+                    _ = missing.Add($"{Path.GetRelativePath(_uiDir, file)}: {key}");
             }
         }
 
@@ -106,7 +103,7 @@ public sealed partial class LocalizationUsageTests
     }
 
     private static IEnumerable<string> EnumerateSources(string pattern)
-        => Directory.EnumerateFiles(_webUiDir, pattern, SearchOption.AllDirectories)
+        => Directory.EnumerateFiles(_uiDir, pattern, SearchOption.AllDirectories)
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}")
                 && !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}"))
             .Order();

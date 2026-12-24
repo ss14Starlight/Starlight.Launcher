@@ -1,0 +1,10 @@
+@inherits SlComponent
+
+<div class="@Classes("sl-markdown")" style="@Style">@((MarkupString)Markdig.Markdown.ToHtml(Value ?? "", s_pipeline))</div>
+
+@code {
+    private static readonly Markdig.MarkdownPipeline s_pipeline = Markdig.MarkdownExtensions.UseAutoLinks(
+        Markdig.MarkdownExtensions.DisableHtml(new Markdig.MarkdownPipelineBuilder())).Build();
+
+    [Parameter] public string? Value { get; set; }
+}

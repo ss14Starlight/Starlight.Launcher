@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Avalonia;
@@ -13,16 +14,18 @@ using Starlight.Launcher.Services.Diagnostics;
 using Starlight.Launcher.Services.Discord;
 using Starlight.Launcher.Services.EngineManager;
 using Starlight.Launcher.Services.Friends;
+using Starlight.Launcher.Services.GameData;
 using Starlight.Launcher.Services.GameLaunch;
 using Starlight.Launcher.Services.Journal;
 using Starlight.Launcher.Services.LocalServer;
+using Starlight.Launcher.Services.Network;
 using Starlight.Launcher.Services.Replays;
 using Starlight.Launcher.Services.ServerStatus;
 using Starlight.Launcher.Services.Settings;
 using Starlight.Launcher.Services.Tray;
-using Starlight.Launcher.WebUI.Bridge;
-using Starlight.Launcher.WebUI.Models.Helpers;
-using Starlight.Launcher.WebUI.Services;
+using Starlight.Launcher.UI.Bridge;
+using Starlight.Launcher.UI.Models.Helpers;
+using Starlight.Launcher.UI.Services;
 
 namespace Starlight.Launcher.Services.Bridge;
 
@@ -34,7 +37,8 @@ public sealed partial class Bridge(LauncherCommands commands, Connector connecto
     EngineSourceGuard engineSourceGuard, ContentManager content, IEngineManager engineManager,
     JournalService journal, ServerMonitor monitor, FriendsService friends, ReplaysService replays,
     ClientDiagnostics clientDiagnostics, DiagnosticsBundle diagnosticsBundle, ClientConsole clientConsole,
-    DotnetTools dotnetTools, RenderDocInstaller renderDoc) : IBridge
+    DotnetTools dotnetTools, RenderDocInstaller renderDoc, GameDataGuard gameData,
+    LaunchProfileService launchProfiles, ProxyService proxy, ConnectionChecker connectionChecker) : IBridge
 {
     private readonly LauncherCommands _commands = commands;
     private readonly Connector _connector = connector;
@@ -63,22 +67,33 @@ public sealed partial class Bridge(LauncherCommands commands, Connector connecto
     private readonly ClientConsole _clientConsole = clientConsole;
     private readonly DotnetTools _dotnetTools = dotnetTools;
     private readonly RenderDocInstaller _renderDoc = renderDoc;
+    private readonly GameDataGuard _gameData = gameData;
+    private readonly LaunchProfileService _launchProfiles = launchProfiles;
+    private readonly ProxyService _proxy = proxy;
+    private readonly ConnectionChecker _connectionChecker = connectionChecker;
     private Window? _window;
 
     public void OpenBrowser(string url)
     {
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri)
-            || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+            || uri.Scheme is not ("http" or "https" or "mailto"))
         {
-            Log.Warning("Refusing to open non-http(s) URL: {Url}", url);
+            Log.Warning("Refusing to open URL with unsupported scheme: {Url}", url);
             return;
         }
 
-        _ = Process.Start(new ProcessStartInfo
+        try
         {
-            FileName = uri.AbsoluteUri,
-            UseShellExecute = true
-        });
+            _ = Process.Start(new ProcessStartInfo
+            {
+                FileName = uri.AbsoluteUri,
+                UseShellExecute = true
+            });
+        }
+        catch (Win32Exception e)
+        {
+            Log.Error(e, "Failed to open URL: {Url}", url);
+        }
     }
 
     public void OpenPath(string path)
@@ -89,11 +104,18 @@ public sealed partial class Bridge(LauncherCommands commands, Connector connecto
             return;
         }
 
-        _ = Process.Start(new ProcessStartInfo
+        try
         {
-            FileName = path,
-            UseShellExecute = true
-        });
+            _ = Process.Start(new ProcessStartInfo
+            {
+                FileName = path,
+                UseShellExecute = true
+            });
+        }
+        catch (Win32Exception e)
+        {
+            Log.Error(e, "Failed to open path: {Path}", path);
+        }
     }
 
     public async Task<IFileResult?> PickFileAsync(

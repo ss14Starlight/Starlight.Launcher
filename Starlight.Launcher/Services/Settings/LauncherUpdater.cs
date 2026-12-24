@@ -6,18 +6,26 @@ using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Microsoft.Extensions.Logging;
+using Robust.Launcher.Api.Models;
+using Robust.Launcher.Api.Utility;
 using SpaceWizards.Sodium;
 using Starlight.Launcher.Services.LocalServer.Dotnet;
-using Starlight.Launcher.WebUI.Models.LauncherUpdater;
+using Starlight.Launcher.UI.Models.LauncherUpdater;
 
 namespace Starlight.Launcher.Services.Settings;
 
-public class LauncherUpdater(SettingsService settings, HttpClient httpClient)
+public class LauncherUpdater(SettingsService settings, HttpClient httpClient, ILogger<LauncherUpdater> logger)
 {
     private const string UserAgent = "Starlight.Launcher";
 
     private readonly SettingsService _settings = settings;
     private readonly HttpClient _httpClient = httpClient;
+    private readonly ILogger<LauncherUpdater> _logger = logger;
+
+    private (string Path, string Sha256)? _verifiedDownload;
+
+    internal TimeSpan StallTimeout { get; init; } = StallTimeoutStream.DefaultTimeout;
 
     public static string GetVersion()
     {
@@ -29,6 +37,10 @@ public class LauncherUpdater(SettingsService settings, HttpClient httpClient)
         var version = infoVersion ?? assembly.GetName().Version?.ToString() ?? "";
         return version.Split('+')[0];
     }
+
+    /// <returns>False if either version can't be parsed.</returns>
+    public static bool IsNewer(string? version, string? than)
+        => ParseVersion(NormalizeVersion(version)) is { } a && ParseVersion(NormalizeVersion(than)) is { } b && a > b;
 
     public event Action<(long downloaded, long total)>? DownloadProgress;
 
@@ -164,8 +176,9 @@ public class LauncherUpdater(SettingsService settings, HttpClient httpClient)
 
             return result;
         }
-        catch
+        catch (Exception ex)
         {
+            _logger.LogError(ex, "Failed to fetch launcher releases.");
             return null;
         }
     }
@@ -282,6 +295,7 @@ public class LauncherUpdater(SettingsService settings, HttpClient httpClient)
         {
             var blake2b = await DownloadAndVerify(asset, path, ct);
             VerifySignature(asset, publicKey, signature, blake2b);
+            _verifiedDownload = (path, asset.Sha256);
         }
         catch
         {
@@ -299,16 +313,31 @@ public class LauncherUpdater(SettingsService settings, HttpClient httpClient)
         return request;
     }
 
-    private async Task<string> DownloadSignature(string url, CancellationToken ct)
+    private async Task<HttpResponseMessage> SendDownloadRequest(HttpRequestMessage request, CancellationToken ct)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeout.CancelAfter(StallTimeout);
+
+        try
+        {
+            return await _httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            throw new DownloadStalledException(StallTimeout);
+        }
+    }
+
+    internal async Task<string> DownloadSignature(string url, CancellationToken ct)
     {
         // A real .minisig is a few hundred bytes.
         const int MaxSignatureSize = 4096;
 
         using var request = CreateGetRequest(url);
-        using var response = await _httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
+        using var response = await SendDownloadRequest(request, ct);
         _ = response.EnsureSuccessStatusCode();
 
-        await using var stream = await response.Content.ReadAsStreamAsync(ct);
+        await using var stream = new StallTimeoutStream(await response.Content.ReadAsStreamAsync(ct), StallTimeout);
         var buffer = new byte[MaxSignatureSize + 1];
         var length = 0;
         int read;
@@ -335,15 +364,15 @@ public class LauncherUpdater(SettingsService settings, HttpClient httpClient)
             throw new InvalidDataException($"The signed update is version {signedVersion}, which is not newer than {current}.");
     }
 
-    private async Task<byte[]> DownloadAndVerify(ReleaseAsset asset, string path, CancellationToken ct)
+    internal async Task<byte[]> DownloadAndVerify(ReleaseAsset asset, string path, CancellationToken ct)
     {
         using var request = CreateGetRequest(asset.DownloadUrl);
-        using var response = await _httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
+        using var response = await SendDownloadRequest(request, ct);
         _ = response.EnsureSuccessStatusCode();
 
         var total = response.Content.Headers.ContentLength ?? (asset.Size > 0 ? asset.Size : 0);
 
-        await using var src = await response.Content.ReadAsStreamAsync(ct);
+        await using var src = new StallTimeoutStream(await response.Content.ReadAsStreamAsync(ct), StallTimeout);
         await using var dst = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None);
         using var sha = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         CryptoGenericHashBlake2B.State blake2b;
@@ -417,14 +446,14 @@ public class LauncherUpdater(SettingsService settings, HttpClient httpClient)
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Installer cleanup failed: {ex.Message}");
+            _logger.LogError(ex, "Installer cleanup failed");
         }
     }
 
     /// <summary>
     /// Starts the update and asks the app to exit so files aren't locked during install.
     /// </summary>
-    public static void RunInstallerAndExit(string downloadedPath, string installDir)
+    public void RunInstallerAndExit(string downloadedPath, string installDir)
     {
         if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
         {
@@ -455,7 +484,7 @@ public class LauncherUpdater(SettingsService settings, HttpClient httpClient)
     public static string GetMacAppBundleRoot(string baseDirectory)
         => Path.GetFullPath(Path.Combine(baseDirectory, "..", ".."));
 
-    private static void RunLinuxUpdate(string downloadedPath, string installDir)
+    private void RunLinuxUpdate(string downloadedPath, string installDir)
     {
         switch (InstallKindDetector.Current)
         {
@@ -466,15 +495,15 @@ public class LauncherUpdater(SettingsService settings, HttpClient httpClient)
                 RunAppImageUpdate(downloadedPath);
                 return;
             case InstallKind.Deb:
-                RunSystemPackageUpdate(downloadedPath, $"apt-get install -y --allow-downgrades {Quote(downloadedPath)}");
+                RunSystemPackageUpdate(downloadedPath, "apt-get install -y --allow-downgrades \"$package\"");
                 return;
             case InstallKind.Pacman:
-                RunSystemPackageUpdate(downloadedPath, $"pacman -U --noconfirm {Quote(downloadedPath)}");
+                RunSystemPackageUpdate(downloadedPath, "pacman -U --noconfirm \"$package\"");
                 return;
             case InstallKind.Rpm:
                 RunSystemPackageUpdate(downloadedPath,
-                    $"if command -v dnf >/dev/null; then dnf install -y {Quote(downloadedPath)}; "
-                        + $"else zypper --non-interactive install --allow-unsigned-rpm {Quote(downloadedPath)}; fi");
+                    "if command -v dnf >/dev/null; then dnf install -y \"$package\"; "
+                        + "else zypper --non-interactive install --allow-unsigned-rpm \"$package\"; fi");
                 return;
             default:
                 RunTarballUpdate(downloadedPath, installDir);
@@ -603,8 +632,11 @@ public class LauncherUpdater(SettingsService settings, HttpClient httpClient)
         Environment.Exit(0);
     }
 
-    private static void RunSystemPackageUpdate(string packagePath, string installCommand)
+    private void RunSystemPackageUpdate(string packagePath, string installCommand)
     {
+        if (_verifiedDownload is not { } verified || verified.Path != packagePath)
+            throw new InvalidOperationException($"{packagePath} was not verified, refusing to install it.");
+
         if (!CommandExists("pkexec"))
             throw new InvalidOperationException($"pkexec was not found. Install the update manually: {packagePath}");
 
@@ -614,13 +646,28 @@ public class LauncherUpdater(SettingsService settings, HttpClient httpClient)
         var script = $"""
             #!/bin/sh
             while kill -0 {pid} 2>/dev/null; do sleep 0.2; done
-            pkexec sh -c {Quote(installCommand)}
+            pkexec /bin/sh -c {Quote(BuildRootInstallScript(packagePath, verified.Sha256, installCommand))}
             exec {Quote(exePath)}
             """;
 
         RunDetachedShellScript(script);
         Environment.Exit(0);
     }
+
+    internal static string BuildRootInstallScript(string packagePath, string sha256, string installCommand)
+        => $$"""
+            set -e
+            dir=$(mktemp -d /var/tmp/starlight-update.XXXXXXXXXX)
+            trap 'rm -rf "$dir"' EXIT
+            package="$dir/"{{Quote(Path.GetFileName(packagePath))}}
+            cp {{Quote(packagePath)}} "$package"
+            actual=$(sha256sum < "$package")
+            if [ "${actual%% *}" != {{Quote(sha256.ToLowerInvariant())}} ]; then
+                echo "Update package was changed after verification, refusing to install it" >&2
+                exit 1
+            fi
+            {{installCommand}}
+            """;
 
     private static bool CommandExists(string name)
         => (Environment.GetEnvironmentVariable("PATH") ?? "")
@@ -797,15 +844,10 @@ public class LauncherUpdater(SettingsService settings, HttpClient httpClient)
         if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
             return;
 
-        var scriptPath = Path.Combine(Path.GetTempPath(), $"starlight-update-{Guid.NewGuid()}.sh");
-        File.WriteAllText(scriptPath, script);
-        File.SetUnixFileMode(scriptPath,
-            UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-
         _ = Process.Start(new ProcessStartInfo
         {
             FileName = "/bin/sh",
-            ArgumentList = { scriptPath },
+            ArgumentList = { "-c", script },
             UseShellExecute = false,
         });
     }

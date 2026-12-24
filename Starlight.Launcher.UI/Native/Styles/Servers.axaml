@@ -1,0 +1,687 @@
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Styles.Resources>
+        <FontFamily x:Key="Heading">avares://Starlight.Launcher.UI/Assets/Fonts#Cormorant Garamond</FontFamily>
+        <FontFamily x:Key="Body">avares://Starlight.Launcher.UI/Assets/Fonts#Inter 18pt</FontFamily>
+        <FontFamily x:Key="Mono">Cascadia Code, Cascadia Mono, Consolas, DejaVu Sans Mono, monospace</FontFamily>
+    </Styles.Resources>
+
+    <!-- SearchBar -->
+
+    <Style Selector=":is(Control).server-toolbar__searchbar">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Align" Value="Center" />
+        <Setter Property="Css.Justify" Value="SpaceBetween" />
+        <Setter Property="Css.Wrap" Value="True" />
+        <Setter Property="Css.RowGap" Value="8" />
+        <Setter Property="Css.ColumnGap" Value="8" />
+    </Style>
+
+    <Style Selector=":is(Control).server-toolbar__searchbar-left">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Align" Value="Center" />
+        <Setter Property="Css.Wrap" Value="True" />
+        <Setter Property="Css.RowGap" Value="8" />
+        <Setter Property="Css.ColumnGap" Value="8" />
+        <Setter Property="Css.Grow" Value="1" />
+        <Setter Property="Css.Shrink" Value="1" />
+        <Setter Property="Css.Basis" Value="auto" />
+        <Setter Property="Css.MinWidth" Value="0" />
+    </Style>
+
+    <Style Selector=":is(Control).server-toolbar__searchbar-right">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Align" Value="Center" />
+        <Setter Property="Css.RowGap" Value="4" />
+        <Setter Property="Css.ColumnGap" Value="4" />
+        <Setter Property="Css.Shrink" Value="0" />
+    </Style>
+
+    <Style Selector=":is(Control).server-toolbar__chips">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Align" Value="Center" />
+        <Setter Property="Css.RowGap" Value="6" />
+        <Setter Property="Css.ColumnGap" Value="6" />
+        <Setter Property="Css.Wrap" Value="True" />
+    </Style>
+
+    <Style Selector="Box.server-toolbar__chip">
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="{Paint 'lines-default'}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'text-secondary'}" />
+        <Setter Property="Padding" Value="12,4" />
+        <Setter Property="CornerRadius" Value="999" />
+        <Setter Property="TextElement.FontSize" Value="12.48" />
+        <Setter Property="TextElement.FontWeight" Value="Medium" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Css.LineHeight" Value="1.4" />
+        <Setter Property="Css.Transition" Value="Background 120ms ease, BorderBrush 120ms ease, Foreground 120ms ease, RenderTransform 80ms ease" />
+    </Style>
+
+    <Style Selector="Box.server-toolbar__chip:pointerover">
+        <Setter Property="BorderBrush" Value="{Paint 'primary'}" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'text-primary'}" />
+    </Style>
+
+    <Style Selector=":is(Control).server-toolbar__chip:pressed">
+        <Setter Property="RenderTransform" Value="scale(0.97)" />
+    </Style>
+
+    <Style Selector="Box.server-toolbar__chip.is-active">
+        <Setter Property="Background" Value="{Paint 'primary'}" />
+        <Setter Property="BorderBrush" Value="{Paint 'primary'}" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'primary-text'}" />
+    </Style>
+
+    <Style Selector="Box.server-toolbar__chip--danger.is-active">
+        <Setter Property="Background" Value="{Paint 'error'}" />
+        <Setter Property="BorderBrush" Value="{Paint 'error'}" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'error-text'}" />
+    </Style>
+
+    <Style Selector=":is(Control).server-toolbar__counter-slash">
+        <Setter Property="Opacity" Value="0.5" />
+        <Setter Property="Margin" Value="2,0" />
+    </Style>
+
+    <Style Selector="Box.sl-spinner :is(Control).tag-sl-icon">
+        <Setter Property="Css.Animation" Value="spin" />
+    </Style>
+
+    <Style Selector="Box.max-720 :is(Control).server-toolbar__searchbar-right">
+        <Setter Property="Css.AutoLeft" Value="True" />
+    </Style>
+
+    <!-- ServerItem -->
+
+    <Style Selector="Box.server-card">
+        <Setter Property="Css.BorderBottom" Value="1" />
+        <Setter Property="BorderBrush" Value="{Paint 'divider'}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Css.Transition" Value="Background 120ms ease" />
+    </Style>
+
+    <Style Selector="Box.server-card-bar">
+        <Setter Property="Css.Position" Value="Absolute" />
+        <Setter Property="Css.Left" Value="0" />
+        <Setter Property="Css.Top" Value="0" />
+        <Setter Property="Css.Bottom" Value="0" />
+        <Setter Property="Css.Width" Value="3" />
+        <Setter Property="Background" Value="{Paint 'primary'}" />
+        <Setter Property="Opacity" Value="0" />
+        <Setter Property="Css.Transition" Value="Opacity 120ms ease" />
+    </Style>
+
+    <Style Selector="Box.server-card:pointerover">
+        <Setter Property="Background" Value="{Paint 'action-default-hover'}" />
+    </Style>
+
+    <Style Selector="Box.server-card:pressed">
+        <Setter Property="Background" Value="{Paint 'action-selected'}" />
+    </Style>
+
+    <Style Selector="Box.server-card--expanded">
+        <Setter Property="Background" Value="{Paint 'action-default-hover'}" />
+    </Style>
+
+    <Style Selector="Box.server-card--expanded &gt; Box.server-card-bar">
+        <Setter Property="Opacity" Value="1" />
+    </Style>
+
+    <Style Selector="Box.server-card--expanded :is(Control).server-card__details">
+        <Setter Property="Opacity" Value="1" />
+        <Setter Property="RenderTransform" Value="translateY(0px)" />
+    </Style>
+
+    <Style Selector="Box.server-card__row">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Align" Value="Center" />
+        <Setter Property="Css.RowGap" Value="12" />
+        <Setter Property="Css.ColumnGap" Value="12" />
+        <Setter Property="Padding" Value="16,8" />
+        <Setter Property="Css.MinHeight" Value="56" />
+    </Style>
+
+    <Style Selector=":is(Control).server-card__primary">
+        <Setter Property="Css.Order" Value="1" />
+        <Setter Property="Css.Grow" Value="1" />
+        <Setter Property="Css.Shrink" Value="1" />
+        <Setter Property="Css.Basis" Value="auto" />
+        <Setter Property="Css.MinWidth" Value="0" />
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Align" Value="Center" />
+        <Setter Property="Css.RowGap" Value="8" />
+        <Setter Property="Css.ColumnGap" Value="8" />
+    </Style>
+
+    <Style Selector=":is(Control).server-card__grip">
+        <Setter Property="Css.Display" Value="InlineFlex" />
+        <Setter Property="Css.Align" Value="Center" />
+        <Setter Property="Css.MarginLeft" Value="-10" />
+        <Setter Property="Css.MarginRight" Value="-6" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'text-disabled'}" />
+        <Setter Property="Css.Shrink" Value="0" />
+        <Setter Property="TextElement.FontSize" Value="18" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Opacity" Value="0.35" />
+        <Setter Property="Css.Transition" Value="Opacity 120ms ease, Foreground 120ms ease" />
+    </Style>
+
+    <Style Selector="Box.server-card:pointerover :is(Control).server-card__grip">
+        <Setter Property="Opacity" Value="1" />
+    </Style>
+
+    <Style Selector=":is(Control).server-card__grip:pointerover">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'primary'}" />
+    </Style>
+
+    <Style Selector=":is(Control).server-card__chevron">
+        <Setter Property="Css.Display" Value="InlineFlex" />
+        <Setter Property="Css.Align" Value="Center" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'text-disabled'}" />
+        <Setter Property="Css.Shrink" Value="0" />
+        <Setter Property="TextElement.FontSize" Value="20" />
+        <Setter Property="Css.Transition" Value="RenderTransform 150ms ease, Foreground 150ms ease" />
+    </Style>
+
+    <Style Selector="Box.server-card--expanded :is(Control).server-card__chevron">
+        <Setter Property="RenderTransform" Value="rotate(90deg)" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'primary'}" />
+    </Style>
+
+    <Style Selector=":is(Control).server-card__title-block">
+        <Setter Property="Css.MinWidth" Value="0" />
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Direction" Value="Column" />
+        <Setter Property="Css.RowGap" Value="3" />
+        <Setter Property="Css.ColumnGap" Value="3" />
+    </Style>
+
+    <Style Selector=":is(Control).server-card__title-line">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Align" Value="Center" />
+        <Setter Property="Css.RowGap" Value="6" />
+        <Setter Property="Css.ColumnGap" Value="6" />
+        <Setter Property="Css.MinWidth" Value="0" />
+    </Style>
+
+    <Style Selector=":is(Control).server-card__name">
+        <Setter Property="TextElement.FontSize" Value="14.4" />
+        <Setter Property="TextElement.FontWeight" Value="SemiBold" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'text-primary'}" />
+        <Setter Property="Css.WhiteSpace" Value="NoWrap" />
+        <Setter Property="Css.Overflow" Value="Hidden" />
+        <Setter Property="Css.Ellipsis" Value="True" />
+        <Setter Property="Css.LineHeight" Value="1.3" />
+    </Style>
+
+    <Style Selector=":is(Control).server-card__tags">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Wrap" Value="True" />
+        <Setter Property="Css.RowGap" Value="4" />
+        <Setter Property="Css.ColumnGap" Value="4" />
+    </Style>
+
+    <Style Selector="Box.server-card__tag">
+        <Setter Property="TextElement.FontSize" Value="10" />
+        <Setter Property="Css.LineHeight" Value="1" />
+        <Setter Property="Padding" Value="6,3" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="Background" Value="{Paint 'action-default-hover'}" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'text-secondary'}" />
+        <Setter Property="Css.WhiteSpace" Value="NoWrap" />
+        <Setter Property="Css.LetterSpacing" Value="0.02" />
+        <Setter Property="Css.TextCase" Value="Upper" />
+    </Style>
+
+    <Style Selector=":is(Control).server-card__meta">
+        <Setter Property="Css.Order" Value="2" />
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Align" Value="Center" />
+        <Setter Property="Css.RowGap" Value="14" />
+        <Setter Property="Css.ColumnGap" Value="14" />
+        <Setter Property="Css.Shrink" Value="0" />
+    </Style>
+
+    <Style Selector="Box.server-card__ping">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Align" Value="Center" />
+        <Setter Property="Css.RowGap" Value="5" />
+        <Setter Property="Css.ColumnGap" Value="5" />
+        <Setter Property="Padding" Value="8,2" />
+        <Setter Property="CornerRadius" Value="999" />
+        <Setter Property="Background" Value="{Paint 'action-default-hover'}" />
+        <Setter Property="TextElement.FontSize" Value="12.48" />
+        <Setter Property="Css.Tabular" Value="True" />
+        <Setter Property="Css.WhiteSpace" Value="NoWrap" />
+    </Style>
+
+    <Style Selector="Box.server-card__ping-dot">
+        <Setter Property="Css.Width" Value="7" />
+        <Setter Property="Css.Height" Value="7" />
+        <Setter Property="CornerRadius" Value="999" />
+        <Setter Property="Background" Value="{Paint 'current'}" />
+        <Setter Property="Css.Shrink" Value="0" />
+    </Style>
+
+    <Style Selector=":is(Control).server-card__ping--good">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'success'}" />
+    </Style>
+
+    <Style Selector=":is(Control).server-card__ping--ok">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'warning'}" />
+    </Style>
+
+    <Style Selector=":is(Control).server-card__ping--bad">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'error'}" />
+    </Style>
+
+    <Style Selector=":is(Control).server-card__ping--unknown">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'text-disabled'}" />
+    </Style>
+
+    <Style Selector=":is(Control).server-card__round">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Direction" Value="Column" />
+        <Setter Property="Css.Align" Value="Center" />
+        <Setter Property="Css.RowGap" Value="3" />
+        <Setter Property="Css.MinWidth" Value="68" />
+        <Setter Property="Css.LineHeight" Value="1.2" />
+        <Setter Property="TextElement.FontSize" Value="12.48" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'text-secondary'}" />
+        <Setter Property="Css.Tabular" Value="True" />
+        <Setter Property="Css.WhiteSpace" Value="NoWrap" />
+    </Style>
+
+    <Style Selector="Box.server-card__round-status">
+        <Setter Property="Css.LineHeight" Value="1" />
+        <Setter Property="Opacity" Value="0.7" />
+        <Setter Property="Css.TextCase" Value="Upper" />
+        <Setter Property="TextElement.FontSize" Value="10" />
+        <Setter Property="Css.LetterSpacing" Value="0.02" />
+    </Style>
+
+    <Style Selector=":is(Control).server-card__players">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Align" Value="Center" />
+        <Setter Property="Css.RowGap" Value="4" />
+        <Setter Property="Css.ColumnGap" Value="4" />
+        <Setter Property="TextElement.FontSize" Value="13.2" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'text-primary'}" />
+        <Setter Property="Css.Tabular" Value="True" />
+        <Setter Property="Css.WhiteSpace" Value="NoWrap" />
+        <Setter Property="Css.MinWidth" Value="86" />
+        <Setter Property="Css.Justify" Value="End" />
+    </Style>
+
+    <Style Selector=":is(Control).server-card__players-slash">
+        <Setter Property="Opacity" Value="0.45" />
+        <Setter Property="Margin" Value="1,0" />
+    </Style>
+
+    <Style Selector=":is(Control).server-card__play">
+        <Setter Property="Css.Order" Value="3" />
+        <Setter Property="Css.Shrink" Value="0" />
+    </Style>
+
+    <Style Selector=":is(Control).server-card__actions">
+        <Setter Property="Css.Order" Value="4" />
+        <Setter Property="Css.Shrink" Value="0" />
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Align" Value="Center" />
+    </Style>
+
+    <Style Selector="Box.server-card__details">
+        <Setter Property="Padding" Value="44,0,16,12" />
+        <Setter Property="Opacity" Value="0" />
+        <Setter Property="RenderTransform" Value="translateY(-4px)" />
+        <Setter Property="Css.Transition" Value="Opacity 180ms ease, RenderTransform 180ms ease" />
+    </Style>
+
+    <Style Selector=":is(Control).server-card__description">
+        <Setter Property="TextElement.FontSize" Value="12.8" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'text-secondary'}" />
+        <Setter Property="Css.LineHeight" Value="1.45" />
+        <Setter Property="Css.WhiteSpace" Value="PreWrap" />
+    </Style>
+
+    <Style Selector=":is(Control).server-card__description--error">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'error'}" />
+    </Style>
+
+    <Style Selector=":is(Control).server-card__description--muted">
+        <Setter Property="Opacity" Value="0.55" />
+    </Style>
+
+    <Style Selector=":is(Control).server-card__rating">
+        <Setter Property="Css.Display" Value="InlineFlex" />
+        <Setter Property="Css.Align" Value="Center" />
+        <Setter Property="Css.RowGap" Value="1" />
+        <Setter Property="Css.ColumnGap" Value="1" />
+        <Setter Property="TextElement.FontSize" Value="12" />
+        <Setter Property="TextElement.FontWeight" Value="SemiBold" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'warning'}" />
+        <Setter Property="Css.Shrink" Value="0" />
+    </Style>
+
+    <Style Selector=":is(Control).server-card__info">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Wrap" Value="True" />
+        <Setter Property="Css.RowGap" Value="6" />
+        <Setter Property="Css.ColumnGap" Value="6" />
+        <Setter Property="Css.MarginBottom" Value="8" />
+    </Style>
+
+    <Style Selector="Box.server-card__info-chip">
+        <Setter Property="Css.Display" Value="InlineFlex" />
+        <Setter Property="Css.Align" Value="Center" />
+        <Setter Property="Css.RowGap" Value="4" />
+        <Setter Property="Css.ColumnGap" Value="4" />
+        <Setter Property="Padding" Value="8,2" />
+        <Setter Property="CornerRadius" Value="999" />
+        <Setter Property="Background" Value="{Paint 'action-default-hover'}" />
+        <Setter Property="TextElement.FontSize" Value="12" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'text-primary'}" />
+    </Style>
+
+    <Style Selector=":is(Control).server-card__inline-info">
+        <Setter Property="Css.Order" Value="1" />
+        <Setter Property="Css.Grow" Value="0" />
+        <Setter Property="Css.Shrink" Value="1" />
+        <Setter Property="Css.Basis" Value="auto" />
+        <Setter Property="Css.MinWidth" Value="0" />
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.RowGap" Value="6" />
+        <Setter Property="Css.ColumnGap" Value="6" />
+        <Setter Property="Css.Overflow" Value="Hidden" />
+    </Style>
+
+    <Style Selector="Box.server-card__inline-info :is(Control).server-card__info-chip">
+        <Setter Property="Css.MinWidth" Value="0" />
+        <Setter Property="Css.MaxWidth" Value="200" />
+        <Setter Property="Css.WhiteSpace" Value="NoWrap" />
+    </Style>
+
+    <Style Selector=":is(Control).server-card__info-text">
+        <Setter Property="Css.Overflow" Value="Hidden" />
+        <Setter Property="Css.Ellipsis" Value="True" />
+    </Style>
+
+    <Style Selector=":is(Control).server-card__info--mirrored">
+        <Setter Property="Css.Display" Value="None" />
+    </Style>
+
+    <Style Selector=":is(Control).server-card__links">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Wrap" Value="True" />
+        <Setter Property="Css.RowGap" Value="6" />
+        <Setter Property="Css.ColumnGap" Value="6" />
+        <Setter Property="Css.MarginTop" Value="8" />
+    </Style>
+
+    <Style Selector="Box.max-820 :is(Control).server-card__tags">
+        <Setter Property="Css.Display" Value="None" />
+    </Style>
+
+    <Style Selector="Box.max-820 :is(Control).server-card__inline-info">
+        <Setter Property="Css.Display" Value="None" />
+    </Style>
+
+    <Style Selector="Box.max-820 :is(Control).server-card__info--mirrored">
+        <Setter Property="Css.Display" Value="Flex" />
+    </Style>
+
+    <Style Selector="Box.max-820 :is(Control).server-card__meta">
+        <Setter Property="Css.RowGap" Value="10" />
+        <Setter Property="Css.ColumnGap" Value="10" />
+    </Style>
+
+    <Style Selector="Box.max-560 :is(Control).server-card__row">
+        <Setter Property="Css.Wrap" Value="True" />
+        <Setter Property="Css.RowGap" Value="10" />
+    </Style>
+
+    <Style Selector="Box.max-560 :is(Control).server-card__primary">
+        <Setter Property="Css.Order" Value="1" />
+        <Setter Property="Css.Grow" Value="1" />
+        <Setter Property="Css.Shrink" Value="1" />
+        <Setter Property="Css.Basis" Value="100%" />
+    </Style>
+
+    <Style Selector="Box.max-560 :is(Control).server-card__meta">
+        <Setter Property="Css.Grow" Value="1" />
+        <Setter Property="Css.Shrink" Value="1" />
+        <Setter Property="Css.RowGap" Value="14" />
+        <Setter Property="Css.ColumnGap" Value="14" />
+    </Style>
+
+    <Style Selector="Box.max-560 :is(Control).server-card__tags">
+        <Setter Property="Css.Display" Value="Flex" />
+    </Style>
+
+    <Style Selector="Box.max-560 Box.server-card__details">
+        <Setter Property="Css.PaddingLeft" Value="16" />
+    </Style>
+
+    <!-- HubServerItem -->
+
+    <Style Selector=":is(Control).server-card__chevron--hidden">
+        <Setter Property="Opacity" Value="0" />
+    </Style>
+
+    <Style Selector="Box.server-card--offline &gt; Box.server-card__row">
+        <Setter Property="Opacity" Value="0.55" />
+    </Style>
+
+    <Style Selector=":is(Control).server-card__summary">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Align" Value="Center" />
+        <Setter Property="Css.ColumnGap" Value="6" />
+        <Setter Property="Css.MinWidth" Value="0" />
+    </Style>
+
+    <Style Selector="Box.server-card__summary &gt; Box.server-card__tag">
+        <Setter Property="Css.Shrink" Value="0" />
+    </Style>
+
+    <Style Selector="Box.server-card__tag.server-card__tag--adult">
+        <Setter Property="Background" Value="{Paint 'error'}" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'error-text'}" />
+    </Style>
+
+    <Style Selector=":is(Control).server-card__summary-text">
+        <Setter Property="TextElement.FontSize" Value="12" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'text-secondary'}" />
+        <Setter Property="Css.LineHeight" Value="1.3" />
+        <Setter Property="Css.WhiteSpace" Value="NoWrap" />
+        <Setter Property="Css.Overflow" Value="Hidden" />
+        <Setter Property="Css.Ellipsis" Value="True" />
+        <Setter Property="Css.MinWidth" Value="0" />
+    </Style>
+
+    <!-- TagsBar -->
+
+    <Style Selector=":is(Control).server-toolbar__chip:pressed">
+        <Setter Property="RenderTransform" Value="scale(0.97)" />
+    </Style>
+
+    <Style Selector="Box.server-toolbar__icon-btn.sl-spinner :is(Control).tag-sl-icon">
+        <Setter Property="Css.Animation" Value="spin" />
+    </Style>
+
+    <Style Selector="Box.server-toolbar__tags-panel">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Direction" Value="Column" />
+        <Setter Property="Css.RowGap" Value="8" />
+        <Setter Property="Css.ColumnGap" Value="8" />
+        <Setter Property="Padding" Value="4,12,4,4" />
+    </Style>
+
+    <Style Selector="Box.server-toolbar__tags-panel.has-top-divider">
+        <Setter Property="Css.BorderTop" Value="1" />
+        <Setter Property="BorderBrush" Value="{Paint 'lines-default'}" />
+        <Setter Property="Css.MarginTop" Value="8" />
+        <Setter Property="Css.PaddingTop" Value="12" />
+    </Style>
+
+    <Style Selector="Box.server-toolbar__tags-panel.has-bottom-divider">
+        <Setter Property="Css.BorderBottom" Value="1" />
+        <Setter Property="BorderBrush" Value="{Paint 'lines-default'}" />
+        <Setter Property="Css.MarginBottom" Value="8" />
+        <Setter Property="Css.PaddingBottom" Value="12" />
+    </Style>
+
+    <Style Selector=":is(Control).server-toolbar__tags-grid">
+        <Setter Property="Css.Display" Value="Grid" />
+        <Setter Property="Css.Columns" Value="fit(180)" />
+        <Setter Property="Css.RowGap" Value="8" />
+        <Setter Property="Css.ColumnGap" Value="8" />
+    </Style>
+
+    <Style Selector="Box.server-toolbar__tag-actions">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Justify" Value="End" />
+        <Setter Property="Css.PaddingTop" Value="4" />
+    </Style>
+
+    <!-- Home -->
+
+    <Style Selector=":is(Control).home-content">
+        <Setter Property="ZIndex" Value="1" />
+        <Setter Property="Css.Height" Value="100%" />
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Direction" Value="Column" />
+    </Style>
+
+    <Style Selector="Box.home-empty">
+        <Setter Property="Margin" Value="8" />
+    </Style>
+
+    <Style Selector="Box.server-panel">
+        <Setter Property="Margin" Value="8" />
+        <Setter Property="Css.Grow" Value="0" />
+        <Setter Property="Css.Shrink" Value="1" />
+        <Setter Property="Css.Basis" Value="auto" />
+        <Setter Property="Css.MinHeight" Value="0" />
+        <Setter Property="CornerRadius" Value="14" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="{Paint 'primary/12'}" />
+        <Setter Property="Background" Value="{Paint 'bg+3/55'}" />
+        <Setter Property="Css.BackdropBlur" Value="14" />
+        <Setter Property="Css.Overflow" Value="Auto" />
+        <Setter Property="Padding" Value="6" />
+    </Style>
+
+    <!-- Servers -->
+
+    <Style Selector=":is(Control).server-page">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Direction" Value="Column" />
+        <Setter Property="Css.Height" Value="100%" />
+        <Setter Property="Css.MinHeight" Value="0" />
+        <Setter Property="Css.Overflow" Value="Hidden" />
+    </Style>
+
+    <Style Selector=":is(Control).server-page__body">
+        <Setter Property="Css.Grow" Value="1" />
+        <Setter Property="Css.Shrink" Value="1" />
+        <Setter Property="Css.Basis" Value="auto" />
+        <Setter Property="Css.MinWidth" Value="0" />
+        <Setter Property="Css.MinHeight" Value="0" />
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Direction" Value="Row" />
+    </Style>
+
+    <Style Selector="Box.server-page__main">
+        <Setter Property="Css.Grow" Value="1" />
+        <Setter Property="Css.Shrink" Value="1" />
+        <Setter Property="Css.Basis" Value="auto" />
+        <Setter Property="Css.MinWidth" Value="0" />
+        <Setter Property="Css.MinHeight" Value="0" />
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Direction" Value="Column" />
+        <Setter Property="Padding" Value="10" />
+        <Setter Property="Css.RowGap" Value="8" />
+        <Setter Property="Css.ColumnGap" Value="8" />
+    </Style>
+
+    <Style Selector="Box.server-bar">
+        <Setter Property="CornerRadius" Value="14" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="{Paint 'primary/12'}" />
+        <Setter Property="Background" Value="{Paint 'bg+3/55'}" />
+        <Setter Property="Css.BackdropBlur" Value="14" />
+        <Setter Property="Css.Transition" Value="BorderBrush 160ms ease, Background 160ms ease" />
+    </Style>
+
+    <Style Selector="Box.server-bar--side">
+        <Setter Property="Css.Grow" Value="0" />
+        <Setter Property="Css.Shrink" Value="0" />
+        <Setter Property="Css.Basis" Value="280" />
+        <Setter Property="Css.Width" Value="280" />
+        <Setter Property="Css.AlignSelf" Value="Start" />
+        <Setter Property="Css.MaxHeight" Value="100%" />
+        <Setter Property="Margin" Value="0,10" />
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Direction" Value="Column" />
+        <Setter Property="Css.RowGap" Value="8" />
+        <Setter Property="Css.ColumnGap" Value="8" />
+        <Setter Property="Padding" Value="12" />
+        <Setter Property="Css.Overflow" Value="Auto" />
+    </Style>
+
+    <Style Selector=":is(Control).server-bar--left">
+        <Setter Property="Css.MarginLeft" Value="10" />
+    </Style>
+
+    <Style Selector=":is(Control).server-bar--right">
+        <Setter Property="Css.MarginRight" Value="10" />
+    </Style>
+
+    <Style Selector="Box.server-bar--top, Box.server-bar--bottom">
+        <Setter Property="Css.Grow" Value="0" />
+        <Setter Property="Css.Shrink" Value="0" />
+        <Setter Property="Css.Basis" Value="auto" />
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Direction" Value="Column" />
+        <Setter Property="Css.RowGap" Value="8" />
+        <Setter Property="Css.ColumnGap" Value="8" />
+        <Setter Property="Margin" Value="10" />
+        <Setter Property="Padding" Value="12,10" />
+    </Style>
+
+    <Style Selector="Box.server-page__state">
+        <Setter Property="Css.Grow" Value="1" />
+        <Setter Property="Css.Shrink" Value="1" />
+        <Setter Property="Css.Basis" Value="auto" />
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Direction" Value="Column" />
+        <Setter Property="Css.Align" Value="Center" />
+        <Setter Property="Css.Justify" Value="Center" />
+        <Setter Property="Css.RowGap" Value="14" />
+        <Setter Property="Css.ColumnGap" Value="14" />
+        <Setter Property="Padding" Value="24,48" />
+        <Setter Property="Css.TextAlign" Value="Center" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'text-secondary'}" />
+    </Style>
+
+    <Style Selector="Box.server-page__list">
+        <Setter Property="Css.Grow" Value="0" />
+        <Setter Property="Css.Shrink" Value="1" />
+        <Setter Property="Css.Basis" Value="auto" />
+        <Setter Property="Css.MinHeight" Value="0" />
+        <Setter Property="Css.Overflow" Value="Auto" />
+        <Setter Property="CornerRadius" Value="14" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="{Paint 'primary/12'}" />
+        <Setter Property="Background" Value="{Paint 'bg+3/55'}" />
+        <Setter Property="Css.BackdropBlur" Value="14" />
+        <Setter Property="Padding" Value="6" />
+    </Style>
+
+    <Style Selector="Box.max-720 :is(Control).server-bar--side">
+        <Setter Property="Css.Basis" Value="200" />
+        <Setter Property="Css.Width" Value="200" />
+    </Style>
+</Styles>

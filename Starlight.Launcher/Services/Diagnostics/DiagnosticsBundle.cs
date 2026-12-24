@@ -7,8 +7,8 @@ using Microsoft.Win32;
 using Serilog;
 using Starlight.Launcher.Services.Logging;
 using Starlight.Launcher.Services.Settings;
-using Starlight.Launcher.WebUI.Models.Diagnostics;
-using Starlight.Launcher.WebUI.Models.Settings;
+using Starlight.Launcher.UI.Models.Diagnostics;
+using Starlight.Launcher.UI.Models.Settings;
 
 namespace Starlight.Launcher.Services.Diagnostics;
 
@@ -88,7 +88,7 @@ public sealed class DiagnosticsBundle(SettingsService settings, ClientLogManager
         }
     }
 
-    private static string DescribeSystem(AppSettings s)
+    internal static string DescribeSystem(AppSettings s)
     {
         var sb = new StringBuilder();
         var inv = CultureInfo.InvariantCulture;
@@ -107,15 +107,19 @@ public sealed class DiagnosticsBundle(SettingsService settings, ClientLogManager
         _ = sb.AppendLine();
         _ = sb.AppendLine("Launch settings:");
         _ = sb.AppendLine(inv, $"  CompatMode: {s.CompatMode}");
+        _ = sb.AppendLine(inv, $"  ReadyToRun: {s.ClientReadyToRun}");
         _ = sb.AppendLine(inv, $"  DisableSigning: {s.DisableSigning}");
         _ = sb.AppendLine(inv, $"  EngineOverride: {s.EngineOverrideEnabled} {s.EngineOverridePath}");
         _ = sb.AppendLine(inv, $"  Tracy: {s.TracyEnabled} (localhost only: {s.TracyOnlyLocalhost})");
         _ = sb.AppendLine(inv, $"  CrashDumps: {s.CrashDumpsEnabled}");
         _ = sb.AppendLine(inv, $"  AudioOutputMode: {s.AudioOutputMode ?? "auto"}, FollowDefaultDevice: {s.AudioFollowDefaultDevice}");
-        _ = sb.AppendLine(inv, $"  CVar overrides: {s.ClientCVarOverrides.ReplaceLineEndings("; ")}");
+        _ = sb.AppendLine(inv, $"  CVar overrides: {DescribeCVars(s.ClientCVarOverrides)}");
 
         return sb.ToString();
     }
+
+    private static string DescribeCVars(string raw)
+        => UserDataTransfer.RemoveSecretCVars(raw.Replace('\r', '\n')).ReplaceLineEndings("; ");
 
     private static string DescribeCounters(ClientDiagnosticsSnapshot snapshot)
     {

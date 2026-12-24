@@ -7,4 +7,6 @@ Icon=io.github.ss14Starlight.Launcher
 Terminal=false
 Categories=Game;
 MimeType=x-scheme-handler/starlight;x-scheme-handler/ss14;x-scheme-handler/ss14s;
+Keywords=game;gaming;launcher;multiplayer;ss14;
+SingleMainWindow=true
 StartupWMClass=Starlight.Launcher

@@ -1,0 +1,110 @@
+@page "/auth"
+@using Starlight.Launcher.UI.Components.Atoms.Auth
+@using Starlight.Launcher.UI.Localization;
+
+@inherits LocalizedComponentBase
+
+<div class="@(_showsAccounts ? "auth-bg auth-bg--accounts" : "auth-bg")">
+    <div class="auth-nebula">
+        <div class="spot spot-1"></div>
+        <div class="spot spot-2"></div>
+        <div class="spot spot-3"></div>
+    </div>
+    <div class="auth-stars">
+        @foreach (var (left, top, size, opacity) in _stars)
+        {
+            <div class="auth-star" style="@(FormattableString.Invariant($"left:{left}%;top:{top}%;width:{size}px;height:{size}px;opacity:{opacity}"))"></div>
+        }
+    </div>
+
+    @if (_showsAccounts)
+    {
+        var viewed = _viewedAccount;
+
+        <div class="accounts-layout">
+            <div class="auth-panel accounts-sidebar">
+                <div class="panel-line"></div>
+                <AccountListView ViewedUserId="viewed?.UserId"
+                                 Busy="_busy"
+                                 OnView="ViewAccount"
+                                 OnSelect="ActivateAccount"
+                                 OnAccountRelogin="BeginRelogin"
+                                 OnDiscordLink="LinkDiscord"
+                                 OnSteamLink="LinkSteam"
+                                 OnLink="LinkAccount"
+                                 OnSignIn="() => SwitchMode(Mode.SignIn)" />
+            </div>
+
+            <div class="auth-panel profile-panel">
+                <div class="panel-line"></div>
+                @if (viewed != null)
+                {
+                    <NullLinkProfileView Account="viewed"
+                                         IsActive="@(_bridge.GetActiveAccountId() == viewed.UserId)"
+                                         Busy="_busy"
+                                         OnMakeActive="ActivateAccount"
+                                         OnRelogin="BeginRelogin"
+                                         OnDiscordLink="LinkDiscord"
+                                         OnSteamLink="LinkSteam" />
+                }
+            </div>
+        </div>
+    }
+    else
+    {
+        <SlContainer MaxWidth="MaxWidth.Small" Class="auth-wrapper">
+            <SlPaper Class="pa-8 auth-card" Elevation="0">
+                <div @key="_mode" class="mode-fade">
+                    @switch (_mode)
+                    {
+                        case Mode.AccountList:
+                            <AccountListView Busy="_busy" OnView="ViewAccount" OnSelect="ActivateAccount" OnAccountRelogin="BeginRelogin" OnDiscordLink="LinkDiscord" OnSteamLink="LinkSteam" OnLink="LinkAccount" OnSignIn="() => SwitchMode(Mode.SignIn)" />
+                            break;
+
+                        case Mode.SignIn:
+                            <SignInView OnModeSwitch="x => SwitchMode(x)" RelogUserId="_relogUserId" Username="@_signInUsername" />
+                            break;
+
+                    case Mode.Register:
+                        <SlStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
+                            <SlIconButton Icon="@Icons.Material.Filled.ArrowBack" Class="icon-btn-ghost"
+                                           OnClick="() => SwitchMode(Mode.SignIn)"
+                                           Disabled="_busy" />
+                            <SlText Typo="Typo.h5">@L["auth-menu-registration"]</SlText>
+                        </SlStack>
+
+
+                        <div class="reg-disabled">
+                            <div class="reg-disabled-badge">
+                                <SlIcon Icon="@Icons.Material.Filled.PersonOff" Class="reg-disabled-icon" />
+                            </div>
+                            <SlText Typo="Typo.h6" Class="mb-1">
+                                @L["auth-menu-registration-disabled-title"]
+                            </SlText>
+                            <SlText Typo="Typo.body2" Class="sl-text-secondary mb-4">
+                                @L["auth-menu-registration-disabled-hint"]
+                            </SlText>
+                            <SlButton Variant="Variant.Filled"
+                                        Color="Color.Primary"
+                                        FullWidth="true"
+                                        StartIcon="@Icons.Material.Filled.Login"
+                                        Class="cta-btn-primary"
+                                        OnClick="() => SwitchMode(Mode.SignIn)">
+                                @L["auth-menu-registration-back-to-signin"]
+                            </SlButton>
+                        </div>
+                        break;
+
+                        case Mode.ForgotPassword:
+                            <ForgotPasswordView OnModeSwitch="x => SwitchMode(x)" />
+                            break;
+
+                        case Mode.LinkAccount:
+                            <LinkAccountView OnModeSwitch="x => SwitchMode(x)" Username="@_linkUsername" UserId="@_linkUserId" />
+                            break;
+                    }
+                </div>
+            </SlPaper>
+        </SlContainer>
+    }
+</div>

@@ -1,0 +1,143 @@
+@using Starlight.Launcher.UI.Models.Connector
+@using Starlight.Launcher.UI.Models.Updater
+@using Starlight.Launcher.UI.Localization
+
+@inherits LocalizedComponentBase
+
+<SlDialog>
+    <TitleContent>
+        <div class="d-flex align-center gap-3">
+            <div class="sl-dialog-icon">
+                <SlIcon Icon="@_titleIcon" Size="Size.Small" />
+            </div>
+            <SlText Typo="Typo.h6">@Title</SlText>
+        </div>
+    </TitleContent>
+    <DialogContent>
+        <div class="connect-dialog">
+            @switch (_launch.Status)
+            {
+                case ConnectionStatus.AwaitingPrivacyPolicyAcceptance:
+                    <SlText Class="mb-3">@L["connecting-dialog-privacy-required"]</SlText>
+                    @if (_launch.PrivacyPolicyInfo is { } pp)
+                    {
+                        <SlPaper Class="pa-3 d-flex align-center justify-space-between" Elevation="0" Outlined="true">
+                            <div>
+                                <SlText Typo="Typo.subtitle2">@pp.Identifier</SlText>
+                                <SlText Typo="Typo.caption" Class="connect-meta">@L.GetString("connecting-dialog-privacy-version", ("version", pp.Version))</SlText>
+                            </div>
+                            @if (!string.IsNullOrWhiteSpace(pp.Link))
+                            {
+                                <SlButton Href="@pp.Link"
+                                           StartIcon="@Icons.Material.Filled.OpenInNew"
+                                           Variant="Variant.Text" Color="Color.Primary">
+                                    @L["connecting-dialog-privacy-read"]
+                                </SlButton>
+                            }
+                        </SlPaper>
+                    }
+                    @if (_launch.PrivacyPolicyDifferentVersion)
+                    {
+                        <SlAlert Severity="Severity.Warning" Dense="true" Class="mt-3">
+                            @L["connecting-dialog-privacy-changed"]
+                        </SlAlert>
+                    }
+                    break;
+
+                case ConnectionStatus.ConnectionFailed:
+                case ConnectionStatus.UpdateError:
+                case ConnectionStatus.NotAContentBundle:
+                case ConnectionStatus.CorruptArchive:
+                    <SlAlert Severity="Severity.Error">@_statusText</SlAlert>
+                    break;
+
+                case ConnectionStatus.AccessDenied:
+                    <SlAlert Severity="Severity.Error" Icon="@Icons.Material.Filled.FolderOff">@_statusText</SlAlert>
+                    break;
+
+                case ConnectionStatus.InsecureEngine:
+                case ConnectionStatus.ProfileAccountMissing:
+                case ConnectionStatus.UnsupportedPlatform:
+                case ConnectionStatus.LauncherFilesMissing:
+                    <SlAlert Severity="Severity.Error">@_statusText</SlAlert>
+                    break;
+
+                case ConnectionStatus.DownloadStalled:
+                    <SlAlert Severity="Severity.Error" Icon="@Icons.Material.Filled.WifiOff">@_statusText</SlAlert>
+                    break;
+
+                case ConnectionStatus.ClientExited when _launch.ClientExitedBadly:
+                    <SlAlert Severity="Severity.Error">@L["connecting-dialog-client-crashed"]</SlAlert>
+                    break;
+
+                case ConnectionStatus.Cancelled:
+                case ConnectionStatus.ClientExited:
+                case ConnectionStatus.AlreadyRunning:
+                    <SlAlert Severity="Severity.Info" Dense="true">@_statusText</SlAlert>
+                    break;
+
+                case ConnectionStatus.Updating:
+                default:
+                    <div class="d-flex flex-column gap-3 py-2">
+                        <div class="d-flex align-end justify-space-between">
+                            <SlText Class="connect-meta">@_statusText</SlText>
+                            @if (_hasDeterminateProgress)
+                            {
+                                <span class="connect-percent">@_percent.ToString("0")%</span>
+                            }
+                        </div>
+
+                        <div class="dl-bar">
+                            @if (_hasDeterminateProgress)
+                            {
+                                <div class="dl-bar-fill" style="width:@_percentCss%"></div>
+                            }
+                            else
+                            {
+                                <div class="dl-bar-fill indeterminate"></div>
+                            }
+                        </div>
+
+                        @if (_isByteProgress && _bridge.GetUpdateProgress() is { total: > 0 } p)
+                        {
+                            <div class="d-flex align-center justify-space-between connect-meta">
+                                @if (p.unit == ProgressUnit.Bytes)
+                                {
+                                    <SlText Typo="Typo.caption">@Format(p.downloaded) / @Format(p.total)</SlText>
+                                }
+                                else
+                                {
+                                    <SlText Typo="Typo.caption">@L.GetString("connecting-dialog-files-progress", ("downloaded", p.downloaded), ("total", p.total))@(_bridge.GetUpdateReceivedBytes() is > 0 and { } received ? $" ({Format(received)})" : "")</SlText>
+                                }
+                                @if (p.unit == ProgressUnit.Bytes && _haveSpeed && _smoothedBytesPerSec > 1)
+                                {
+                                    <SlText Typo="Typo.caption">
+                                        @Format((long)_smoothedBytesPerSec)/s@(_eta is { } eta ? $" · {L.GetString("connecting-dialog-eta", ("eta", eta))}" : "")
+                                    </SlText>
+                                }
+                            </div>
+                        }
+                    </div>
+                    break;
+            }
+        </div>
+    </DialogContent>
+    <DialogActions>
+        @if (_launch.Status == ConnectionStatus.AwaitingPrivacyPolicyAcceptance)
+        {
+            <SlButton OnClick="@(() => Decide(PrivacyPolicyAcceptResult.Denied))">@L["connecting-dialog-privacy-decline"]</SlButton>
+            <SlButton Variant="Variant.Filled" Class="cta-btn-primary"
+                       OnClick="@(() => Decide(PrivacyPolicyAcceptResult.Accepted))">
+                @L["connecting-dialog-privacy-accept"]
+            </SlButton>
+        }
+        else if (_isTerminal)
+        {
+            <SlButton Variant="Variant.Filled" Class="cta-btn-primary" OnClick="Close">@L["general-close"]</SlButton>
+        }
+        else
+        {
+            <SlButton Color="Color.Error" OnClick="Cancel">@L["general-cancel"]</SlButton>
+        }
+    </DialogActions>
+</SlDialog>

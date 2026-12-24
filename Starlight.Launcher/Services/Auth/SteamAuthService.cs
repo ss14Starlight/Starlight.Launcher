@@ -1,9 +1,10 @@
-using Starlight.Launcher.WebUI.Models.SteamAuthService;
+using Starlight.Launcher.UI.Localization;
+using Starlight.Launcher.UI.Models.SteamAuthService;
 
 namespace Starlight.Launcher.Services.Auth;
 
-public sealed class SteamAuthService(StarlightAuthApi api, LoginManager loginManager)
-    : StarlightOAuthService(api, loginManager)
+public sealed class SteamAuthService(StarlightAuthApi api, LoginManager loginManager, ILocalizationManager loc)
+    : StarlightOAuthService(api, loginManager, loc)
 {
     protected override bool IsSteam => true;
 
@@ -15,8 +16,7 @@ public sealed class SteamAuthService(StarlightAuthApi api, LoginManager loginMan
 
     protected override async Task<(Guid UserId, string Username)> GetUserAsync(string token, CancellationToken cancel)
     {
-        var info = await Api.GetSteamUserAsync(token, cancel)
-            ?? throw new SteamAuthException("Failed to retrieve user information.");
+        var info = await Api.GetSteamUserAsync(token, cancel);
 
         return (info.UserId, info.Username);
     }

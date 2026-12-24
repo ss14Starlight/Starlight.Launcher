@@ -1,0 +1,21 @@
+@inherits SlComponent
+
+<div class="@Classes("sl-rating", $"sl-{Color.Css()}-text")" style="@Style" @onmouseleave="() => _hovered = 0">
+    @for (var i = 1; i <= MaxValue; i++)
+    {
+        var value = i;
+        <button class="sl-rating-item" @key="value" @onmouseenter="() => _hovered = value" @onclick="() => SelectedValueChanged.InvokeAsync(value == SelectedValue ? 0 : value)">
+            <SlIcon Icon="@(value <= (_hovered > 0 ? _hovered : SelectedValue) ? Icons.Material.Filled.Star : Icons.Material.Filled.StarBorder)" Size="Size" />
+        </button>
+    }
+</div>
+
+@code {
+    private int _hovered;
+
+    [Parameter] public int MaxValue { get; set; } = 5;
+    [Parameter] public Size Size { get; set; } = Size.Medium;
+    [Parameter] public Color Color { get; set; } = Color.Default;
+    [Parameter] public int SelectedValue { get; set; }
+    [Parameter] public EventCallback<int> SelectedValueChanged { get; set; }
+}

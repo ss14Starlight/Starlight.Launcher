@@ -6,7 +6,7 @@ using Serilog;
 using SpaceWizards.Sodium;
 using SQLitePCL;
 using Starlight.Launcher.Helpers;
-using Starlight.Launcher.WebUI.Models.Updater;
+using Starlight.Launcher.UI.Models.Updater;
 using System.Buffers.Binary;
 using System.Diagnostics;
 using System.Globalization;
@@ -20,10 +20,17 @@ namespace Starlight.Launcher.Services;
 
 public sealed partial class Updater
 {
-    private async Task<byte[]> ManifestDownloadNewVersion(
+    private const string TotalDownloadSizeHeader = "X-Robust-Download-Total-Size";
+
+    internal const int MaxBlobSize = 256 * 1024 * 1024;
+    internal const long MaxTotalBlobSize = 8L * 1024 * 1024 * 1024;
+
+    private const long MaxManifestSize = 64 * 1024 * 1024;
+    private const int ManifestHashSize = 256 / 8;
+
+    private async Task<FetchedContentManifestData> ManifestDownloadContent(
         ServerBuildInformation buildInfo,
         SqliteConnection con,
-        long versionId,
         TransactedDownloadState state,
         CancellationToken cancel)
     {
@@ -67,14 +74,7 @@ public sealed partial class Updater
             swSqlite.ElapsedMilliseconds,
             swBlake.ElapsedMilliseconds);
 
-        ManifestFillContentManifest(con, versionId, fetchedManifest);
-
-#if DEBUG
-        var testHash = GenerateContentManifestHash(con, versionId);
-        Debug.Assert(testHash.AsSpan().SequenceEqual(fetchedManifest.ManifestHash));
-#endif
-
-        return fetchedManifest.ManifestHash;
+        return fetchedManifest;
     }
 
     private async Task<FetchedContentManifestData> ManifestFetchContentManifest(
@@ -88,7 +88,9 @@ public sealed partial class Updater
         _ = manifestResp.EnsureSuccessStatusCode();
 
         var manifest = Blake2BHasherStream.CreateReader(
-            new StallTimeoutStream(await manifestResp.Content.ReadAsStreamAsync(cancel)),
+            new SizeLimitStream(
+                new StallTimeoutStream(await manifestResp.Content.ReadAsStreamAsync(cancel)),
+                MaxManifestSize),
             [],
             32);
 
@@ -111,7 +113,19 @@ public sealed partial class Updater
             if (sep <= 0)
                 throw new UpdateException("Malformed manifest line!");
 
-            var hash = Convert.FromHexString(manifestLine.AsSpan(0, sep));
+            byte[] hash;
+            try
+            {
+                hash = Convert.FromHexString(manifestLine.AsSpan(0, sep));
+            }
+            catch (FormatException e)
+            {
+                throw new UpdateException("Malformed hash in manifest!", e);
+            }
+
+            if (hash.Length != ManifestHashSize)
+                throw new UpdateException("Manifest hash has incorrect length!");
+
             var filename = manifestLine.AsMemory(sep + 1);
 
             entries.Add(new ContentManifestEntry
@@ -220,9 +234,11 @@ public sealed partial class Updater
         var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancel);
         _ = response.EnsureSuccessStatusCode();
 
+        var totalBytes = GetTotalDownloadSize(response);
+        long receivedBytes = 0;
+        long totalBlobSize = 0;
+
         Stream stream = new ThrottledStream(new StallTimeoutStream(await response.Content.ReadAsStreamAsync(cancel)));
-        var bandwidthStream = new BandwidthStream(stream);
-        stream = bandwidthStream;
         if (response.Content.Headers.ContentEncoding.Contains("zstd"))
         {
             Log.Debug("Stream compression is active");
@@ -269,6 +285,7 @@ public sealed partial class Updater
             var decompressBuffer = preCompressed ? new byte[DecompressChunkSize] : [];
 
             var hash = new byte[256 / 8];
+            var sinceCheckpoint = Stopwatch.StartNew();
 
             for (var i = 0; i < toDownload.Count; i++)
             {
@@ -277,8 +294,15 @@ public sealed partial class Updater
 
                 var manifestEntry = manifestData.Entries[toDownload[i]];
 
-                Progress = (i, toDownload.Count, ProgressUnit.None);
-                Speed = bandwidthStream.CalcCurrentAvg();
+                if (totalBytes is { } total)
+                {
+                    Progress = (Math.Min(receivedBytes, total), total, ProgressUnit.Bytes);
+                }
+                else
+                {
+                    ProgressBytes = receivedBytes;
+                    Progress = (i, toDownload.Count, ProgressUnit.None);
+                }
 
                 // Read file header.
                 await stream.ReadExactAsync(fileHeader, cancel);
@@ -295,8 +319,8 @@ public sealed partial class Updater
                     ? BinaryPrimitives.ReadInt32LittleEndian(fileHeader.AsSpan(4, 4))
                     : 0;
 
-                if (length < 0 || compressedLength < 0)
-                    throw new UpdateException("Server sent a negative blob length!");
+                totalBlobSize = CheckBlobSize(length, compressedLength, totalBlobSize);
+                receivedBytes += length;
 
                 // Log.Debug("{index:D5}: {blobLength:D8} {dataLength:D8}", idx, length, compressedLength);
 
@@ -388,7 +412,19 @@ public sealed partial class Updater
                 blob.Write(writeData.Span);
                 swSqlite.Stop();
 
-                state.DownloadedContentEntries.Add(rowId);
+                state.UnsavedContentEntries.Add(rowId);
+
+                if (sinceCheckpoint.Elapsed >= CheckpointInterval)
+                {
+                    blob.Dispose();
+                    blob = null;
+
+                    swSqlite.Start();
+                    state.Checkpoint();
+                    swSqlite.Stop();
+
+                    sinceCheckpoint.Restart();
+                }
 
                 // Log.Debug("Data size: {DataSize}, Size: {UncompressedLen}", writeData.Length, uncompressedLen);
             }
@@ -400,8 +436,41 @@ public sealed partial class Updater
             compressContext?.Dispose();
         }
 
+        state.Checkpoint();
+
         Progress = null;
-        Speed = null;
+        ProgressBytes = null;
+    }
+
+    /// <summary>
+    /// Total uncompressed size of the requested files, not every server sends it.
+    /// </summary>
+    internal static long? GetTotalDownloadSize(HttpResponseMessage response)
+        => response.Headers.TryGetValues(TotalDownloadSizeHeader, out var values)
+            && long.TryParse(values.FirstOrDefault(), NumberStyles.None, CultureInfo.InvariantCulture, out var total)
+            && total > 0
+                ? total
+                : null;
+
+    /// <summary>
+    /// Validates blob sizes sent by the server.
+    /// </summary>
+    /// <returns>Total size of all blobs including this one.</returns>
+    internal static long CheckBlobSize(long length, long compressedLength, long previousTotal)
+    {
+        if (length < 0 || compressedLength < 0)
+            throw new UpdateException("Server sent a negative blob length!");
+
+        // Compressed data can be larger than its content, so both sizes have to be limited.
+        var size = Math.Max(length, compressedLength);
+        if (size > MaxBlobSize)
+            throw new UpdateException($"Server sent a too large blob: {size} bytes, limit is {MaxBlobSize}!");
+
+        var total = previousTotal + size;
+        if (total > MaxTotalBlobSize)
+            throw new UpdateException($"Total download size exceeds the limit of {MaxTotalBlobSize} bytes!");
+
+        return total;
     }
 
     private const int DecompressChunkSize = 128 * 1024;

@@ -1,0 +1,10 @@
+suspicious-files-dialog-title = Executable files in the game folder
+suspicious-files-dialog-body = Game Server can save files to game data folder, but SS14 never needs programs or scripts in it. If you didn't put these files by yourself, server may be trying to infect your computer.
+suspicious-files-dialog-hint = Don't open these files. If you don't recognize them, delete them, scan your computer with an antivirus and tell Starlight staff. Files made for another operating system are suspicious too.
+suspicious-files-dialog-reason-signature = Contents look like: { $format }.
+suspicious-files-dialog-reason-extension = Executable file type: { $extension }.
+suspicious-files-dialog-gone = File has already been deleted.
+suspicious-files-dialog-origin = Appeared while you were playing on { $server }.
+suspicious-files-dialog-origin-unknown = It's unknown when this file appeared.
+suspicious-files-dialog-trust = These files are mine
+suspicious-files-dialog-open-folder = Open folder

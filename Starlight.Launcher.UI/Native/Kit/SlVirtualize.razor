@@ -1,0 +1,45 @@
+@typeparam TItem
+@implements IHandleEvent
+
+@* Renders only the items near the visible part of the list. *@
+<div @onviewport="OnViewport">
+    <div style="@Height(First)"></div>
+    @for (var i = First; i < Last; i++)
+    {
+        @ChildContent(Items[i])
+    }
+    <div style="@Height(Items.Count - Last)"></div>
+</div>
+
+@code {
+    private int _first;
+    private int _count = 20;
+
+    [Parameter, EditorRequired] public IReadOnlyList<TItem> Items { get; set; } = [];
+    [Parameter, EditorRequired] public RenderFragment<TItem> ChildContent { get; set; } = default!;
+
+    /// <summary>Usual height of an item in pixels.</summary>
+    [Parameter] public double ItemSize { get; set; } = 50;
+    [Parameter] public int OverscanCount { get; set; } = 3;
+
+    private int First => Math.Clamp(_first, 0, Math.Max(0, Items.Count - _count));
+
+    private int Last => Math.Min(Items.Count, First + _count);
+
+    private string Height(int items) => FormattableString.Invariant($"height:{items * ItemSize:0.##}px");
+
+    // Scrolling within the same items must not render them again.
+    async Task IHandleEvent.HandleEventAsync(EventCallbackWorkItem callback, object? arg)
+    {
+        var before = (_first, _count);
+        await callback.InvokeAsync(arg);
+        if (before != (_first, _count))
+            StateHasChanged();
+    }
+
+    private void OnViewport(ViewportEventArgs e)
+    {
+        _first = Math.Max(0, (int)(e.Visible.Top / ItemSize) - OverscanCount);
+        _count = (int)Math.Ceiling(e.Visible.Height / ItemSize) + 1 + (OverscanCount * 2);
+    }
+}

@@ -1,0 +1,27 @@
+@using Starlight.Launcher.UI.Localization
+@inherits LocalizedComponentBase
+
+<SlDialog>
+    <DialogContent>
+        <SlAlert Severity="Severity.Error" Variant="Variant.Outlined" Dense="true" Class="mb-3">
+            @L.GetString("insecure-engine-dialog-body", ("version", EngineVersion))
+        </SlAlert>
+        <SlText Typo="Typo.body2" Class="sl-text-secondary">
+            @L["insecure-engine-dialog-hint"]
+        </SlText>
+    </DialogContent>
+    <DialogActions>
+        <SlButton OnClick="Confirm">@L["insecure-engine-dialog-confirm"]</SlButton>
+        <SlButton Variant="Variant.Filled" Class="cta-btn-primary" OnClick="Cancel">
+            @L["insecure-engine-dialog-cancel"]
+        </SlButton>
+    </DialogActions>
+</SlDialog>
+
+@code {
+    [CascadingParameter] private IDialogInstance Dialog { get; set; } = default!;
+    [Parameter, EditorRequired] public string EngineVersion { get; set; } = default!;
+
+    private void Confirm() => Dialog.Close(DialogResult.Ok(true));
+    private void Cancel() => Dialog.Cancel();
+}

@@ -14,7 +14,6 @@ Source2:        starlight-launcher.desktop
 ExclusiveArch:  x86_64
 
 AutoReqProv:    no
-Requires:       libwebkit2gtk-4.1.so.0()(64bit)
 
 %description
 A modern launcher for Space Station 14 by the Starlight Team.

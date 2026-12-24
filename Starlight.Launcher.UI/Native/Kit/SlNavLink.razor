@@ -1,0 +1,25 @@
+@inherits SlContainerComponent
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<div class="@Classes("sl-nav-link", IsActive ? "active" : null)" style="@Style" tabindex="0" href="@Href" @onclick="OnClick">
+    @if (Icon is not null)
+    {
+        <sl-icon icon="@Icon" class="sl-nav-link-icon" />
+    }
+    <div class="sl-nav-link-text">@ChildContent</div>
+</div>
+
+@code {
+    [Parameter] public string? Href { get; set; }
+    [Parameter] public string? Icon { get; set; }
+    [Parameter] public EventCallback<MouseEventArgs> OnClick { get; set; }
+
+    private bool IsActive => Href is not null && new Uri(Navigation.Uri).AbsolutePath == Href;
+
+    protected override void OnInitialized() => Navigation.LocationChanged += OnLocationChanged;
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Navigation.LocationChanged -= OnLocationChanged;
+}

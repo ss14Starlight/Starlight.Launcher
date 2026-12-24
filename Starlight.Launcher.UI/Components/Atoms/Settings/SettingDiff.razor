@@ -1,0 +1,6 @@
+<div class="defaults-diff-legend">
+    <span class="defaults-diff-legend--removed">@($"- {FromLabel}")</span>
+    <span class="defaults-diff-legend--added">@($"+ {ToLabel}")</span>
+</div>
+<pre class="defaults-diff">@foreach (var line in _lines){<span class="@($"defaults-diff-line defaults-diff-line--{line.Kind.ToString().ToLowerInvariant()}")">@(line.Kind switch { DiffKind.Added => "+ ", DiffKind.Removed => "− ", _ => "  " })@line.Text
+</span>}</pre>

@@ -1,6 +1,0 @@
-namespace Starlight.Launcher.WebUI.Bridge;
-
-public partial interface IBridge
-{
-    void HideWindow();
-}

@@ -1,0 +1,9 @@
+@inherits SlContainerComponent
+
+<div class="@Classes("sl-paper", Square ? null : "sl-rounded", Outlined ? "sl-paper-outlined" : $"sl-elevation-{Elevation}")" style="@Style" @attributes="Attributes">@ChildContent</div>
+
+@code {
+    [Parameter] public int Elevation { get; set; } = 1;
+    [Parameter] public bool Outlined { get; set; }
+    [Parameter] public bool Square { get; set; }
+}

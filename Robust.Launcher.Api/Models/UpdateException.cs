@@ -2,7 +2,7 @@ using System;
 
 namespace Robust.Launcher.Api.Models;
 
-public class UpdateException(string message) : Exception(message)
+public class UpdateException(string message, Exception? inner = null) : Exception(message, inner)
 {
 }
 

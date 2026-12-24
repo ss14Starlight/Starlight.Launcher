@@ -1,6 +1,9 @@
 # Categories
 
 settings-menu-general-category = Generale
+settings-menu-game-category = Gioco
+settings-menu-logs-category = Log
+settings-menu-updates-category = Aggiornamenti
 settings-menu-servers-category = Server
 settings-menu-appearance-category = Aspetto
 settings-menu-server-list-category = Lista server
@@ -23,6 +26,10 @@ settings-menu-language-option-system = Sistema
 
 settings-menu-multiple-clients-option = Impedisci client multipli
 settings-menu-multiple-clients-option-description = Impedisce il gioco di avviarsi in più finestre alla volta.
+settings-menu-claim-game-links-option = Apri qui i link ss14://
+settings-menu-claim-game-links-option-description = I link ai server si aprono in questo launcher, anche se è installato quello ufficiale: vengono acquisiti a ogni avvio. Se disattivato, tornano al launcher precedente.
+settings-menu-ready-to-run-option = Avvio del gioco più rapido
+settings-menu-ready-to-run-option-description = Usa il codice .NET precompilato all'avvio del gioco. Se disattivato, tutto il codice viene compilato da zero a ogni avvio, che diventa più lento. Si applica dal prossimo avvio.
 
 settings-menu-prereleases-option = Aggiornamenti pre-release
 settings-menu-prereleases-option-description = Propone le versioni di prova del launcher. Potrebbero essere instabili.
@@ -62,6 +69,7 @@ settings-menu-auth-list-option-description = Gestisci la lista di autenticazioni
 settings-menu-auth-list-option-add-tooltip = Aggiungi server di autenticazione
 settings-menu-auth-list-option-empty-values = Nessun server di autenticazione configurato. Premi + per aggiungerne uno.
 settings-menu-auth-list-option-text-label = Indirizzo (URL) server di autenticazione
+settings-menu-auth-selected = Server di autenticazione attuale
 
 settings-menu-deauth-onchange-option = Disconnetti su cambio
 settings-menu-deauth-onchange-option-description = Vuoi essere disconnesso dall'account attuale quando cambi server di autenticazione?
@@ -236,6 +244,27 @@ settings-menu-audio-output-mode-surround71 = Surround 7.1
 settings-menu-audio-output-mode-mono = Mono
 settings-menu-audio-follow-device-option = Segui il dispositivo di uscita di sistema
 settings-menu-audio-follow-device-option-description = Cambia l'uscita audio del gioco quando cambia il dispositivo predefinito di sistema, ad esempio collegando le cuffie. Richiede il motore Starlight.
+settings-menu-export-option = Esporta dati
+settings-menu-export-option-description = Salva in un file impostazioni, server preferiti e note. Account, token, password del proxy e percorsi delle cartelle non sono inclusi. Le note vengono salvate così come sono.
+settings-menu-export-button = Esporta
+settings-menu-export-file-type = Dati del launcher
+settings-menu-export-success = Dati salvati in { $path }
+settings-menu-export-failed = Impossibile salvare i dati, vedi il log del launcher.
+settings-menu-import-option = Importa dati
+settings-menu-import-option-description = Carica impostazioni, server preferiti e note da un file esportato.
+settings-menu-import-button = Importa
+settings-menu-import-success = Impostazioni importate. Preferiti aggiunti: { $favorites }, note importate: { $notes }.
+settings-menu-import-proxy-password = La password del proxy non è salvata nel file, inseriscila di nuovo nelle impostazioni di rete.
+settings-menu-import-invalid = Questo non è un file di dati del launcher oppure è danneggiato. Non è stato modificato nulla.
+settings-menu-import-newer = Il file è stato creato da una versione più recente del launcher. Aggiorna il launcher e riprova.
+settings-menu-import-failed = Impossibile importare i dati, vedi il log del launcher.
+import-trust-dialog-cdn-title = Fidarsi delle nuove chiavi CDN?
+import-trust-dialog-cdn-body = Questo file aggiunge CDN con chiavi pubbliche che il launcher non conosce. Il proprietario di una chiave del genere può eseguire il proprio codice sul tuo computer. Fidati solo se hai ricevuto le chiavi direttamente dal proprietario del CDN. Senza di esse verrà importato tutto il resto e la tua lista CDN attuale resterà invariata.
+import-trust-dialog-trust = Fidati e importa
+import-trust-dialog-cdn-skip = Importa senza CDN
+import-trust-dialog-source-title = Fidarsi delle nuove fonti del server locale?
+import-trust-dialog-source-body = Questo file aggiunge fonti di build del server locale che il launcher non conosce. Queste build non sono firmate e girano senza sandbox, quindi il proprietario di una fonte del genere può eseguire il proprio codice sul tuo computer quando avvii il server. Fidati solo delle fonti che conosci. Senza di esse verrà importato tutto il resto e la tua lista di fonti attuale resterà invariata.
+import-trust-dialog-source-skip = Importa senza fonti
 settings-menu-diagnostics-bundle-option = Raccogli diagnostica
 settings-menu-diagnostics-bundle-option-description = Raccoglie in un unico zip per gli sviluppatori i log recenti di gioco e launcher, i report dei crash e le informazioni su sistema e GPU. I log contengono il tuo nome utente e i server a cui ti sei collegato.
 settings-menu-diagnostics-bundle-button = Raccogli
@@ -261,6 +290,23 @@ client-diagnostics-threadpool-threads = Thread del thread pool
 client-diagnostics-lock-contention = Contese sui lock
 client-diagnostics-exceptions = Eccezioni
 
+# Network
+
+settings-menu-network-category = Rete
+settings-menu-proxy-option = Proxy
+settings-menu-proxy-option-description = Usato per l'elenco dei server, l'accesso e i download. Un proxy personalizzato viene passato anche al gioco e al server locale per le loro richieste web. La connessione di gioco è sempre diretta, come gli indirizzi della rete locale. Il ping non viene misurato per i server raggiunti tramite proxy.
+settings-menu-proxy-mode-system = Di sistema
+settings-menu-proxy-mode-none = Nessun proxy
+settings-menu-proxy-mode-custom = Personalizzato
+settings-menu-proxy-address = Indirizzo
+settings-menu-proxy-address-helper = Ad esempio socks5://127.0.0.1:1080. Supportati: http, https, socks4, socks4a, socks5.
+settings-menu-proxy-address-invalid = Inserisci un indirizzo con la porta, ad esempio socks5://127.0.0.1:1080
+settings-menu-proxy-username = Nome utente (facoltativo)
+settings-menu-proxy-password = Password (facoltativa)
+settings-menu-proxy-save = Salva e usa
+settings-menu-proxy-saved = Proxy salvato
+settings-menu-proxy-save-failed = Impossibile cifrare la password del proxy, non è stato salvato nulla
+
 # Content
 
 settings-menu-content-category = Contenuti
@@ -269,6 +315,17 @@ settings-menu-download-speed-limit-option = Limite velocità di download (KB/s)
 settings-menu-download-speed-limit-option-description = Limita la velocità con cui vengono scaricati contenuti dei server, motori e moduli, così il launcher non occupa tutta la connessione. 0 significa nessun limite.
 settings-menu-preload-favorites-option = Precarica server preferiti
 settings-menu-preload-favorites-option-description = Mentre il launcher è inattivo, scarica in background gli aggiornamenti dei server preferiti, così la connessione è immediata. Vengono precaricati solo i server di cui hai accettato l'informativa sulla privacy.
+settings-menu-preload-schedule-option = Precaricamento programmato
+settings-menu-preload-schedule-option-description = Precarica solo nelle ore scelte (ora locale). Se la fine precede l'inizio, la fascia dura fino al giorno successivo. Un download incompleto riprende la volta successiva.
+settings-menu-preload-schedule-start = Inizio del precaricamento programmato
+settings-menu-preload-schedule-end = Fine del precaricamento programmato
+settings-time-range-from = Dalle
+settings-time-range-to = Alle
+settings-time-range-invalid = Inserisci un orario, ad esempio 23:30
+settings-menu-preload-speed-limit-option = Limite di velocità del precaricamento (KB/s)
+settings-menu-preload-speed-limit-option-description = Limita solo il precaricamento in background. Il limite generale di velocità resta valido. 0 significa nessun limite separato.
+settings-menu-preload-metered-option = Pausa su connessione a consumo
+settings-menu-preload-metered-option-description = Non precarica finché il sistema segnala la connessione come a consumo, ad esempio dati mobili o hotspot del telefono.
 settings-menu-storage-category = Spazio
 settings-storage-option = Spazio occupato
 settings-storage-option-description = Quanto spazio occupano i contenuti scaricati per ogni fork, ogni versione del motore e ogni modulo.
@@ -289,3 +346,13 @@ settings-menu-verify-content-repaired = Riparato: file danneggiati rimossi: { $c
 settings-menu-verify-content-rebuilt = Il database dei contenuti era danneggiato ed è stato ricreato. I contenuti dei server verranno riscaricati al prossimo accesso.
 settings-menu-verify-content-failed = Impossibile verificare i contenuti. Vedi i log del launcher per i dettagli.
 settings-menu-verify-content-cancelled = Verifica dei contenuti annullata.
+
+settings-menu-compact-content-option = Compatta database
+settings-menu-compact-content-option-description = Restituisce al disco lo spazio lasciato nel database dei contenuti dai file eliminati. I contenuti scaricati vengono conservati. Spazio che verrà liberato: { $size }.
+settings-menu-compact-content-option-description-measuring = Calcolo dello spazio liberabile...
+settings-menu-compact-content-option-description-empty = Il database dei contenuti non ha spazio inutilizzato, niente da compattare.
+settings-menu-compact-content-button = Compatta
+settings-menu-compact-content-success = Database compattato, spazio liberato: { $size }.
+settings-menu-compact-content-no-space = Spazio su disco insufficiente per compattare il database, servono { $size }.
+settings-menu-compact-content-cancelled = Compattazione del database annullata.
+settings-menu-compact-content-failed = Impossibile compattare il database. Vedi i log del launcher per i dettagli.

@@ -1,0 +1,51 @@
+@inherits SlComponent
+
+<SlInputFrame Label="@Label" Raised="true" Dense="Margin == Margin.Dense" Disabled="Disabled" Class="@Class" Style="@Style" Attributes="Attributes">
+    <sl-textbox class="sl-input-slot" value="@_text" @onchange="OnChangeAsync" @onkeydown="OnKeyAsync" />
+    <div class="sl-input-spin">
+        <button class="sl-input-spin-button" tabindex="-1" @onclick="() => SetAsync(Value + 1)"><sl-icon icon="@Icons.Material.Filled.KeyboardArrowUp" /></button>
+        <button class="sl-input-spin-button" tabindex="-1" @onclick="() => SetAsync(Value - 1)"><sl-icon icon="@Icons.Material.Filled.KeyboardArrowDown" /></button>
+    </div>
+</SlInputFrame>
+
+@code {
+    private string _text = "";
+
+    [Parameter] public int Value { get; set; }
+    [Parameter] public EventCallback<int> ValueChanged { get; set; }
+    [Parameter] public int Min { get; set; } = int.MinValue;
+    [Parameter] public int Max { get; set; } = int.MaxValue;
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public Margin Margin { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+
+    protected override void OnParametersSet() => _text = Format(Value);
+
+    private static string Format(int value) => value.ToString(System.Globalization.CultureInfo.CurrentCulture);
+
+    private async Task OnChangeAsync(ChangeEventArgs e)
+    {
+        var text = _text = (string)e.Value!;
+
+        // Typed text has to be rendered first, otherwise going back to the old one is not a change.
+        await Task.Yield();
+        await SetAsync(int.TryParse(text, out var value) ? value : Value);
+    }
+
+    private Task OnKeyAsync(KeyboardEventArgs e) => e.Key switch
+    {
+        "ArrowUp" => SetAsync(Value + 1),
+        "ArrowDown" => SetAsync(Value - 1),
+        _ => Task.CompletedTask,
+    };
+
+    private async Task SetAsync(int value)
+    {
+        value = Math.Clamp(value, Min, Max);
+        if (value != Value)
+            await ValueChanged.InvokeAsync(value);
+
+        // Also throws away a text that is not a number.
+        _text = Format(value);
+    }
+}

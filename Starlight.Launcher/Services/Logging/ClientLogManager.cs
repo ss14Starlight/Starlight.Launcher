@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 using Serilog;
 using Starlight.Launcher.Models.Logging;
 using Starlight.Launcher.Services.Settings;
-using Starlight.Launcher.WebUI.Models.Logging;
+using Starlight.Launcher.UI.Models.Logging;
 
 namespace Starlight.Launcher.Services.Logging;
 

@@ -6,8 +6,9 @@ using Robust.Launcher.Api.Models.Data;
 using Robust.Launcher.Api.Utility;
 using Serilog;
 using Starlight.Launcher.Services.Settings;
-using Starlight.Launcher.WebUI.Models.Auth;
-using Starlight.Launcher.WebUI.Models.Helpers;
+using Starlight.Launcher.UI.Localization;
+using Starlight.Launcher.UI.Models.Auth;
+using Starlight.Launcher.UI.Models.Helpers;
 
 namespace Starlight.Launcher.Services.Auth;
 
@@ -19,6 +20,7 @@ public sealed class LoginManager : ObservableObject, IAsyncDisposable
     private readonly AuthApi _authApi;
     private readonly StarlightAuthApi _starlightAuthApi;
     private readonly SettingsService _settings;
+    private readonly ILocalizationManager _loc;
 
     /// <summary>
     ///     How often we look for tokens that are about to expire. This is a poll, not a refresh:
@@ -48,9 +50,16 @@ public sealed class LoginManager : ObservableObject, IAsyncDisposable
 
     public event Action? LoginsChanged;
 
+    /// <summary>
+    ///     Raised with the old and new user id when linking moves an account to another id.
+    /// </summary>
+    public event Action<Guid, Guid>? LoginReplaced;
+
     private volatile bool _initialized;
 
     private int _suppressSettingsSync;
+
+    private Task _pendingLogouts = Task.CompletedTask;
 
     private readonly TaskCompletionSource _firstCheckDone = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -110,10 +119,19 @@ public sealed class LoginManager : ObservableObject, IAsyncDisposable
         set => ActiveAccountId = value?.UserId;
     }
 
-    public LoginManager(AuthApi authApi, SettingsService settings, StarlightAuthApi starlightAuthApi)
+    public LoggedInAccount? GetAccount(Guid userId)
+    {
+        lock (_loginsLock)
+        {
+            return _logins.GetValueOrDefault(userId);
+        }
+    }
+
+    public LoginManager(AuthApi authApi, SettingsService settings, StarlightAuthApi starlightAuthApi, ILocalizationManager loc)
     {
         _authApi = authApi;
         _settings = settings;
+        _loc = loc;
         _starlightAuthApi = starlightAuthApi;
 
         Logins = new ReadOnlyObservableCollection<LoggedInAccount>(_loginsView);
@@ -263,7 +281,7 @@ public sealed class LoginManager : ObservableObject, IAsyncDisposable
             await gate.WaitAsync(cancel);
             try
             {
-                _ = await RefreshAccountAsync(data, force: false, cancel);
+                _ = await RefreshAccountAsync(data, force: false, cancel, skipRejected: true);
             }
             finally
             {
@@ -274,7 +292,7 @@ public sealed class LoginManager : ObservableObject, IAsyncDisposable
         LoginsChanged?.Invoke();
     }
 
-    private static bool IsCheckDue(ActiveLoginData data)
+    internal static bool IsCheckDue(ActiveLoginData data)
     {
         // Never checked: always due. This is the state that used to get stuck.
         if (data.LastCheckUtc is not { } last)
@@ -286,14 +304,26 @@ public sealed class LoginManager : ObservableObject, IAsyncDisposable
             // server un-revoked the session, but do not hammer it.
             AccountLoginStatus.Expired => DateTime.UtcNow - last >= _revalidateInterval,
             AccountLoginStatus.Unreachable => DateTime.UtcNow - last >= _retryAfterUnreachable,
-            _ => NeedsRenewal(data.LoginInfo) || DateTime.UtcNow - last >= _revalidateInterval,
+            _ => NeedsRenewal(data) || DateTime.UtcNow - last >= _revalidateInterval,
         };
     }
 
-    private static bool NeedsRenewal(LoginInfo info)
-        => (info.Token is { } robust && robust.ShouldRefresh(LoginTokenExt.RefreshBuffer))
-            || (info.DiscordToken is { } discord && discord.ShouldRefresh(StarlightRenewalBuffer(discord)))
-            || (info.SteamToken is { } steam && steam.ShouldRefresh(StarlightRenewalBuffer(steam)));
+    private static bool NeedsRenewal(ActiveLoginData data)
+    {
+        var info = data.LoginInfo;
+
+        return Due(info.Token, data.RobustState, _ => LoginTokenExt.RefreshBuffer)
+            || Due(info.DiscordToken, data.DiscordState, StarlightRenewalBuffer)
+            || Due(info.SteamToken, data.SteamState, StarlightRenewalBuffer);
+
+        static bool Due(LoginToken? token, CredentialState state, Func<LoginToken, TimeSpan> buffer)
+            => token != null && state != CredentialState.Invalid && token.ShouldRefresh(buffer(token));
+    }
+
+    internal static bool IsRecentlyRejected(ActiveLoginData data, CredentialState state)
+        => state == CredentialState.Invalid
+            && data.LastCheckUtc is { } last
+            && DateTime.UtcNow - last < _revalidateInterval;
 
     private static TimeSpan StarlightRenewalBuffer(LoginToken token)
         => token.RenewalBuffer(LoginTokenExt.ShortRefreshBuffer);
@@ -301,7 +331,8 @@ public sealed class LoginManager : ObservableObject, IAsyncDisposable
     private async Task<AccountLoginStatus> RefreshAccountAsync(
         ActiveLoginData data,
         bool force,
-        CancellationToken cancel)
+        CancellationToken cancel,
+        bool skipRejected = false)
     {
         // One refresh per session at a time: rotating refresh tokens cannot survive a race.
         await data.Gate.WaitAsync(cancel);
@@ -327,11 +358,19 @@ public sealed class LoginManager : ObservableObject, IAsyncDisposable
                 return data.Status;
             }
 
-            var robust = await CheckRobustAsync(data, force, cancel);
+            (CredentialState State, bool Persist) rejected = (CredentialState.Invalid, false);
+
+            var robust = skipRejected && IsRecentlyRejected(data, data.RobustState)
+                ? rejected
+                : await CheckRobustAsync(data, force, cancel);
             persist |= robust.Persist;
-            var discord = await CheckStarlightAsync(data, steam: false, force, cancel);
+            var discord = skipRejected && IsRecentlyRejected(data, data.DiscordState)
+                ? rejected
+                : await CheckStarlightAsync(data, steam: false, force, cancel);
             persist |= discord.Persist;
-            var steam = await CheckStarlightAsync(data, steam: true, force, cancel);
+            var steam = skipRejected && IsRecentlyRejected(data, data.SteamState)
+                ? rejected
+                : await CheckStarlightAsync(data, steam: true, force, cancel);
             persist |= steam.Persist;
 
             var status = Combine(robust.State, discord.State, steam.State);
@@ -404,7 +443,7 @@ public sealed class LoginManager : ObservableObject, IAsyncDisposable
             return (token.IsTimeExpired() ? CredentialState.Invalid : CredentialState.Unknown, false);
         }
 
-        var urls = new UrlFallbackSet(authServerUrl);
+        var urls = OfficialMirrors.For(authServerUrl);
 
         var buffer = force ? LoginTokenExt.RefreshBuffer + _launchFreshnessBuffer : LoginTokenExt.RefreshBuffer;
         if (token.ShouldRefresh(buffer))
@@ -420,11 +459,14 @@ public sealed class LoginManager : ObservableObject, IAsyncDisposable
                     return (CredentialState.Invalid, false);
                 }
 
-                await ApplyAsync(data, i =>
+                var applied = await ApplyAsync(data, i =>
                 {
                     i.Token = renewed;
                     i.AuthServerUrl ??= authServerUrl;
                 });
+
+                if (!applied)
+                    await _authApi.LogoutTokenAsync(renewed.Token, urls);
 
                 return (CredentialState.Valid, true);
             }
@@ -495,7 +537,7 @@ public sealed class LoginManager : ObservableObject, IAsyncDisposable
             switch (result.Outcome)
             {
                 case TokenCheckOutcome.Valid when result.Tokens is { } tokens:
-                    await ApplyAsync(data, i => SetStarlightTokens(i, steam, tokens));
+                    _ = await ApplyAsync(data, i => SetStarlightTokens(i, steam, tokens));
                     Log.Debug(
                         "Renewed {Provider} token for {Login}, valid for {Left}",
                         provider, info, GetAccessToken(info, steam)!.TimeLeft());
@@ -744,13 +786,13 @@ public sealed class LoginManager : ObservableObject, IAsyncDisposable
         }
 
         if (existing is null)
-            return "The account to link was not found.";
+            return _loc["auth-menu-link-not-found-error"];
 
         async Task<string?> LinkOne(LoginToken token)
         {
             // a challenge is single-use, so every login gets its own proof
             if (await _starlightAuthApi.ProveSs14Async(authLogin, cancel) is not { } proof)
-                return "Could not verify the SS14 account with the Starlight server.";
+                return _loc["auth-menu-link-verify-error"];
 
             return await _starlightAuthApi.LinkSs14Async(token.Token, proof, cancel);
         }
@@ -782,7 +824,7 @@ public sealed class LoginManager : ObservableObject, IAsyncDisposable
 
         if (partial)
         {
-            await ApplyAsync(existing, info =>
+            _ = await ApplyAsync(existing, info =>
             {
                 if (discordLinked)
                 {
@@ -809,7 +851,7 @@ public sealed class LoginManager : ObservableObject, IAsyncDisposable
 
         _ = await EnsureFreshAsync(merged, cancel);
 
-        return partial ? $"Only part of the logins were linked: {failure}" : null;
+        return partial ? _loc.GetString("auth-menu-link-partial-error", ("reason", failure)) : null;
     }
 
     private void LinkAuthToken(Guid oldUserId, Guid newUserId, LoginInfo authLogin, bool takeDiscord = true, bool takeSteam = true, bool removeOld = true)
@@ -845,15 +887,65 @@ public sealed class LoginManager : ObservableObject, IAsyncDisposable
         // The user id changes when linking, so the old entry would otherwise linger as a
         // duplicate account the player can never log into.
         if (removeOld && newUserId != oldUserId)
-            RemoveLogin(oldUserId);
+            _ = RemoveLocalLogin(oldUserId);
 
         AddFreshLogin(merged);
+
+        if (removeOld && newUserId != oldUserId)
+            LoginReplaced?.Invoke(oldUserId, newUserId);
     }
 
     /// <summary>
-    ///    Removes a login from the set of known accounts. If the removed account was the active one, no
+    ///    Removes a login from the set of known accounts and ends its SS14 session on the auth server.
+    ///    Logout runs in background, see <see cref="WaitForLogoutsAsync"/>.
     /// </summary>
     public void RemoveLogin(Guid userId)
+    {
+        if (RemoveLocalLogin(userId) is not { } removed)
+            return;
+
+        lock (_loginsLock)
+        {
+            _pendingLogouts = Task.WhenAll(_pendingLogouts, Task.Run(() => LogoutRemovedAsync(removed)));
+        }
+    }
+
+    /// <summary>
+    ///     Completes once every logout started so far has finished. Never throws for a failed logout.
+    /// </summary>
+    public Task WaitForLogoutsAsync()
+    {
+        lock (_loginsLock)
+        {
+            return _pendingLogouts;
+        }
+    }
+
+    private async Task LogoutRemovedAsync(ActiveLoginData data)
+    {
+        await data.Gate.WaitAsync();
+        try
+        {
+            var info = data.LoginInfo;
+            if (info.Token is not { } token || string.IsNullOrWhiteSpace(token.Token) || token.IsTimeExpired())
+                return;
+
+            if ((info.AuthServerUrl ?? _settings.GetSettings().SelectedAuthServer) is not { } authServerUrl)
+                return;
+
+            await _authApi.LogoutTokenAsync(token.Token, OfficialMirrors.For(authServerUrl));
+        }
+        catch (Exception e)
+        {
+            Log.Warning(e, "Could not log out removed login {Login}", data.LoginInfo);
+        }
+        finally
+        {
+            _ = data.Gate.Release();
+        }
+    }
+
+    private ActiveLoginData? RemoveLocalLogin(Guid userId)
     {
         ActiveLoginData? removed;
         var wasActive = false;
@@ -888,6 +980,7 @@ public sealed class LoginManager : ObservableObject, IAsyncDisposable
         });
 
         LoginsChanged?.Invoke();
+        return removed;
     }
 
     #endregion Public operations
@@ -897,13 +990,16 @@ public sealed class LoginManager : ObservableObject, IAsyncDisposable
     private void Persist(LoginInfo info)
         => WithSuppressedSync(() => _settings.UpdateLogin(info));
 
-    private async Task ApplyAsync(ActiveLoginData data, Action<LoginInfo> mutate)
+    private async Task<bool> ApplyAsync(ActiveLoginData data, Action<LoginInfo> mutate)
     {
         _ = Interlocked.Increment(ref _suppressSettingsSync);
         try
         {
-            if (!await _settings.UpdateLoginAtomicAsync(data.LoginInfo, mutate, () => !data.Removed))
-                Log.Debug("Dropped renewed tokens for removed login {Login}", data.LoginInfo);
+            if (await _settings.UpdateLoginAtomicAsync(data.LoginInfo, mutate, () => !data.Removed))
+                return true;
+
+            Log.Debug("Dropped renewed tokens for removed login {Login}", data.LoginInfo);
+            return false;
         }
         finally
         {
@@ -1063,7 +1159,7 @@ public sealed class LoginManager : ObservableObject, IAsyncDisposable
             Dispatcher.UIThread.Post(action);
     }
 
-    private enum CredentialState
+    internal enum CredentialState
     {
         /// <summary>The account does not have this kind of credential.</summary>
         None,
@@ -1078,7 +1174,7 @@ public sealed class LoginManager : ObservableObject, IAsyncDisposable
         Unknown
     }
 
-    private sealed class ActiveLoginData(LoginInfo info) : LoggedInAccount(info)
+    internal sealed class ActiveLoginData(LoginInfo info) : LoggedInAccount(info)
     {
         private AccountLoginStatus _status;
         private bool _refreshing;

@@ -1,7 +1,7 @@
 using System.Text;
 using System.Text.RegularExpressions;
-using Starlight.Launcher.WebUI.Models.Diagnostics;
-using Starlight.Launcher.WebUI.Models.Helpers;
+using Starlight.Launcher.UI.Models.Diagnostics;
+using Starlight.Launcher.UI.Models.Helpers;
 
 namespace Starlight.Launcher.Services.Diagnostics;
 

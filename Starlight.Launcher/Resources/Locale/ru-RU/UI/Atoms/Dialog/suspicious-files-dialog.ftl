@@ -1,0 +1,10 @@
+suspicious-files-dialog-title = Исполняемые файлы в папке игры
+suspicious-files-dialog-body = Серверы могут сохранять файлы в эту папку, но программы и скрипты игре там не нужны. Если вы не клали эти файлы туда сами, возможно, сервер пытается заразить ваш компьютер.
+suspicious-files-dialog-hint = Не открывайте эти файлы. Если они вам незнакомы, удалите их, проверьте компьютер антивирусом и сообщите команде Starlight. Файлы для другой операционной системы тоже подозрительны.
+suspicious-files-dialog-reason-signature = Содержимое похоже на: { $format }.
+suspicious-files-dialog-reason-extension = Исполняемый тип файла: { $extension }.
+suspicious-files-dialog-gone = Файл уже удалён.
+suspicious-files-dialog-origin = Появился, пока вы играли на { $server }.
+suspicious-files-dialog-origin-unknown = Неизвестно, когда появился этот файл.
+suspicious-files-dialog-trust = Это мои файлы
+suspicious-files-dialog-open-folder = Открыть папку

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Threading.Channels;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -12,7 +13,15 @@ using Starlight.Launcher.Services.Settings;
 
 namespace Starlight.Launcher.Services.DeepLink;
 
-public class LauncherCommands(ILogger<LauncherCommands> logger, LoginManager loginManager, Connector connector, DiscordAuthService discordAuth, SteamAuthService steamAuth, SettingsService settings, JournalService journal)
+public enum ConnectRejection
+{
+    NoAccount,
+    SessionExpired,
+    GameRunning,
+    ProfileAccountMissing,
+}
+
+public class LauncherCommands(ILogger<LauncherCommands> logger, LoginManager loginManager, Connector connector, DiscordAuthService discordAuth, SteamAuthService steamAuth, SettingsService settings, JournalService journal, LaunchProfileService profiles)
 {
     private readonly ILogger<LauncherCommands> _logger = logger;
     private readonly LoginManager _loginManager = loginManager;
@@ -21,15 +30,24 @@ public class LauncherCommands(ILogger<LauncherCommands> logger, LoginManager log
     private readonly SteamAuthService _steamAuth = steamAuth;
     private readonly SettingsService _settings = settings;
     private readonly JournalService _journal = journal;
+    private readonly LaunchProfileService _profiles = profiles;
     public readonly Channel<LauncherActivationMessage> CommandChannel = Channel.CreateUnbounded<LauncherActivationMessage>();
 
     private static readonly TimeSpan _accountWaitTimeout = TimeSpan.FromSeconds(20);
+    private static readonly TimeSpan _uiWaitTimeout = TimeSpan.FromSeconds(20);
+    private static readonly TimeSpan _redialMinWait = TimeSpan.FromSeconds(1);
+    private static readonly TimeSpan _redialMaxWait = TimeSpan.FromSeconds(15);
+    private static readonly TimeSpan _pollInterval = TimeSpan.FromMilliseconds(100);
 
     /// <summary>
     ///   Raised when the launcher receives a connect command from another instance or a deep link.
     ///   The flag asks the UI to confirm first: any website can open a deep link.
     /// </summary>
     public event Func<string, bool, Task>? ConnectRequested;
+
+    public event Action<ConnectRejection, string>? ConnectRejected;
+
+    public bool IsGameRunning => _connector.ActiveLaunches > 0;
 
     private void ActivateWindow()
     {
@@ -46,7 +64,7 @@ public class LauncherCommands(ILogger<LauncherCommands> logger, LoginManager log
         });
     }
 
-    private async Task Connect(string address, string? reason, bool isInternal)
+    public async Task<ConnectRejection?> GetConnectRejectionAsync(string address)
     {
         // Wait for the startup token check rather than spinning on Unsure forever:
         // if the auth server is down that loop never ended and the connect command was lost.
@@ -59,28 +77,35 @@ public class LauncherCommands(ILogger<LauncherCommands> logger, LoginManager log
             _logger.LogWarning("Account check did not finish in time; connecting with what we have");
         }
 
-        var activeAccount = _loginManager.ActiveAccount;
+        var profileAccountId = _profiles.Get(address)?.AccountId;
+        var account = profileAccountId is { } id ? _loginManager.GetAccount(id) : _loginManager.ActiveAccount;
 
-        if (activeAccount == null)
-        {
-            _logger.LogWarning("Dropping connect command: no account selected");
-            return;
-        }
+        if (account == null)
+            return profileAccountId is null ? ConnectRejection.NoAccount : ConnectRejection.ProfileAccountMissing;
 
         // Unreachable means we could not verify the token, not that it is bad. Let them try.
-        if (activeAccount.Status == AccountLoginStatus.Expired)
+        if (account.Status == AccountLoginStatus.Expired)
+            return ConnectRejection.SessionExpired;
+
+        return IsGameRunning && _settings.GetSettings().PreventMultipleClients
+            ? ConnectRejection.GameRunning
+            : null;
+    }
+
+    private async Task Connect(string address, string? reason, bool isInternal)
+    {
+        _ = await WaitUntilAsync(() => ConnectRequested is not null, _uiWaitTimeout);
+
+        if (await GetConnectRejectionAsync(address) is { } rejection)
         {
-            _logger.LogWarning("Dropping connect command: session for {Account} expired", activeAccount.Username);
+            _logger.LogWarning("Rejected connect command to {Address}: {Rejection}", address, rejection);
+            if (!isInternal)
+                ActivateWindow();
+
+            ConnectRejected?.Invoke(rejection, address);
             return;
         }
 
-        if (_connector.ActiveLaunches > 0)
-        {
-            _logger.LogWarning("Dropping connect command: Busy connecting to a server");
-            return;
-        }
-
-        // Note that we don't want to activate the window for something we'll requeue again and again.
         ActivateWindow();
         _logger.LogInformation("Connect command: \"{Address}\", \"{Reason}\"", address, reason);
 
@@ -96,6 +121,28 @@ public class LauncherCommands(ILogger<LauncherCommands> logger, LoginManager log
             _logger.LogInformation("Connect command targets a server outside favorites and history; asking the user");
 
         await handler(address, needsConfirmation);
+    }
+
+    private async Task WaitForRedialingClientAsync()
+    {
+        await Task.Delay(_redialMinWait);
+
+        if (_settings.GetSettings().PreventMultipleClients && !await WaitUntilAsync(() => !IsGameRunning, _redialMaxWait))
+            _logger.LogWarning("Redial: old client is still running after {Timeout}", _redialMaxWait);
+    }
+
+    private static async Task<bool> WaitUntilAsync(Func<bool> condition, TimeSpan timeout)
+    {
+        var elapsed = Stopwatch.StartNew();
+        while (!condition())
+        {
+            if (elapsed.Elapsed >= timeout)
+                return false;
+
+            await Task.Delay(_pollInterval);
+        }
+
+        return true;
     }
 
     private bool IsKnownServer(string address)
@@ -163,7 +210,7 @@ public class LauncherCommands(ILogger<LauncherCommands> logger, LoginManager log
                 break;
 
             case { Kind: LauncherActivationKind.RedialWait }:
-                await Task.Delay(1000);
+                await WaitForRedialingClientAsync();
                 break;
 
             case { Kind: LauncherActivationKind.Connect, Payload: { } address }:

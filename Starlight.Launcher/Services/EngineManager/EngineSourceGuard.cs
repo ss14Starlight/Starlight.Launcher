@@ -1,20 +1,51 @@
 using Serilog;
-using Starlight.Launcher.WebUI.Models.Data;
+using Starlight.Launcher.UI.Models.Data;
 
 namespace Starlight.Launcher.Services.EngineManager;
 
 /// <summary>
-///     Asks the player before running an engine build that didn't come from the Starlight CDN.
+///     Asks the player before running an engine build that is insecure or didn't come from the Starlight CDN.
 /// </summary>
 public sealed class EngineSourceGuard
 {
     private readonly Lock _lock = new();
     private readonly HashSet<(string Version, string Cdn)> _accepted = [];
+    private readonly HashSet<string> _acceptedInsecure = [];
 
     /// <summary>
     ///     Raised to ask the UI; resolves to true when the player wants to continue anyway.
     /// </summary>
     public event Func<ForeignEngineWarning, Task<bool>>? ConfirmForeignEngine;
+
+    /// <summary>
+    ///     Same as <see cref="ConfirmForeignEngine"/>, for an engine version with known vulnerabilities.
+    /// </summary>
+    public event Func<string, Task<bool>>? ConfirmInsecureEngine;
+
+    public async Task<bool> ConfirmInsecureAsync(string version, CancellationToken cancel)
+    {
+        lock (_lock)
+        {
+            if (_acceptedInsecure.Contains(version))
+                return true;
+        }
+
+        if (ConfirmInsecureEngine is not { } handler)
+        {
+            Log.Warning("No UI to confirm insecure engine {Version}; refusing", version);
+            return false;
+        }
+
+        if (!await handler(version).WaitAsync(cancel))
+            return false;
+
+        lock (_lock)
+        {
+            _ = _acceptedInsecure.Add(version);
+        }
+
+        return true;
+    }
 
     public async Task<bool> ConfirmAsync(ForeignEngineWarning warning, CancellationToken cancel)
     {
@@ -30,9 +61,8 @@ public sealed class EngineSourceGuard
         var handler = ConfirmForeignEngine;
         if (handler is null)
         {
-            // No window to ask through (e.g. launched from a deep link while hidden); don't block the launch.
-            Log.Warning("No UI to confirm engine {Version} from {Cdn}; continuing", warning.EngineVersion, warning.CdnName);
-            return true;
+            Log.Warning("No UI to confirm engine {Version} from {Cdn}; refusing", warning.EngineVersion, warning.CdnName);
+            return false;
         }
 
         bool accepted;
@@ -42,8 +72,8 @@ public sealed class EngineSourceGuard
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
-            Log.Warning(e, "Could not show the foreign engine warning; continuing");
-            return true;
+            Log.Warning(e, "Could not show the foreign engine warning; refusing");
+            return false;
         }
 
         if (accepted)

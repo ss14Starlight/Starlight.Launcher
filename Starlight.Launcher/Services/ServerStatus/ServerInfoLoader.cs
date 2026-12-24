@@ -25,7 +25,7 @@ public sealed class ServerInfoLoader : IDisposable
 
     public void Request(ServerStatusData? data)
     {
-        if (data is null || data.StatusInfo != ServerStatusInfoCode.NotFetched)
+        if (data is null || !CanFetch(data))
             return;
 
         if (string.IsNullOrEmpty(data.Address))
@@ -37,6 +37,9 @@ public sealed class ServerInfoLoader : IDisposable
         if (!_queue.Writer.TryWrite(data))
             _ = _inFlight.TryRemove(data.Address, out _);
     }
+
+    private static bool CanFetch(ServerStatusData data)
+        => data is { Status: ServerStatusCode.Online, StatusInfo: ServerStatusInfoCode.NotFetched };
 
     private async Task PumpAsync(CancellationToken token)
     {
@@ -55,7 +58,7 @@ public sealed class ServerInfoLoader : IDisposable
     {
         try
         {
-            if (data.StatusInfo == ServerStatusInfoCode.NotFetched)
+            if (CanFetch(data))
                 await _fetch(data).ConfigureAwait(false);
         }
         catch (OperationCanceledException) { }

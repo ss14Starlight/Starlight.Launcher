@@ -1,0 +1,20 @@
+@using Starlight.Launcher.UI.Localization
+
+@inherits LocalizedComponentBase
+
+<SlDialog>
+    <TitleContent>
+        <SlText Typo="Typo.h6">@L["epilepsy-dialog-title"]</SlText>
+    </TitleContent>
+    <DialogContent>
+        <SlText Typo="Typo.body2" Class="mb-3">@L["epilepsy-dialog-risk"]</SlText>
+        <SlText Typo="Typo.body2" Class="mb-3">@L["epilepsy-dialog-content"]</SlText>
+        <SlText Typo="Typo.body2" Class="mb-3">@L["epilepsy-dialog-doctor"]</SlText>
+        <SlAlert Severity="Severity.Warning" Dense="true">@L["epilepsy-dialog-symptoms"]</SlAlert>
+    </DialogContent>
+    <DialogActions>
+        <SlButton Variant="Variant.Filled" Class="cta-btn-primary" Disabled="@(_secondsLeft > 0)" OnClick="Accept">
+            @(_secondsLeft > 0 ? L.GetString("epilepsy-dialog-accept-countdown", ("seconds", _secondsLeft)) : L["epilepsy-dialog-accept"])
+        </SlButton>
+    </DialogActions>
+</SlDialog>

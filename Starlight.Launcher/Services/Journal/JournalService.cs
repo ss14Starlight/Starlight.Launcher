@@ -1,7 +1,7 @@
 using Robust.Launcher.Api.Models.ServerStatus;
 using Serilog;
 using Starlight.Launcher.Services.Settings;
-using Starlight.Launcher.WebUI.Models.Journal;
+using Starlight.Launcher.UI.Models.Journal;
 
 namespace Starlight.Launcher.Services.Journal;
 
@@ -55,13 +55,18 @@ public sealed class JournalService
 
     public ServerNote? GetNote(string address) => _notesIndex.GetValueOrDefault(address);
 
-    public void SetNote(ServerNote note)
+    public void SetNote(ServerNote note) => SetNotes([note]);
+
+    public void SetNotes(IReadOnlyCollection<ServerNote> notes)
     {
         _notes.Update(doc =>
         {
-            _ = doc.Notes.RemoveAll(x => string.Equals(x.Address, note.Address, StringComparison.OrdinalIgnoreCase));
-            if (!note.IsEmpty)
-                doc.Notes.Add(note with { Note = note.Note.Length > 2000 ? note.Note[..2000] : note.Note, Rating = Math.Clamp(note.Rating, 0, 5) });
+            foreach (var note in notes)
+            {
+                _ = doc.Notes.RemoveAll(x => string.Equals(x.Address, note.Address, StringComparison.OrdinalIgnoreCase));
+                if (!note.IsEmpty)
+                    doc.Notes.Add(note with { Note = note.Note.Length > 2000 ? note.Note[..2000] : note.Note, Rating = Math.Clamp(note.Rating, 0, 5) });
+            }
         });
 
         _notesIndex = BuildNotesIndex();

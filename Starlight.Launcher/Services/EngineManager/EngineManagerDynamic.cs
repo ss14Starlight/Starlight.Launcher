@@ -11,7 +11,7 @@ using Robust.Launcher.Api.Utility;
 using Serilog;
 using Starlight.Launcher.Models.EngineManager;
 using Starlight.Launcher.Services.Settings;
-using Starlight.Launcher.WebUI.Models.Data;
+using Starlight.Launcher.UI.Models.Data;
 using static Robust.Launcher.Api.Utility.Helpers;
 
 namespace Starlight.Launcher.Services.EngineManager;
@@ -121,6 +121,7 @@ public sealed partial class EngineManagerDynamic : IEngineManager
 
     public async Task<EngineInstallationResult> DownloadEngineIfNecessary(
         string engineVersion,
+        EngineLaunchTrust trust,
         DownloadProgressCallback? progress = null,
         bool interactive = true,
         CancellationToken cancel = default)
@@ -135,11 +136,11 @@ public sealed partial class EngineManagerDynamic : IEngineManager
         }
 #endif
 
-        var foundVersion = await GetVersionInfo(engineVersion, cancel: cancel) ?? throw new UpdateException("Unable to find engine version in manifest!");
-        if (foundVersion.Info.Insecure)
-            throw new UpdateException("Specified engine version is insecure!");
+        var requested = await GetVersionInfo(engineVersion, cancel: cancel) ?? throw new UpdateException("Unable to find engine version in manifest!");
+        var foundVersion = await ResolveSecureEngineAsync(requested, trust, interactive, cancel);
 
-        await ConfirmEngineSourceAsync(foundVersion, interactive, cancel);
+        if (ReferenceEquals(foundVersion, requested))
+            await ConfirmEngineSourceAsync(foundVersion, interactive, cancel);
 
         Log.Debug(
             "Requested engine version was {RequestedEngien}, redirected to {FoundVersion}",
@@ -153,23 +154,33 @@ public sealed partial class EngineManagerDynamic : IEngineManager
 
         if (_settings.GetEngines().TryGetValue(foundVersion.Version, out var installed))
         {
-            if (!string.IsNullOrEmpty(installed.Sha256)
+            var installedPath = Path.Combine(settings.DirEngineInstallations, $"{foundVersion.Version}.zip");
+            var fileExists = File.Exists(installedPath);
+
+            if (fileExists
+                && !string.IsNullOrEmpty(installed.Sha256)
                 && string.Equals(installed.Sha256, buildInfo.Sha256, StringComparison.OrdinalIgnoreCase))
             {
                 return new EngineInstallationResult(foundVersion.Version, false);
             }
 
-            Log.Information(
-                "Engine {Version} is installed but its hash ({Have}) does not match the requested build ({Want}); re-downloading.",
-                foundVersion.Version,
-                installed.Sha256 ?? "<none>",
-                buildInfo.Sha256);
+            if (fileExists)
+            {
+                Log.Information(
+                    "Engine {Version} is installed but its hash ({Have}) does not match the requested build ({Want}); re-downloading.",
+                    foundVersion.Version,
+                    installed.Sha256 ?? "<none>",
+                    buildInfo.Sha256);
+            }
+            else
+            {
+                Log.Warning("Engine {Version} is recorded as installed but its file is gone; re-downloading.", foundVersion.Version);
+            }
 
             _settings.RemoveInstalledEngine(foundVersion.Version);
 
-            var stalePath = Path.Combine(settings.DirEngineInstallations, $"{foundVersion.Version}.zip");
-            if (File.Exists(stalePath))
-                File.Delete(stalePath);
+            if (fileExists)
+                File.Delete(installedPath);
         }
 
         Log.Information("Installing engine version {version}...", foundVersion.Version);
@@ -364,7 +375,9 @@ public sealed partial class EngineManagerDynamic : IEngineManager
         string moduleName,
         string moduleVersion,
         EngineModuleManifest manifest,
+        EngineLaunchTrust trust,
         DownloadProgressCallback? progress = null,
+        bool interactive = true,
         CancellationToken cancel = default)
     {
         var settings = _settings.GetSettings();
@@ -386,16 +399,32 @@ public sealed partial class EngineManagerDynamic : IEngineManager
         var versionData = manifest.Modules[moduleName].Versions[moduleVersion];
 
         if (versionData.Insecure)
-            throw new UpdateException("Selected module version is insecure!");
+        {
+            if (trust == EngineLaunchTrust.Untrusted)
+                throw new InsecureEngineException($"Module {moduleName} {moduleVersion} is insecure");
+
+            await ConfirmInsecureAsync($"{moduleName} {moduleVersion}", interactive, cancel);
+        }
 
         Log.Debug("Selected module {ModuleName} {ModuleVersion}", moduleName, moduleVersion);
 
-        var alreadyInstalled = _settings.GetModules().Contains(new InstalledEngineModule(moduleName, moduleVersion));
+        GetModulePaths(
+            moduleName,
+            moduleVersion,
+            out var moduleDiskPath,
+            out var moduleVersionDiskPath);
 
-        if (alreadyInstalled)
+        var installedModule = new InstalledEngineModule(moduleName, moduleVersion);
+        if (_settings.GetModules().Contains(installedModule))
         {
-            Log.Debug("Already have module installed!");
-            return false;
+            if (Directory.Exists(moduleVersionDiskPath) && Directory.EnumerateFileSystemEntries(moduleVersionDiskPath).Any())
+            {
+                Log.Debug("Already have module installed!");
+                return false;
+            }
+
+            Log.Warning("Module {ModuleName} {ModuleVersion} is recorded as installed but its files are gone; re-downloading.", moduleName, moduleVersion);
+            _settings.RemoveInstalledModule(installedModule);
         }
 
         Log.Information("Installing {ModuleName} {ModuleVersion}", moduleName, moduleVersion);
@@ -404,12 +433,6 @@ public sealed partial class EngineManagerDynamic : IEngineManager
         Log.Debug("Selecting RID {Rid}", bestRid);
 
         var platformData = versionData.Platforms[bestRid];
-
-        GetModulePaths(
-            moduleName,
-            moduleVersion,
-            out var moduleDiskPath,
-            out var moduleVersionDiskPath);
 
         await ClearModuleDir(moduleDiskPath, moduleVersionDiskPath);
 
@@ -429,21 +452,24 @@ public sealed partial class EngineManagerDynamic : IEngineManager
 
             tempFile.Seek(0, SeekOrigin.Begin);
 
-            // CEF is so horrifically huge I'm enabling disk compression on it.
-            MarkDirectoryCompress(moduleVersionDiskPath);
+            await Task.Run(() =>
+            {
+                // CEF is so horrifically huge I'm enabling disk compression on it.
+                MarkDirectoryCompress(moduleVersionDiskPath);
 
-            ExtractModule(moduleName, moduleVersionDiskPath, tempFile);
+                ExtractModule(moduleName, moduleVersionDiskPath, tempFile);
+            }, cancel);
         }
 
-        _settings.AddInstalledModule(new InstalledEngineModule(moduleName, moduleVersion));
+        _settings.AddInstalledModule(installedModule);
 
         Log.Debug("Done installing module!");
 
         return true;
 
-        Task VerifyModuleSignature(FileStream stream)
+        async Task VerifyModuleSignature(FileStream stream)
         {
-            if (!VerifyAgainstAnyCdn(stream, platformData.Sig))
+            if (!await Task.Run(() => VerifyAgainstAnyCdn(stream, platformData.Sig), cancel))
             {
 #if DEBUG
                 if (settings.DisableSigning)
@@ -456,8 +482,6 @@ public sealed partial class EngineManagerDynamic : IEngineManager
                     throw new UpdateException("Failed to verify module signature!");
                 }
             }
-
-            return Task.CompletedTask;
         }
     }
 
@@ -475,7 +499,7 @@ public sealed partial class EngineManagerDynamic : IEngineManager
         await using var zip = File.OpenRead(zipPath);
 
         // Note: not marking directory as compressed since it would take a while to start.
-        ExtractModule(name, modVersionPath, zip);
+        await Task.Run(() => ExtractModule(name, modVersionPath, zip));
     }
 
     private void GetModulePaths(
@@ -603,17 +627,22 @@ public sealed partial class EngineManagerDynamic : IEngineManager
 
         foreach (var cdn in _cdns.Cdns)
         {
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+            timeout.CancelAfter(ManifestTimeout);
+
             try
             {
                 var manifest = await cdn.ModulesManifest
-                    .GetFromJsonAsync<EngineModuleManifest>(_http, cancel);
+                    .GetFromJsonAsync<EngineModuleManifest>(_http, timeout.Token);
 
                 if (manifest != null)
                     return manifest;
             }
-            catch (Exception e) when (e is not OperationCanceledException)
+            catch (Exception e) when (!cancel.IsCancellationRequested)
             {
-                lastError = e;
+                lastError = e is OperationCanceledException
+                    ? new TimeoutException($"CDN did not serve the module manifest within {ManifestTimeout}", e)
+                    : e;
                 Log.Warning(e, "Failed to load module manifest from a CDN, trying next one...");
             }
         }
@@ -651,6 +680,9 @@ public sealed partial class EngineManagerDynamic : IEngineManager
                 }
 
                 _ = modulesUsed.Add(("Robust", redirect?.Version ?? version));
+
+                if (await GetOfficialPatchedEngineAsync(redirect?.Version ?? version, refresh: false, CancellationToken.None) is { } patched)
+                    _ = modulesUsed.Add(("Robust", patched.Version));
             }
             else
             {

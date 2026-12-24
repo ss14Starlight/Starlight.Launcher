@@ -1,7 +1,7 @@
 using Robust.Launcher.Api.Models;
 using Robust.Launcher.Api.Models.Data;
-using Starlight.Launcher.WebUI.Bridge;
-using Starlight.Launcher.WebUI.Models.Auth;
+using Starlight.Launcher.UI.Bridge;
+using Starlight.Launcher.UI.Models.Auth;
 using System.Collections.ObjectModel;
 
 namespace Starlight.Launcher.Services.Bridge;

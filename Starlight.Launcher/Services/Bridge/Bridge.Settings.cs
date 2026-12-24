@@ -1,9 +1,9 @@
 using Robust.Launcher.Api.Models.Data;
 using Starlight.Launcher.Services.Settings;
-using Starlight.Launcher.WebUI.Bridge;
-using Starlight.Launcher.WebUI.Models.Data;
-using Starlight.Launcher.WebUI.Models.ServerStatus;
-using Starlight.Launcher.WebUI.Models.Settings;
+using Starlight.Launcher.UI.Bridge;
+using Starlight.Launcher.UI.Models.Data;
+using Starlight.Launcher.UI.Models.ServerStatus;
+using Starlight.Launcher.UI.Models.Settings;
 
 namespace Starlight.Launcher.Services.Bridge;
 

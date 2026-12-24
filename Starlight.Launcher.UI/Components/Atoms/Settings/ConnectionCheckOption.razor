@@ -1,0 +1,53 @@
+@using Starlight.Launcher.UI.Localization
+@using Starlight.Launcher.UI.Models.Diagnostics
+@inherits LocalizedComponentBase
+
+<SlPaper Class="sl-option-card pa-4 mb-2" Outlined="true" Elevation="0">
+    <div class="d-flex align-center">
+        <div class="sl-option-icon mr-4">
+            <SlIcon Icon="@Icons.Material.Filled.MonitorHeart" Size="Size.Small" />
+        </div>
+        <div class="flex-grow-1 mr-4">
+            <SlText Typo="Typo.body1">@L["connection-check-title"]</SlText>
+            <SlText Typo="Typo.caption" Class="sl-text-secondary">
+                @(_running ? L["connection-check-running"] : L["connection-check-description"])
+            </SlText>
+        </div>
+        <SlButton Variant="Variant.Outlined" Color="Color.Primary" Class="sl-option-action" Disabled="_running" OnClick="CheckAsync">
+            @if (_running)
+            {
+                <SlProgressCircular Size="Size.Small" Class="mr-2" Style="width: 16px; height: 16px;" />
+            }
+            @L["connection-check-button"]
+        </SlButton>
+    </div>
+    @if (_report is { } report)
+    {
+        <SlAlert Severity="@SeverityOf(report.Verdict)" Class="mt-3">
+            <SlText Typo="Typo.body1">@VerdictText(report.Verdict)</SlText>
+            <SlText Typo="Typo.body2">@AdviceText(report.Verdict)</SlText>
+        </SlAlert>
+        @foreach (var item in report.Items)
+        {
+            var (icon, color) = Mark(item.State);
+            <div class="d-flex align-center mt-3">
+                <SlIcon Icon="@icon" Color="color" Size="Size.Small" Class="mr-3" />
+                <div class="flex-grow-1 mr-4">
+                    <SlText Typo="Typo.body2">@TitleOf(item)</SlText>
+                    <SlText Typo="Typo.caption" Class="sl-text-secondary d-block">@StatusOf(item)</SlText>
+                    @if (EffectOf(item) is { } effect)
+                    {
+                        <SlText Typo="Typo.caption" Class="d-block">@effect</SlText>
+                    }
+                </div>
+                @if (item is { State: ConnectionCheckState.Ok, Elapsed: { } elapsed })
+                {
+                    <SlText Typo="Typo.caption" Class="sl-text-secondary">@ElapsedText(elapsed)</SlText>
+                }
+            </div>
+        }
+        <SlButton StartIcon="@Icons.Material.Filled.ContentCopy" Variant="Variant.Text" Class="mt-3" OnClick="() => CopyAsync(report)">
+            @L["connection-check-copy"]
+        </SlButton>
+    }
+</SlPaper>

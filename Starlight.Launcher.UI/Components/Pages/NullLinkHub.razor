@@ -1,0 +1,78 @@
+@page "/hub"
+@using Starlight.Launcher.UI.Components.Atoms.ServerList
+@using Starlight.Launcher.UI.Localization;
+
+@inherits LocalizedComponentBase
+
+<div class="server-page">
+    <div class="server-bar server-bar--top">
+        <div class="hub-toolbar">
+            <SlText Typo="Typo.h6">@L["hub-menu-title"]</SlText>
+
+            @if (_servers is not null)
+            {
+                <SlChip Size="Size.Small" Variant="Variant.Text" Icon="@Icons.Material.Filled.Storage">
+                    @L.GetString("hub-menu-server-count", ("count", VisibleServers.Count()))
+                </SlChip>
+
+                <SlChip Size="Size.Small" Variant="Variant.Text" Color="Color.Success" Icon="@Icons.Material.Filled.Circle">
+                    @L.GetString("hub-menu-server-online", ("count", VisibleServers.Count(s => s.Status is ServerStatus.Lobby or ServerStatus.Round or ServerStatus.RoundEnding)))
+                </SlChip>
+
+                <SlChip Size="Size.Small" Variant="Variant.Text" Icon="@Icons.Material.Filled.Schedule" Class="sl-text-secondary">
+                    @_lastUpdated.ToLocalTime().ToString("HH:mm:ss")
+                </SlChip>
+            }
+
+            <SlSpacer />
+
+            <SlButton Variant="@(_hideAdult ? Variant.Filled : Variant.Outlined)"
+                       Color="Color.Error" Size="Size.Small"
+                       StartIcon="@(_hideAdult ? Icons.Material.Filled.VisibilityOff : Icons.Material.Filled.Visibility)"
+                       aria-pressed="@_hideAdult"
+                       OnClick="ToggleHideAdult">
+                @L["hub-menu-hide-adult"]
+            </SlButton>
+
+            <SlIconButton Icon="@Icons.Material.Filled.Refresh"
+                           Color="Color.Primary" Variant="Variant.Filled" Size="Size.Small"
+                           Disabled="_isRefreshing" OnClick="RefreshAsync"
+                           Title="@L["hub-menu-refresh"]"
+                           Class="@(_isRefreshing ? "spin" : null)" />
+        </div>
+    </div>
+
+    <div class="server-page__main">
+        @if (_error is not null)
+        {
+            <SlAlert Severity="Severity.Error" Dense="true">@_error</SlAlert>
+        }
+
+        @if (_servers is null)
+        {
+            <div class="server-page__list hub-skeletons">
+                @for (var i = 0; i < 8; i++)
+                {
+                    <SlSkeleton Height="48px" Class="rounded-lg" />
+                }
+            </div>
+        }
+        else if (!VisibleServers.Any())
+        {
+            <div class="server-page__state">
+                <SlIcon Icon="@Icons.Material.Filled.CloudOff" Color="Color.Default" />
+                <SlText Typo="Typo.body2" Color="Color.Secondary">@L["hub-menu-server-list-empty"]</SlText>
+            </div>
+        }
+        else
+        {
+            <div class="server-page__list">
+                @foreach (var server in VisibleServers)
+                {
+                    <HubServerItem @key="server.Id" Server="server" IsInFavorites="IsFavorite(server)"
+                                   OnConnect="Connect" OnFavorite="ToggleFavorite" />
+                }
+            </div>
+        }
+    </div>
+</div>

@@ -1,0 +1,11 @@
+@inherits SlContainerComponent
+
+<div class="@Classes("d-flex", Row ? "flex-row" : "flex-column", $"gap-{Spacing}", Wrap ? "flex-wrap" : null, AlignItems is { } align ? $"align-{align.Css()}" : null, Justify is { } justify ? $"justify-{justify.Css().Replace("flex-", "")}" : null)" style="@Style" @attributes="Attributes">@ChildContent</div>
+
+@code {
+    [Parameter] public bool Row { get; set; }
+    [Parameter] public int Spacing { get; set; } = 3;
+    [Parameter] public bool Wrap { get; set; }
+    [Parameter] public AlignItems? AlignItems { get; set; }
+    [Parameter] public Justify? Justify { get; set; }
+}

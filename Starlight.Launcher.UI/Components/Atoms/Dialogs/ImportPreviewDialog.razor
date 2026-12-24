@@ -1,0 +1,88 @@
+@using Starlight.Launcher.UI.Components.Atoms.Settings
+@using Starlight.Launcher.UI.Localization
+@using Starlight.Launcher.UI.Models.Data
+@inherits LocalizedComponentBase
+
+<SlDialog Class="defaults-dialog">
+    <TitleContent>
+        <SlStack Row="true" AlignItems="AlignItems.Center" Spacing="3">
+            <div class="sl-dialog-icon">
+                <SlIcon Icon="@Icons.Material.Filled.Difference" Size="Size.Small" />
+            </div>
+            <SlText Typo="Typo.h6">@L["import-preview-dialog-title"]</SlText>
+        </SlStack>
+    </TitleContent>
+
+    <DialogContent>
+        <SlText Typo="Typo.body2" Class="mb-3">@L.GetString("import-preview-dialog-text", ("file", FileName))</SlText>
+
+        <div class="defaults-scroll">
+            @foreach (var group in _groups)
+            {
+                <div @key="group.Section" class="@($"defaults-item {(group.Changes.Count == 0 || !IsImported(group) ? "defaults-item--kept" : null)}")">
+                    <div class="defaults-item-header">
+                        @if (group.Section != UserDataImportSections.None)
+                        {
+                            <SlCheckBox Value="IsImported(group)" ValueChanged="value => SetImported(group, value)" Color="Color.Primary" Dense="true" Disabled="group.Changes.Count == 0" />
+                        }
+                        <div class="defaults-item-title">
+                            <SlText Typo="Typo.subtitle2">@L[group.LabelKey]</SlText>
+                            <span class="defaults-item-key">@L.GetString("import-preview-dialog-changes", ("count", group.Changes.Count))</span>
+                        </div>
+                        @if (group.Changes.Count > 0)
+                        {
+                            <SlButton Size="Size.Small" Variant="Variant.Text" StartIcon="@Icons.Material.Filled.Difference" OnClick="() => group.Open = !group.Open">
+                                @(group.Open ? L["defaults-changed-hide-diff"] : L["defaults-changed-show-diff"])
+                            </SlButton>
+                        }
+                    </div>
+
+                    @if (group.Open)
+                    {
+                        @foreach (var change in group.Changes)
+                        {
+                            <div @key="change.Key" class="mt-3">
+                                @if (group.Changes.Count > 1 || group.Section == UserDataImportSections.None)
+                                {
+                                    <SlText Typo="Typo.body2">@SettingLabels.Get(L, change.Key)</SlText>
+                                }
+                                <SettingDiff From="@change.CurrentValue" To="@change.NewValue" FromLabel="@L["import-preview-dialog-current"]" ToLabel="@L["import-preview-dialog-new"]" />
+                            </div>
+                        }
+                    }
+                </div>
+            }
+
+            @if (Preview.NewFavorites.Count > 0)
+            {
+                <div class="defaults-item">
+                    <div class="defaults-item-title">
+                        <SlText Typo="Typo.subtitle2">@L.GetString("import-preview-dialog-favorites", ("count", Preview.NewFavorites.Count))</SlText>
+                        @foreach (var favorite in Preview.NewFavorites)
+                        {
+                            <span @key="favorite" class="defaults-item-key">@(favorite.CustomName ?? favorite.Name ?? favorite.Address)</span>
+                        }
+                    </div>
+                </div>
+            }
+
+            @if (Preview.NewNotes + Preview.ReplacedNotes > 0)
+            {
+                <div class="defaults-item">
+                    <SlText Typo="Typo.subtitle2">@L.GetString("import-preview-dialog-notes", ("added", Preview.NewNotes), ("replaced", Preview.ReplacedNotes))</SlText>
+                </div>
+            }
+        </div>
+
+        @if (!_hasAnything)
+        {
+            <SlText Typo="Typo.body2" Class="sl-text-secondary">@L["import-preview-dialog-nothing"]</SlText>
+        }
+    </DialogContent>
+
+    <DialogActions>
+        <SlButton OnClick="Cancel" Class="mb-2">@L["general-cancel"]</SlButton>
+        <SlSpacer />
+        <SlButton Variant="Variant.Filled" OnClick="Import" Disabled="!_hasAnything" Class="cta-btn-primary mr-3 mb-2">@L["settings-menu-import-button"]</SlButton>
+    </DialogActions>
+</SlDialog>

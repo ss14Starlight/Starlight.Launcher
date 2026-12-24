@@ -1,0 +1,34 @@
+@implements IDisposable
+@inject ISnackbar Service
+
+<div class="sl-snackbars">
+    @foreach (var message in Messages.Shown)
+    {
+        <div @key="message" class="@($"sl-snackbar sl-alert-filled sl-alert-{message.Severity.Css()}")" @onclick="() => ClickAsync(message)">
+            <sl-icon icon="@SlAlert.For(message.Severity)" class="sl-alert-icon" />
+            <div class="sl-snackbar-text">@message.Text</div>
+            @if (message.Options.Action is not null)
+            {
+                <SlButton Class="sl-snackbar-action" OnClick="() => ClickAsync(message)">@message.Options.Action</SlButton>
+            }
+            <SlIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small" OnClick="() => Messages.Remove(message)" />
+        </div>
+    }
+</div>
+
+@code {
+    private Snackbar Messages => (Snackbar)Service;
+
+    protected override void OnInitialized() => Messages.Changed += OnChanged;
+
+    private void OnChanged() => InvokeAsync(StateHasChanged);
+
+    private async Task ClickAsync(SnackbarMessage message)
+    {
+        Messages.Remove(message);
+        if (message.Options.OnClick is { } handler)
+            await handler(message);
+    }
+
+    public void Dispose() => Messages.Changed -= OnChanged;
+}

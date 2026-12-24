@@ -3,7 +3,7 @@ using Microsoft.Data.Sqlite;
 using Robust.Launcher.Api.Utility;
 using Starlight.Launcher.Services.ContentManagement;
 using Starlight.Launcher.Services.GameLaunch;
-using Starlight.Launcher.WebUI.Models.Data;
+using Starlight.Launcher.UI.Models.Data;
 
 namespace Starlight.Launcher.Tests;
 

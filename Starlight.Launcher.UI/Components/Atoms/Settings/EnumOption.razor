@@ -1,0 +1,21 @@
+<SlPaper Class="sl-option-card pa-4 mb-2" Outlined="true" Elevation="0">
+    <div class="d-flex align-center">
+        <div class="sl-option-icon mr-4">
+            <SlIcon Icon="@Icon" Size="Size.Small" />
+        </div>
+        <div class="flex-grow-1">
+            <SlText Typo="Typo.body1">@Title</SlText>
+            <SlText Typo="Typo.caption" Class="sl-text-secondary">
+                @Description
+            </SlText>
+        </div>
+        <SlSelect T="int" Value="@SelectedValue" ValueChanged="OnValueChanged">
+            @foreach (var index in Enum.GetValues(Values.GetType()))
+            {
+                var intValue = (int)index;
+                var name = Enum.GetName(Values.GetType(), index);
+                <SlSelectItem Value="intValue">@name</SlSelectItem>
+            }
+        </SlSelect>
+    </div>
+</SlPaper>

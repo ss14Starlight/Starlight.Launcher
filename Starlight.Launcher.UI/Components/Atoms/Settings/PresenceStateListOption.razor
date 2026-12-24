@@ -1,0 +1,81 @@
+@using Starlight.Launcher.UI.Localization;
+@using Starlight.Launcher.UI.Models.DiscordRichPresence;
+
+@inherits LocalizedComponentBase
+
+<SlPaper Class="sl-option-card pa-4 mb-2" Outlined="true" Elevation="0">
+    <div class="d-flex align-center mb-3">
+        <div class="sl-option-icon mr-4">
+            <SlIcon Icon="@Icon" Size="Size.Small" />
+        </div>
+        <div class="flex-grow-1">
+            <SlText Typo="Typo.body1">@Title</SlText>
+            <SlText Typo="Typo.caption" Class="sl-text-secondary">
+                @Description
+            </SlText>
+        </div>
+        <SlTooltip Text="@ResetButtonTooltip">
+            <SlIconButton Icon="@Icons.Material.Filled.RestartAlt"
+                           Color="Color.Default"
+                           OnClick="ResetToDefault" />
+        </SlTooltip>
+    </div>
+
+    <SlStack Spacing="2">
+        @for (var i = 0; i < Value.Count; i++)
+        {
+            var index = i;
+            var option = Value[index];
+            var movable = PresenceStates.IsMovable(option.State);
+
+            <div class="d-flex align-center gap-2">
+                <SlTooltip Text="@(movable ? PriorityTooltip : PinnedTooltip)">
+                    <SlChip
+                             Size="Size.Small"
+                             Color="@(option.Enabled ? Color.Primary : Color.Default)"
+                             Variant="Variant.Filled">
+                        @if (movable)
+                        {
+                            @(index + 1)
+                        }
+                        else
+                        {
+                            <SlIcon Icon="@Icons.Material.Filled.Lock" Size="Size.Small" />
+                        }
+                    </SlChip>
+                </SlTooltip>
+
+                <div class="flex-grow-1">
+                    <SlText Typo="Typo.body2"
+                             Class="@(option.Enabled ? null : "sl-text-secondary")">
+                        @StateTitle(option.State)
+                    </SlText>
+                    <SlText Typo="Typo.caption" Class="sl-text-secondary">
+                        @StateDescription(option.State)
+                    </SlText>
+                </div>
+
+                <SlTooltip Text="@L["settings-presence-state-list-option-move-up"]">
+                    <SlIconButton Icon="@Icons.Material.Filled.ArrowUpward"
+                                   Size="Size.Small"
+                                   Disabled="@(!movable || index == 0)"
+                                   OnClick="@(() => MoveUp(index))" />
+                </SlTooltip>
+
+                <SlTooltip Text="@L["settings-presence-state-list-option-move-down"]">
+                    <SlIconButton Icon="@Icons.Material.Filled.ArrowDownward"
+                                   Size="Size.Small"
+                                   Disabled="@(!movable || !CanMoveDown(index))"
+                                   OnClick="@(() => MoveDown(index))" />
+                </SlTooltip>
+
+                <SlTooltip Text="@L["settings-presence-state-list-option-toggle"]">
+                    <SlSwitch T="bool"
+                               Value="@option.Enabled"
+                               ValueChanged="@(v => SetEnabled(index, v))"
+                               Color="Color.Primary" />
+                </SlTooltip>
+            </div>
+        }
+    </SlStack>
+</SlPaper>

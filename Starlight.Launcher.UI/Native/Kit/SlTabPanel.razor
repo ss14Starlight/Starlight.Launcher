@@ -1,0 +1,35 @@
+@inherits SlContainerComponent
+@implements IDisposable
+
+@if (Tabs.IsActive(this))
+{
+    <div class="@Classes("sl-tab-panel")" style="@Style">@ChildContent</div>
+}
+
+@code {
+    private string? _shownText;
+
+    [CascadingParameter] private SlTabs Tabs { get; set; } = default!;
+
+    [Parameter] public string? Text { get; set; }
+    [Parameter] public string? Icon { get; set; }
+
+    internal void Refresh() => StateHasChanged();
+
+    protected override void OnInitialized()
+    {
+        _shownText = Text;
+        Tabs.Add(this);
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (_shownText == Text)
+            return;
+
+        _shownText = Text;
+        Tabs.Refresh();
+    }
+
+    public void Dispose() => Tabs.Remove(this);
+}

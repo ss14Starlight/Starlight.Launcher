@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization.Metadata;
-using Starlight.Launcher.WebUI.Models.Settings;
+using Starlight.Launcher.UI.Models.Settings;
 
 namespace Starlight.Launcher.Services.Settings;
 
@@ -211,11 +211,6 @@ public static class SettingsDefaults
                 N(new List<RobustCdnConfig>
                 {
                     new() { Name = "Starlight", Urls = ["https://robust-builds.starlight.network/"], PublicKey = LegacyStarlightKey },
-                    new() { Name = "PlaySS14", Urls = ["https://robust-builds.playss14.com/"], PublicKey = LegacySecondaryKey },
-                }),
-                N(new List<RobustCdnConfig>
-                {
-                    new() { Name = "Starlight", Urls = ["https://robust-builds.starlight.network/"], PublicKey = LegacyStarlightKey, Important = true },
                     new() { Name = "PlaySS14", Urls = ["https://robust-builds.playss14.com/"], PublicKey = LegacySecondaryKey },
                 }),
             ],

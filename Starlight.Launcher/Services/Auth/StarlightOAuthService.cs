@@ -1,8 +1,9 @@
 using Robust.Launcher.Api.Models;
 using Robust.Launcher.Api.Models.Data;
 using Serilog;
-using Starlight.Launcher.WebUI.Models.Auth;
-using Starlight.Launcher.WebUI.Models.DiscordAuthService;
+using Starlight.Launcher.UI.Localization;
+using Starlight.Launcher.UI.Models.Auth;
+using Starlight.Launcher.UI.Models.DiscordAuthService;
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Security.Cryptography;
@@ -14,12 +15,12 @@ namespace Starlight.Launcher.Services.Auth;
 /// <summary>
 ///     Shared browser-handoff login flow for the Starlight OAuth providers.
 /// </summary>
-public abstract class StarlightOAuthService(StarlightAuthApi api, LoginManager loginManager)
+public abstract class StarlightOAuthService(StarlightAuthApi api, LoginManager loginManager, ILocalizationManager loc)
 {
     private static readonly TimeSpan _flowTimeout = TimeSpan.FromMinutes(10);
     private static readonly TimeSpan _claimInterval = TimeSpan.FromSeconds(2);
 
-    private readonly ConcurrentDictionary<string, TaskCompletionSource<HandoffResult>> _pending = new();
+    private readonly ConcurrentDictionary<string, PendingLogin> _pending = new();
 
     protected StarlightAuthApi Api { get; } = api;
 
@@ -42,10 +43,7 @@ public abstract class StarlightOAuthService(StarlightAuthApi api, LoginManager l
 
         var moderation = UsernameModerator.Moderate(user.Username);
         if (!moderation.IsUsable)
-        {
-            throw Error(moderation.Reason
-                ?? $"Your {DisplayName} username can't be used. Please set a normal name and try again.");
-        }
+            throw Error(loc.GetString(moderation.ReasonKey!, ("min", UsernameModerator.MinLength)));
 
         var info = new LoginInfo
         {
@@ -59,7 +57,7 @@ public abstract class StarlightOAuthService(StarlightAuthApi api, LoginManager l
         loginManager.ActiveAccountId = info.UserId;
 
         return loginManager.ActiveAccount
-            ?? throw Error("The account was signed in but could not be selected.");
+            ?? throw Error(loc["auth-menu-oauth-not-selected-error"]);
     }
 
     public async Task AttachToAccountAsync(LoggedInAccount account, CancellationToken cancel = default)
@@ -80,7 +78,7 @@ public abstract class StarlightOAuthService(StarlightAuthApi api, LoginManager l
         });
 
         if (user.UserId != account.UserId)
-            throw Error($"This {DisplayName} account is linked to a different player on the server.");
+            throw Error(loc.GetString("auth-menu-oauth-other-player-error", ("provider", DisplayName)));
 
         var info = new LoginInfo
         {
@@ -101,8 +99,9 @@ public abstract class StarlightOAuthService(StarlightAuthApi api, LoginManager l
         CancellationToken cancel, Func<string, Task>? beforeBrowser = null)
     {
         var (verifier, state) = GenerateState();
-        var tcs = new TaskCompletionSource<HandoffResult>(TaskCreationOptions.RunContinuationsAsynchronously);
-        _pending[state] = tcs;
+        var pending = new PendingLogin();
+        var tcs = pending.Result;
+        _pending[state] = pending;
 
         try
         {
@@ -120,7 +119,7 @@ public abstract class StarlightOAuthService(StarlightAuthApi api, LoginManager l
             catch (Exception e)
             {
                 Log.Warning(e, "Could not open a browser for the {Provider} login", DisplayName);
-                throw Error("Unable to open the browser to log in.");
+                throw Error(loc["auth-menu-oauth-browser-error"]);
             }
 
             using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancel);
@@ -129,8 +128,8 @@ public abstract class StarlightOAuthService(StarlightAuthApi api, LoginManager l
             HandoffResult handoff;
             await using (timeoutCts.Token.Register(() => tcs.TrySetCanceled(timeoutCts.Token)))
             {
-                // the deep link is the fast path; polling covers a protocol handler or ipc pipe that never delivers it
-                var claiming = ClaimUntilDoneAsync(verifier, tcs, timeoutCts.Token);
+                // deep link only speeds this up; polling covers a protocol handler or ipc pipe that never delivers it
+                var claiming = ClaimUntilDoneAsync(verifier, pending, timeoutCts.Token);
                 try
                 {
                     handoff = await tcs.Task;
@@ -151,19 +150,19 @@ public abstract class StarlightOAuthService(StarlightAuthApi api, LoginManager l
         }
     }
 
-    private async Task ClaimUntilDoneAsync(string verifier, TaskCompletionSource<HandoffResult> tcs, CancellationToken cancel)
+    private async Task ClaimUntilDoneAsync(string verifier, PendingLogin pending, CancellationToken cancel)
     {
         try
         {
-            while (!tcs.Task.IsCompleted)
+            while (!pending.Result.Task.IsCompleted)
             {
-                await Task.Delay(_claimInterval, cancel);
+                _ = await pending.ClaimNow.WaitAsync(_claimInterval, cancel);
 
                 var (handoff, error) = await Api.ClaimHandoffAsync(IsSteam, verifier, cancel);
                 if (error != null)
-                    _ = tcs.TrySetException(Error(error));
-                else if (handoff != null && tcs.TrySetResult(handoff))
-                    Log.Information("{Provider} login picked up from the server instead of the deep link", DisplayName);
+                    _ = pending.Result.TrySetException(Error(error));
+                else if (handoff != null)
+                    _ = pending.Result.TrySetResult(handoff);
             }
         }
         catch (OperationCanceledException)
@@ -194,6 +193,10 @@ public abstract class StarlightOAuthService(StarlightAuthApi api, LoginManager l
         }
     }
 
+    /// <summary>
+    ///     Claims the login right away instead of waiting for the next poll.
+    ///     Tokens are never read from the link: it is passed through process arguments, which other local users can see.
+    /// </summary>
     public void HandleDeepLink(Uri uri)
     {
         if (!IsForThisProvider(uri))
@@ -202,42 +205,27 @@ public abstract class StarlightOAuthService(StarlightAuthApi api, LoginManager l
         var query = HttpUtility.ParseQueryString(uri.Query);
         var state = query["state"];
 
-        if (string.IsNullOrEmpty(state) || !_pending.TryRemove(state, out var tcs))
+        if (string.IsNullOrEmpty(state) || !_pending.TryGetValue(state, out var pending))
         {
-            Log.Warning("{Provider} deep link with an unknown state", DisplayName);
+            // normal when polling has claimed the login before the link arrived
+            Log.Information("{Provider} deep link does not match a pending login", DisplayName);
             return;
         }
 
         var error = query["error"];
         if (!string.IsNullOrEmpty(error))
         {
-            _ = tcs.TrySetException(Error(MapError(error)));
+            _ = pending.Result.TrySetException(Error(MapError(error)));
             return;
         }
 
-        var token = query["token"];
-        if (string.IsNullOrEmpty(token))
-        {
-            _ = tcs.TrySetException(Error("No token in the response."));
-            return;
-        }
-
-        var expiry = HandoffResult.ParseExpiry(query["expires"], query["expires_in"]);
-        if (expiry == null)
-        {
-            Log.Debug(
-                "{Provider} handoff did not include an expiry; assuming {Lifetime} until the first refresh",
-                DisplayName, HandoffResult.AssumedLifetime);
-        }
-
-        _ = tcs.TrySetResult(new HandoffResult(token, query["refresh"], query["session"], expiry));
+        _ = pending.ClaimNow.Release();
     }
 
     private string MapError(string error) => error switch
     {
-        "link_required" =>
-            $"Your {DisplayName} account isn't linked to your player. Link it on the website and try again.",
-        _ => $"Unable to log in via {DisplayName}.",
+        "link_required" => loc.GetString("auth-menu-oauth-link-required-error", ("provider", DisplayName)),
+        _ => loc.GetString("auth-menu-oauth-failed-error", ("provider", DisplayName)),
     };
 
     private bool IsForThisProvider(Uri uri)
@@ -263,5 +251,12 @@ public abstract class StarlightOAuthService(StarlightAuthApi api, LoginManager l
         var verifier = Convert.ToHexString(bytes);
         var state = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(verifier)));
         return (verifier, state);
+    }
+
+    private sealed class PendingLogin
+    {
+        public TaskCompletionSource<HandoffResult> Result { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public SemaphoreSlim ClaimNow { get; } = new(0);
     }
 }

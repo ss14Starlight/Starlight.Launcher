@@ -1,0 +1,39 @@
+@using Starlight.Launcher.UI.Localization
+@using Starlight.Launcher.UI.Models.Settings
+
+@inherits LocalizedComponentBase
+
+<SlPaper Class="sl-option-card pa-4 mb-2" Outlined="true" Elevation="0">
+    <div class="d-flex align-center">
+        <div class="sl-option-icon mr-4">
+            <SlIcon Icon="@Icons.Material.Filled.Dns" Size="Size.Small" />
+        </div>
+        <div class="flex-grow-1">
+            <SlText Typo="Typo.body1">@L["settings-menu-proxy-option"]</SlText>
+            <SlText Typo="Typo.caption" Class="sl-text-secondary">
+                @L["settings-menu-proxy-option-description"]
+            </SlText>
+        </div>
+        <SlSelect T="ProxyMode" Value="_mode" ValueChanged="OnModeChanged">
+            <SlSelectItem T="ProxyMode" Value="ProxyMode.System">@L["settings-menu-proxy-mode-system"]</SlSelectItem>
+            <SlSelectItem T="ProxyMode" Value="ProxyMode.None">@L["settings-menu-proxy-mode-none"]</SlSelectItem>
+            <SlSelectItem T="ProxyMode" Value="ProxyMode.Custom">@L["settings-menu-proxy-mode-custom"]</SlSelectItem>
+        </SlSelect>
+    </div>
+    @if (_mode == ProxyMode.Custom)
+    {
+        <SlStack Spacing="2" Class="mt-2">
+            <SlTextField T="string" Value="_address" ValueChanged="OnAddressChanged" Immediate="true"
+                         Label="@L["settings-menu-proxy-address"]" HelperText="@L["settings-menu-proxy-address-helper"]"
+                         Error="_addressInvalid" ErrorText="@L["settings-menu-proxy-address-invalid"]" />
+            <SlTextField T="string" Value="_username" ValueChanged="x => _username = x" Immediate="true"
+                         Label="@L["settings-menu-proxy-username"]" />
+            <SlTextField T="string" Value="_password" ValueChanged="x => _password = x" Immediate="true"
+                         Label="@L["settings-menu-proxy-password"]" InputType="InputType.Password" />
+            <SlButton StartIcon="@Icons.Material.Filled.Save" Variant="Variant.Filled" Color="Color.Primary"
+                      FullWidth="true" Disabled="_saving" OnClick="SaveAsync">
+                @L["settings-menu-proxy-save"]
+            </SlButton>
+        </SlStack>
+    }
+</SlPaper>

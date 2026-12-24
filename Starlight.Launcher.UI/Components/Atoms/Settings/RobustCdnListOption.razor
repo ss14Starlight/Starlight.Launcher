@@ -1,0 +1,117 @@
+@using Starlight.Launcher.UI.Localization
+@using Starlight.Launcher.UI.Models.Settings
+@inherits LocalizedComponentBase
+
+<SlPaper Class="sl-option-card pa-4 mb-2" Outlined="true" Elevation="0">
+    <div class="d-flex align-center mb-2">
+        <div class="sl-option-icon mr-4">
+            <SlIcon Icon="@Icon" Size="Size.Small" />
+        </div>
+        <div class="flex-grow-1">
+            <SlText Typo="Typo.body1">@Title</SlText>
+            <SlText Typo="Typo.caption" Class="sl-text-secondary">@Description</SlText>
+        </div>
+        <SlTooltip Text="@(_keysUnlocked ? L["settings-cdns-option-key-lock-tooltip"] : L["settings-cdns-option-key-unlock-tooltip"])">
+            <SlIconButton Icon="@(_keysUnlocked ? Icons.Material.Filled.LockOpen : Icons.Material.Filled.Lock)"
+                           Color="@(_keysUnlocked ? Color.Warning : Color.Default)"
+                           OnClick="ToggleKeyEditing" />
+        </SlTooltip>
+        <SlTooltip Text="@AddButtonTooltip">
+            <SlIconButton Icon="@Icons.Material.Filled.Add" Color="Color.Primary" OnClick="AddCdn" />
+        </SlTooltip>
+    </div>
+
+    @if (Value.Count == 0)
+    {
+        <SlPaper Class="pa-4 d-flex align-center justify-center" Outlined="true" Elevation="0"
+                  Style="border-style: dashed;">
+            <SlText Typo="Typo.body2" Class="sl-text-secondary">@EmptyValuesString</SlText>
+        </SlPaper>
+    }
+    else
+    {
+        <SlStack Spacing="2">
+            @for (var i = 0; i < Value.Count; i++)
+            {
+                var index = i;
+                var cdn = Value[index];
+
+                <SlPaper Outlined="true" Elevation="0" Class="pa-3">
+                    <div class="d-flex align-center gap-2 mb-2">
+                        <SlChip Size="Size.Small" Variant="Variant.Filled"
+                                 Color="@(index == 0 ? Color.Primary : Color.Default)">
+                            @(index + 1)
+                        </SlChip>
+
+                        <SlTextField T="string"
+                                      Value="@cdn.Name"
+                                      ValueChanged="@(v => UpdateCdn(index, c => c with { Name = v }))"
+                                      Immediate="true" Margin="Margin.Dense"
+                                      Label="@L["settings-cdns-option-name-label"]"
+                                      Class="flex-grow-1" />
+
+                        @if (cdn.Important)
+                        {
+                            <SlTooltip Text="@L["settings-cdns-option-important-tooltip"]">
+                                <SlIcon Icon="@Icons.Material.Filled.Shield" Size="Size.Small" Color="Color.Warning" />
+                            </SlTooltip>
+                        }
+
+                        <SlTooltip Text="@L["settings-cdns-option-enabled-tooltip"]">
+                            <SlSwitch T="bool"
+                                       Value="@cdn.Enabled"
+                                       ValueChanged="@(v => ToggleEnabled(index, v))"
+                                       Color="Color.Primary" />
+                        </SlTooltip>
+
+                        <SlTooltip Text="@L["settings-alternative-list-option-move-up"]">
+                            <SlIconButton Icon="@Icons.Material.Filled.ArrowUpward" Size="Size.Small"
+                                           Disabled="@(index == 0)" OnClick="@(() => MoveUp(index))" />
+                        </SlTooltip>
+                        <SlTooltip Text="@L["settings-alternative-list-option-move-down"]">
+                            <SlIconButton Icon="@Icons.Material.Filled.ArrowDownward" Size="Size.Small"
+                                           Disabled="@(index == Value.Count - 1)" OnClick="@(() => MoveDown(index))" />
+                        </SlTooltip>
+                        <SlTooltip Text="@L["settings-alternative-list-option-remove"]">
+                            <SlIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small"
+                                           Color="Color.Error" OnClick="@(() => RemoveAt(index))" />
+                        </SlTooltip>
+                    </div>
+
+                    <SlTextField T="string"
+                                  Value="@cdn.PublicKey"
+                                  ValueChanged="@(v => UpdateKey(index, v))"
+                                  Immediate="true" Margin="Margin.Dense"
+                                  Lines="3" Label="@L["settings-cdns-option-key-label"]"
+                                  Disabled="@(!_keysUnlocked)"
+                                  Validation="@(new Func<string, string?>(ValidateKey))"
+                                  Class="mb-2" />
+
+                    <SlText Typo="Typo.caption" Class="sl-text-secondary">@L["settings-cdns-option-mirrors-label"]</SlText>
+                    <SlStack Spacing="1" Class="mt-1">
+                        @for (var j = 0; j < cdn.Urls.Count; j++)
+                        {
+                            var urlIndex = j;
+                            <div class="d-flex align-center gap-2">
+                                <SlTextField T="string"
+                                              Value="@cdn.Urls[urlIndex]"
+                                              ValueChanged="@(v => UpdateUrl(index, urlIndex, v))"
+                                              Immediate="true" Margin="Margin.Dense"
+                                              Placeholder="https://example.com/"
+                                              Validation="@(new Func<string, string?>(Starlight.Launcher.UI.Models.Helpers.UrlValidation.HttpsOnly))"
+                                              Class="flex-grow-1" />
+                                <SlIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small"
+                                               Disabled="@(cdn.Urls.Count <= 1)"
+                                               OnClick="@(() => RemoveUrl(index, urlIndex))" />
+                            </div>
+                        }
+                        <SlButton StartIcon="@Icons.Material.Filled.Add" Size="Size.Small"
+                                   Variant="Variant.Text" OnClick="@(() => AddUrl(index))">
+                            @L["settings-cdns-option-add-mirror"]
+                        </SlButton>
+                    </SlStack>
+                </SlPaper>
+            }
+        </SlStack>
+    }
+</SlPaper>

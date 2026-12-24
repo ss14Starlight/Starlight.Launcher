@@ -1,0 +1,8 @@
+@inherits SlComponent
+
+<sl-spinner class="@Classes("sl-progress-circular", $"sl-progress-{Size.Css()}", Color == Color.Default ? null : $"sl-{Color.Css()}-text")" style="@Style" />
+
+@code {
+    [Parameter] public Color Color { get; set; } = Color.Default;
+    [Parameter] public Size Size { get; set; } = Size.Medium;
+}

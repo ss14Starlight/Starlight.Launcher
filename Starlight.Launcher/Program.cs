@@ -13,6 +13,8 @@ namespace Starlight.Launcher;
 
 internal static class Program
 {
+    private const long SkiaCacheBytes = 256 * 1024 * 1024;
+
     [STAThread]
     public static int Main(string[] args)
     {
@@ -24,49 +26,31 @@ internal static class Program
 #if DEBUG
             if (OperatingSystem.IsWindows())
                 ConsoleHelper.CreateConsole();
-
-            Console.WriteLine($"argv: [{string.Join(", ", args.Select(a => $"\"{a}\""))}]");
 #endif
-
-            if (OperatingSystem.IsWindows())
-            {
-                var userData = Path.Combine(AppPaths.AppDataDirectory, "WebView2");
-                Directory.CreateDirectory(userData);
-                Environment.SetEnvironmentVariable("WEBVIEW2_USER_DATA_FOLDER", userData);
-            }
-            else if (OperatingSystem.IsLinux())
-            {
-                // Backend selection and the rest of the Linux WebView wiring live in
-                // Services/WebUI/LinuxWebViewSetup.cs; only the env vars that have to be set before
-                // any WebKit code runs belong here.
-                //
-                // WebKitGTK's hardware-accelerated compositing (and its DMA-BUF renderer path in
-                // particular) is unreliable outside of mainstream GNOME/KDE sessions - it's a known
-                // source of blank/transparent windows and outright segfaults on Wayland compositors
-                // like Niri, COSMIC, and gamescope (SteamOS). Force the software path unless the
-                // user has already made an explicit choice via the environment.
-                SetNativeEnvDefault("WEBKIT_DISABLE_COMPOSITING_MODE", "1");
-                SetNativeEnvDefault("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
-                // Newer WebKitGTK always uses the DMA-BUF renderer and ignores the variable above, then
-                // fails to allocate GBM buffers on some drivers (NVIDIA) and renders nothing. Hand frames
-                // over through shared memory instead.
-                SetNativeEnvDefault("WEBKIT_DMABUF_RENDERER_FORCE_SHM", "1");
-            }
 
             var logger = new LoggerConfiguration()
                 .WriteTo
-                .Console()
+                .Sink(new NonBlockingSink(new LoggerConfiguration().WriteTo.Console().CreateLogger()))
                 .WriteTo
                 .File(Path.Combine(AppPaths.AppDataDirectory, "launcher-logs", "log-.log"), restrictedToMinimumLevel: Serilog.Events.LogEventLevel.Debug, rollingInterval: RollingInterval.Day)
                 .CreateLogger();
             Log.Logger = logger;
             GlobalExceptionHandlers.Install();
 
+#if DEBUG
+            logger.Information($"argv: [{string.Join(", ", args.Select(a => $"\"{a}\""))}]");
+#endif
+
             var messaging = new LauncherMessaging();
             var messages = new[] { LauncherActivationMessage.Ping() };
             var sendAnyway = false;
 
-            if (args.Length == 1)
+            if (LauncherCommandLine.Parse(args) is { } commands)
+            {
+                messages = commands;
+                sendAnyway = true;
+            }
+            else if (args.Length == 1)
             {
                 if (Uri.TryCreate(args[0], UriKind.Absolute, out var uri))
                 {
@@ -83,12 +67,10 @@ internal static class Program
 
             logger.Information("IPC: sending/claiming with {Kinds}", messages.Select(m => m.Kind));
 
-            if (messaging.SendMessagesOrClaim(messages, sendAnyway))
+            if (messaging.SendMessagesOrClaim(messages, logger, sendAnyway))
                 return 0;
 
-            if (OperatingSystem.IsWindows())
-                ProtocolRegistration.RegisterWindows();
-            else if (OperatingSystem.IsLinux())
+            if (OperatingSystem.IsLinux())
                 ProtocolRegistration.RegisterLinux();
 
             App.PendingMessaging = messaging;
@@ -164,25 +146,6 @@ internal static class Program
         }
     }
 
-    /// <summary>
-    ///     Sets an environment variable unless the user has already set it. Needed because native libs
-    ///		(seemingly) can't see stuff set by <see cref="Environment.SetEnvironmentVariable(string, string)"/>.
-    /// </summary>
-    private static void SetNativeEnvDefault(string name, string value)
-    {
-        if (Environment.GetEnvironmentVariable(name) is not null)
-            return;
-
-        Environment.SetEnvironmentVariable(name, value);
-        if (!OperatingSystem.IsWindows())
-            _ = setenv(name, value, 0);
-    }
-
-#pragma warning disable CA2101, SYSLIB1054
-    [DllImport("libc", SetLastError = true)]
-    private static extern int setenv(string name, string value, int overwrite);
-#pragma warning restore SYSLIB1054, CA2101
-
     private static string GetOsName()
     {
         if (OperatingSystem.IsWindows())
@@ -216,6 +179,18 @@ internal static class Program
     public static AppBuilder BuildAvaloniaApp()
         => AppBuilder.Configure<App>()
             .UsePlatformDetect()
+            .With(new SkiaOptions { MaxGpuResourceSizeBytes = SkiaCacheBytes })
+            .With(new Win32PlatformOptions
+            {
+                CompositionMode =
+                [
+                    Win32CompositionMode.LowLatencyDxgiSwapChain,
+                    Win32CompositionMode.WinUIComposition,
+                    Win32CompositionMode.DirectComposition,
+                    Win32CompositionMode.RedirectionSurface,
+                ],
+                OverlayPopups = true,
+            })
             .WithInterFont()
             .LogToTrace(LogEventLevel.Debug, LogArea.Control, LogArea.Visual);
 }

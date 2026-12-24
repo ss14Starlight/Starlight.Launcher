@@ -3,8 +3,8 @@ using System.Text;
 using NSec.Cryptography;
 using Serilog;
 using Starlight.Launcher.Services.Settings;
-using Starlight.Launcher.WebUI.Models.Data;
-using Starlight.Launcher.WebUI.Models.Settings;
+using Starlight.Launcher.UI.Models.Data;
+using Starlight.Launcher.UI.Models.Settings;
 
 namespace Starlight.Launcher.Models.EngineManager;
 

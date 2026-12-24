@@ -1,0 +1,7 @@
+@inherits SlContainerComponent
+
+<div class="@Classes("sl-tooltip-root")" style="@Style" title="@(string.IsNullOrEmpty(Text) ? null : Text)">@ChildContent</div>
+
+@code {
+    [Parameter] public string? Text { get; set; }
+}

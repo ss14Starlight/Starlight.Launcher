@@ -1,5 +1,5 @@
 using Starlight.Launcher.Services.EngineManager;
-using Starlight.Launcher.WebUI.Models.Data;
+using Starlight.Launcher.UI.Models.Data;
 
 namespace Starlight.Launcher.Tests;
 

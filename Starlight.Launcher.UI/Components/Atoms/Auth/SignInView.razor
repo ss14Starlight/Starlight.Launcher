@@ -1,0 +1,112 @@
+@using Starlight.Launcher.UI.Components.Pages
+@using Starlight.Launcher.UI.Localization;
+
+@inherits LocalizedComponentBase
+
+<SlStack Row = "true" AlignItems = "AlignItems.Center" Class = "mb-4">
+    @if (_bridge.GetLoginEntries().Count > 0)
+    {
+        <SlIconButton Icon = "@Icons.Material.Filled.ArrowBack" Class="icon-btn-ghost"
+            OnClick = "() => OnModeSwitch?.Invoke(Mode.AccountList)"
+            Disabled = "@_busy"/>
+    }
+
+    <SlText Typo="Typo.h5">
+        @(RelogUserId.HasValue ? L["auth-menu-signin-login-again"] : L["auth-menu-signin-login"])
+    </SlText>
+</SlStack>
+
+<SlTextField @bind-Value = "Username"
+    Label="@L["auth-menu-username-label"]"
+    Immediate = "true"
+              Disabled="@(_busy || RelogUserId.HasValue)"
+    Class="mb-3 auth-field"/>
+
+<SlTextField @bind-Value = "_password"
+    Label="@L["auth-menu-password-label"]"
+    InputType="@(_pwd ? InputType.Text : InputType.Password)"
+    Adornment="Adornment.End"
+              AdornmentIcon="@(_pwd ? Icons.Material.Filled.Visibility : Icons.Material.Filled.VisibilityOff)"
+              OnAdornmentClick="() => _pwd = !_pwd"
+    Immediate = "true"
+    Disabled = "_busy"
+    Class="mb-3 auth-field"
+    OnKeyDown = "OnSignInKey"/>
+
+@if (_tfaRequired)
+{
+    <SlTextField @bind-Value = "_tfaCode"
+        Label="@L["auth-menu-2fa-label"]"
+        Immediate = "true"
+        Disabled = "_busy"
+        Class="mb-3 auth-field"
+        OnKeyDown = "OnSignInKey"/>
+}
+
+@if (!string.IsNullOrEmpty(_error))
+{
+    <SlAlert Severity = "Severity.Error" Class="mb-3 error-alert"> @_error </SlAlert>
+}
+
+@if (_showResend)
+{
+    <SlButton Variant = "Variant.Text"
+        Color = "Color.Info"
+        FullWidth = "true"
+        Disabled = "_busy"
+        OnClick = "ResendConfirmation"
+        Class="mb-3 auth-link-btn">
+        @L["auth-menu-resend-confirmation"]
+    </SlButton>
+}
+
+<SlButton Variant = "Variant.Filled"
+    Color = "Color.Primary"
+    FullWidth = "true"
+           Disabled="_busy"
+    OnClick = "DoSignIn"
+    Class="mb-3 cta-btn-primary">
+    @if (_busy)
+    {
+        <SlProgressCircular Size = "Size.Small" Class = "mr-2"/>
+        <span>@L["auth-menu-signin-status-busy"]</span>
+    }
+    else
+    {
+        <span>@L["auth-menu-signin-status-wait"]</span>
+    }
+</SlButton>
+
+<SlDivider Class="my-3 starlight-divider" />
+<SlButton Variant="Variant.Outlined"
+            Color="Color.Default"
+            FullWidth="true"
+            StartIcon="@Icons.Custom.Brands.Discord"
+           Disabled="_busy"
+            OnClick="LoginWithDiscord"
+            Class="mb-3 discord-btn">
+    @L["auth-menu-signin-method-discord"]
+</SlButton>
+
+<SlButton Variant="Variant.Outlined"
+            Color="Color.Default"
+            FullWidth="true"
+            StartIcon="@Icons.Custom.Brands.Steam"
+           Disabled="_busy"
+            OnClick="LoginWithSteam"
+            Class="mb-3 steam-btn">
+    @L["auth-menu-signin-method-steam"]
+</SlButton>
+
+<SlStack Row = "true" Justify = "Justify.SpaceBetween">
+    <SlButton Variant = "Variant.Text"
+               Disabled="_busy" Class="auth-link-btn"
+        OnClick="() => OnModeSwitch?.Invoke(Mode.ForgotPassword)">
+        @L["auth-menu-signin-forgot-password"]
+    </SlButton>
+    <SlButton Variant = "Variant.Text"
+               Disabled="_busy" Class="auth-link-btn"
+        OnClick="() => OnModeSwitch?.Invoke(Mode.Register)">
+        @L["auth-menu-registration"]
+    </SlButton>
+</SlStack>

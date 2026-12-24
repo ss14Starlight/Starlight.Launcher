@@ -1,0 +1,10 @@
+@inherits SlComponent
+
+<sl-icon icon="@Icon" class="@Classes("sl-icon-root", $"sl-icon-{Size.Css()}", Color switch { Color.Inherit => null, Color.Default => "sl-icon-default", _ => $"sl-{Color.Css()}-text" })" style="@Style" title="@Title" @attributes="Attributes" />
+
+@code {
+    [Parameter] public string? Icon { get; set; }
+    [Parameter] public Size Size { get; set; } = Size.Medium;
+    [Parameter] public Color Color { get; set; } = Color.Inherit;
+    [Parameter] public string? Title { get; set; }
+}

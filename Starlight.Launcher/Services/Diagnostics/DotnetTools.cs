@@ -8,8 +8,8 @@ using System.Text.RegularExpressions;
 using Serilog;
 using Starlight.Launcher.Services.LocalServer.Dotnet;
 using Starlight.Launcher.Services.Settings;
-using Starlight.Launcher.WebUI.Models.Settings;
-using Starlight.Launcher.WebUI.Models.Diagnostics;
+using Starlight.Launcher.UI.Models.Settings;
+using Starlight.Launcher.UI.Models.Diagnostics;
 
 namespace Starlight.Launcher.Services.Diagnostics;
 

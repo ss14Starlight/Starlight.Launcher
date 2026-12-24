@@ -6,3 +6,5 @@ server-list-hide-empty = Nascondi vuoti
 server-list-hide-full = Nascondi pieni
 server-list-hide-adult = Nascondi 18+
 server-list-only-adult = Mostra solo 18+
+server-list-hide-whitelisted = Nascondi whitelist
+server-list-only-whitelisted = Solo con whitelist

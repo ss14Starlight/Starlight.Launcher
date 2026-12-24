@@ -14,6 +14,8 @@ public static class ZipRepair
     private const uint CentralHeaderSig = 0x02014b50;
     private const uint EndOfCentralDirSig = 0x06054b50;
 
+    private const ushort StoredMethod = 0;
+
     private const int LocalHeaderSize = 30;
     private const int DescriptorSize = 16;
 
@@ -121,6 +123,9 @@ public static class ZipRepair
                 if (compressedSize == uint.MaxValue || size == uint.MaxValue)
                     break;
 
+                if (compressedSize == 0 && !IsCompleteEmptyEntry(input, dataStart, method, size))
+                    break;
+
                 entryEnd = dataStart + compressedSize;
             }
 
@@ -133,6 +138,19 @@ public static class ZipRepair
         }
 
         return entries;
+    }
+
+    private static bool IsCompleteEmptyEntry(Stream input, long dataStart, ushort method, uint size)
+    {
+        if (method != StoredMethod || size != 0)
+            return false;
+
+        Span<byte> next = stackalloc byte[4];
+        input.Position = dataStart;
+        if (input.ReadAtLeast(next, next.Length, throwOnEndOfStream: false) < next.Length)
+            return false;
+
+        return BinaryPrimitives.ReadUInt32LittleEndian(next) is LocalHeaderSig or CentralHeaderSig;
     }
 
     private static (uint Crc, uint CompressedSize, uint Size, long End)? FindDescriptor(Stream input, long dataStart)

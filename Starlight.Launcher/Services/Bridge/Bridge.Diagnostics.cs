@@ -1,7 +1,7 @@
 using Serilog;
 using Starlight.Launcher.Services.Diagnostics;
-using Starlight.Launcher.WebUI.Bridge;
-using Starlight.Launcher.WebUI.Models.Diagnostics;
+using Starlight.Launcher.UI.Bridge;
+using Starlight.Launcher.UI.Models.Diagnostics;
 
 namespace Starlight.Launcher.Services.Bridge;
 

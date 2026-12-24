@@ -1,9 +1,10 @@
-using Starlight.Launcher.WebUI.Models.DiscordAuthService;
+using Starlight.Launcher.UI.Localization;
+using Starlight.Launcher.UI.Models.DiscordAuthService;
 
 namespace Starlight.Launcher.Services.Auth;
 
-public sealed class DiscordAuthService(StarlightAuthApi api, LoginManager loginManager)
-    : StarlightOAuthService(api, loginManager)
+public sealed class DiscordAuthService(StarlightAuthApi api, LoginManager loginManager, ILocalizationManager loc)
+    : StarlightOAuthService(api, loginManager, loc)
 {
     protected override bool IsSteam => false;
 
@@ -15,8 +16,7 @@ public sealed class DiscordAuthService(StarlightAuthApi api, LoginManager loginM
 
     protected override async Task<(Guid UserId, string Username)> GetUserAsync(string token, CancellationToken cancel)
     {
-        var info = await Api.GetDiscordUserAsync(token, cancel)
-            ?? throw new DiscordAuthException("Failed to retrieve user information.");
+        var info = await Api.GetDiscordUserAsync(token, cancel);
 
         return (info.UserId, info.Username);
     }

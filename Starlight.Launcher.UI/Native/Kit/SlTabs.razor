@@ -1,0 +1,56 @@
+@inherits SlContainerComponent
+
+<div class="@Classes("sl-tabs")" style="@Style">
+    <div class="sl-tabs-toolbar">
+        @foreach (var (index, panel) in _panels.Index())
+        {
+            <button @key="panel" class="@(index == _active ? "sl-tab sl-tab-active" : "sl-tab")" @onclick="() => ActivateAsync(index)">
+                @if (panel.Icon is not null)
+                {
+                    <sl-icon icon="@panel.Icon" class="sl-tab-icon" />
+                }
+                @panel.Text
+                <div class="sl-tab-slider"></div>
+            </button>
+        }
+    </div>
+    <div class="@($"sl-tabs-panels {TabPanelsClass}")">
+        <CascadingValue Value="this" IsFixed="true">@ChildContent</CascadingValue>
+    </div>
+</div>
+
+@code {
+    private readonly List<SlTabPanel> _panels = [];
+    private int _active;
+
+    [Parameter] public string? TabPanelsClass { get; set; }
+    [Parameter] public EventCallback<int> ActivePanelIndexChanged { get; set; }
+
+    internal bool IsActive(SlTabPanel panel) => _panels.IndexOf(panel) == _active;
+
+    internal void Add(SlTabPanel panel)
+    {
+        _panels.Add(panel);
+        StateHasChanged();
+    }
+
+    internal void Remove(SlTabPanel panel)
+    {
+        _ = _panels.Remove(panel);
+        _active = Math.Clamp(_active, 0, Math.Max(0, _panels.Count - 1));
+        StateHasChanged();
+    }
+
+    internal void Refresh() => StateHasChanged();
+
+    private async Task ActivateAsync(int index)
+    {
+        if (_active == index)
+            return;
+
+        _active = index;
+        foreach (var panel in _panels)
+            panel.Refresh();
+        await ActivePanelIndexChanged.InvokeAsync(index);
+    }
+}

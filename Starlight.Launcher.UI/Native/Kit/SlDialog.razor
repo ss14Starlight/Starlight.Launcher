@@ -1,0 +1,37 @@
+@inherits SlComponent
+
+@* The inside of a dialog, has to be the root of a component shown by IDialogService. *@
+@if (TitleContent is not null || !string.IsNullOrEmpty(Instance.Title))
+{
+    <div class="sl-dialog-title">
+        <div class="sl-dialog-title-content">
+            @if (TitleContent is not null)
+            {
+                @TitleContent
+            }
+            else
+            {
+                <div class="sl-typography sl-typography-h6">@Instance.Title</div>
+            }
+        </div>
+        @if (Instance.Options.CloseButton)
+        {
+            <SlIconButton Icon="@Icons.Material.Filled.Close" Class="sl-dialog-close" OnClick="() => Instance.Cancel()" />
+        }
+    </div>
+}
+<div class="@Classes("sl-dialog-content", ContentClass)" style="@(ContentStyle ?? Style)">@DialogContent</div>
+@if (DialogActions is not null)
+{
+    <div class="sl-dialog-actions">@DialogActions</div>
+}
+
+@code {
+    [CascadingParameter] private IDialogInstance Instance { get; set; } = default!;
+
+    [Parameter] public RenderFragment? TitleContent { get; set; }
+    [Parameter] public RenderFragment? DialogContent { get; set; }
+    [Parameter] public RenderFragment? DialogActions { get; set; }
+    [Parameter] public string? ContentClass { get; set; }
+    [Parameter] public string? ContentStyle { get; set; }
+}

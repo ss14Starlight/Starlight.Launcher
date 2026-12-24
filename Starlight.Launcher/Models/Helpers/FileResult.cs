@@ -1,4 +1,4 @@
-using Starlight.Launcher.WebUI.Models.Helpers;
+using Starlight.Launcher.UI.Models.Helpers;
 
 namespace Starlight.Launcher.Models.Helpers;
 

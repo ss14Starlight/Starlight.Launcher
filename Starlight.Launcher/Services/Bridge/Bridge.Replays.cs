@@ -1,6 +1,6 @@
-using Starlight.Launcher.WebUI.Bridge;
-using Starlight.Launcher.WebUI.Models.Helpers;
-using Starlight.Launcher.WebUI.Models.Replays;
+using Starlight.Launcher.UI.Bridge;
+using Starlight.Launcher.UI.Models.Helpers;
+using Starlight.Launcher.UI.Models.Replays;
 
 namespace Starlight.Launcher.Services.Bridge;
 

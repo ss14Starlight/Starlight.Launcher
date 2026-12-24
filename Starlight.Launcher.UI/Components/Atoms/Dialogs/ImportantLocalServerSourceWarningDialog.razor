@@ -1,0 +1,26 @@
+@using Starlight.Launcher.UI.Localization
+@inherits LocalizedComponentBase
+
+<SlDialog>
+    <DialogContent>
+        <SlAlert Severity="Severity.Warning" Variant="Variant.Outlined" Dense="true" Class="mb-3">
+            @L["local-server-source-warning-body"]
+        </SlAlert>
+        <SlText Typo="Typo.body2" Class="sl-text-secondary">
+            @L.GetString("local-server-source-warning-hint")
+        </SlText>
+    </DialogContent>
+    <DialogActions>
+        <SlButton OnClick="Cancel">@L["local-server-source-warning-cancel"]</SlButton>
+        <SlButton Variant="Variant.Filled" Class="cta-btn-warning" OnClick="Confirm">
+            @L["local-server-source-warning-confirm"]
+        </SlButton>
+    </DialogActions>
+</SlDialog>
+
+@code {
+    [CascadingParameter] private IDialogInstance Dialog { get; set; } = default!;
+
+    private void Confirm() => Dialog.Close(DialogResult.Ok(true));
+    private void Cancel() => Dialog.Cancel();
+}

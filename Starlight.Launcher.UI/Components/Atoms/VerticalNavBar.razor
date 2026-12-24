@@ -1,0 +1,70 @@
+@using Starlight.Launcher.UI.Localization;
+@using Starlight.Launcher.UI.Bridge;
+@inject IBridge Bridge;
+@inject Starlight.Launcher.UI.Services.AppState State;
+
+@inherits LocalizedComponentBase
+
+<SlDrawerHeader>
+    <SlText Typo="Typo.h5" Class="ml-3">STARLIGHT</SlText>
+    <SlChip Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" Class="ml-2">
+        @Bridge.GetVersion()
+    </SlChip>
+</SlDrawerHeader>
+<SlNavMenu Class="pa-2">
+    <SlNavLink Icon="@Icons.Material.Filled.Home" Href="/">
+        @L["main-layout-home-tab"]
+    </SlNavLink>
+    <SlNavLink Icon="@Icons.Material.Filled.Computer" Href="/servers">
+        @L["main-layout-servers-tab"]
+    </SlNavLink>
+    <SlNavLink Icon="@Icons.Material.Filled.History" Href="/journal">
+        @L["main-layout-journal-tab"]
+    </SlNavLink>
+    <SlNavLink Icon="@Icons.Material.Filled.Group" Href="/friends">
+        @L["main-layout-friends-tab"]
+    </SlNavLink>
+    <SlNavLink Icon="@Icons.Material.Filled.Link" Href="/hub">
+        @L["main-layout-hub-tab"]
+    </SlNavLink>
+    <SlNavLink Icon="@Icons.Material.Filled.Terminal" Href="/local-server">
+        @L["main-layout-local-server-tab"]
+    </SlNavLink>
+    @if (_developerMode)
+    {
+        <SlNavLink Icon="@Icons.Material.Filled.DeveloperMode" Href="/development">
+            @L["main-layout-development-tab"]
+        </SlNavLink>
+    }
+    <SlNavLink Icon="@Icons.Material.Filled.Settings" Href="/settings">
+        @L["main-layout-settings-tab"]
+    </SlNavLink>
+</SlNavMenu>
+<SlSpacer />
+<BugReportButton NavLink="true" />
+<SlNavLink Icon="@Icons.Material.Filled.People" Href="/auth">
+    @L["main-layout-auth-tab"]
+</SlNavLink>
+
+@code {
+    private bool _developerMode;
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        _developerMode = Bridge.GetSettings().DeveloperMode;
+        State.OnChange += OnAppStateChanged;
+    }
+
+    private void OnAppStateChanged()
+    {
+        _developerMode = Bridge.GetSettings().DeveloperMode;
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    public override void Dispose()
+    {
+        base.Dispose();
+        State.OnChange -= OnAppStateChanged;
+    }
+}

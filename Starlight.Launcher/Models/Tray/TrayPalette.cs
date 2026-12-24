@@ -1,5 +1,5 @@
 using Avalonia.Media;
-using Starlight.Launcher.WebUI.Models.Settings;
+using Starlight.Launcher.UI.Models.Settings;
 
 namespace Starlight.Launcher.Models.Tray;
 

@@ -1,6 +1,12 @@
 hub-menu-title = Hub
 hub-menu-server-list-empty = Server list is empty.
+hub-menu-timeout = The NullLink server didn't respond in time. Check your connection and try again.
 hub-menu-server-adult-tag = 18+
 hub-menu-server-connect-button = Connect
 hub-menu-refresh = Refresh
 hub-menu-hide-adult = Hide 18+
+hub-menu-server-count = Servers: { $count }
+hub-menu-server-online = Online: { $count }
+hub-menu-server-status-ending = Round ending
+hub-menu-server-status-offline = Offline
+hub-menu-server-status-unknown = Unknown

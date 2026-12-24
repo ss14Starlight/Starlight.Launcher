@@ -9,6 +9,11 @@ public enum LauncherActivationKind
     DiscordAuth,
     SteamAuth,
     RedialWait,
+
+    /// <summary>
+    /// Payload is the version of the sender. Answered with <see cref="LauncherTakeOverReply"/>.
+    /// </summary>
+    AnnounceVersion,
 }
 
 public sealed record LauncherActivationMessage(LauncherActivationKind Kind, string? Payload = null, string? Reason = null)
@@ -18,6 +23,7 @@ public sealed record LauncherActivationMessage(LauncherActivationKind Kind, stri
 
     public static LauncherActivationMessage Ping() => new(LauncherActivationKind.Ping);
     public static LauncherActivationMessage RedialWait() => new(LauncherActivationKind.RedialWait);
+    public static LauncherActivationMessage AnnounceVersion(string version) => new(LauncherActivationKind.AnnounceVersion, version);
     public static LauncherActivationMessage Connect(Uri uri, string? reason = null) => new(LauncherActivationKind.Connect, uri.ToString(), reason);
     public static LauncherActivationMessage DiscordAuth(Uri uri) => new(LauncherActivationKind.DiscordAuth, uri.ToString());
     public static LauncherActivationMessage SteamAuth(Uri uri) => new(LauncherActivationKind.SteamAuth, uri.ToString());
@@ -34,6 +40,11 @@ public sealed record LauncherActivationMessage(LauncherActivationKind Kind, stri
             : "<redacted>";
     }
 }
+
+/// <summary>
+/// Answer of a running launcher to a newer one that has just been started.
+/// </summary>
+public sealed record LauncherTakeOverReply(bool Yield, int ProcessId);
 
 public static class LauncherUriRouter
 {

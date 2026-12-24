@@ -1,7 +1,7 @@
 using System.Runtime.InteropServices;
 using Starlight.Launcher.Services.Settings;
-using Starlight.Launcher.WebUI.Bridge;
-using Starlight.Launcher.WebUI.Models.LauncherUpdater;
+using Starlight.Launcher.UI.Bridge;
+using Starlight.Launcher.UI.Models.LauncherUpdater;
 
 namespace Starlight.Launcher.Services.Bridge;
 
@@ -28,12 +28,26 @@ public sealed partial class Bridge : IBridge
             Serilog.Log.Warning(e, "Failed to stop the local server before updating");
         }
 
+        await FlushUserDataAsync();
         await _settings.FlushPendingSavesAsync();
 
         if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows) || RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
-            LauncherUpdater.RunInstallerAndExit(downloadedPath, AppContext.BaseDirectory);
+            _launcherUpdater.RunInstallerAndExit(downloadedPath, AppContext.BaseDirectory);
         else
-            LauncherUpdater.RunInstallerAndExit(downloadedPath, LauncherUpdater.GetMacAppBundleRoot(AppContext.BaseDirectory));
+            _launcherUpdater.RunInstallerAndExit(downloadedPath, LauncherUpdater.GetMacAppBundleRoot(AppContext.BaseDirectory));
+    }
+
+    private async Task FlushUserDataAsync()
+    {
+        try
+        {
+            await Task.WhenAll(_journal.FlushAsync(), _gameData.FlushAsync(), _launchProfiles.FlushAsync())
+                .WaitAsync(TimeSpan.FromSeconds(5));
+        }
+        catch (Exception e)
+        {
+            Serilog.Log.Warning(e, "Failed to save journal, trusted files or launch profiles before updating");
+        }
     }
 
     public void CleanupOldInstallers() => _launcherUpdater.CleanupOldInstallers();

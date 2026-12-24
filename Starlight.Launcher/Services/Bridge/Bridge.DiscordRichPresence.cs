@@ -1,5 +1,5 @@
-using Starlight.Launcher.WebUI.Bridge;
-using Starlight.Launcher.WebUI.Models.DiscordRichPresence;
+using Starlight.Launcher.UI.Bridge;
+using Starlight.Launcher.UI.Models.DiscordRichPresence;
 
 namespace Starlight.Launcher.Services.Bridge;
 

@@ -1,0 +1,18 @@
+@typeparam T
+@inherits SlContainerComponent
+
+<div class="@Classes("sl-toggle-group", Disabled ? "sl-disabled" : null)" style="@Style" disabled="@Disabled">
+    <CascadingValue Value="this">@ChildContent</CascadingValue>
+</div>
+
+@code {
+    [Parameter] public T? Value { get; set; }
+    [Parameter] public EventCallback<T> ValueChanged { get; set; }
+    [Parameter] public Color Color { get; set; } = Color.Primary;
+    [Parameter] public bool CheckMark { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+
+    internal bool IsSelected(T value) => EqualityComparer<T>.Default.Equals(Value, value);
+
+    internal Task SelectAsync(T value) => IsSelected(value) ? Task.CompletedTask : ValueChanged.InvokeAsync(value);
+}

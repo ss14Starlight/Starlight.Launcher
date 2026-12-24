@@ -1,0 +1,54 @@
+@page "/"
+@using Starlight.Launcher.UI.Components.Atoms.ServerList
+@using Starlight.Launcher.UI.Localization
+
+@inherits LocalizedComponentBase
+
+
+<div class="home-content">
+    <SlStack Row="true" Spacing="2" Class="pa-2">
+        <SlButton StartIcon="@Icons.Material.Filled.Dns"
+                   Variant="Variant.Filled" Color="Color.Primary"
+                   OnClick="OpenDirectConnect">
+            @L["home-menu-dirrect-connect"]
+        </SlButton>
+        <SlButton StartIcon="@Icons.Material.Filled.Movie"
+                   Variant="Variant.Outlined"
+                   OnClick="LoadReplay">
+            @L["home-menu-load-replay"]
+        </SlButton>
+
+        <SlSpacer />
+
+        <SlTooltip Text="@(_reorderLocked ? L["home-menu-reorder-unlock"] : L["home-menu-reorder-lock"])">
+            <SlIconButton Icon="@(_reorderLocked ? Icons.Material.Filled.Lock : Icons.Material.Filled.LockOpen)"
+                           Variant="Variant.Outlined"
+                           Color="@(_reorderLocked ? Color.Primary : Color.Default)"
+                           OnClick="ToggleReorderLock" />
+        </SlTooltip>
+
+        <SlIconButton Icon="@Icons.Material.Filled.Refresh"
+                       Variant="Variant.Outlined"
+                       OnClick="RefreshServers" />
+    </SlStack>
+
+    @if (_favoriteServers.Count == 0)
+    {
+        <SlPaper Class="home-empty pa-4 d-flex align-center justify-center" Outlined="true" Elevation="0" Style="border-style: dashed;">
+            <SlText Typo="Typo.body2" Class="sl-text-secondary">@L["home-favorites-empty"]</SlText>
+        </SlPaper>
+    }
+
+    <div class="server-panel" hidden="@(_favoriteServers.Count == 0)" @ref="_panel">
+        @* Not virtualized: reordering needs every item in the DOM. *@
+        @foreach (var server in _favoriteServers)
+        {
+            <div @key="server.Address" data-reorder-key="@server.Address">
+                <ServerItem Data="server" Reorderable="@(!_reorderLocked)"
+                            IsInFavorites="@(_favoriteServers.Contains(server))"
+                            OnFavorites="async x => await HandleFavorite(x)" OnIgnore="HandleIgnore"
+                            CustomName="@_customNames.GetValueOrDefault(server.Address)" OnEdit="EditFavorite" />
+            </div>
+        }
+    </div>
+</div>

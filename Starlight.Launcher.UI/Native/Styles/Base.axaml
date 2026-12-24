@@ -1,0 +1,102 @@
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Styles.Resources>
+        <FontFamily x:Key="Heading">avares://Starlight.Launcher.UI/Assets/Fonts#Cormorant Garamond</FontFamily>
+        <FontFamily x:Key="Body">avares://Starlight.Launcher.UI/Assets/Fonts#Inter 18pt</FontFamily>
+        <FontFamily x:Key="Mono">Cascadia Code, Cascadia Mono, Consolas, DejaVu Sans Mono, monospace</FontFamily>
+    </Styles.Resources>
+
+    <Style Selector="Box.tag-body">
+        <Setter Property="Background" Value="{Paint 'bg'}" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'canvas-text'}" />
+        <Setter Property="TextElement.FontFamily" Value="{StaticResource Body}" />
+        <Setter Property="TextElement.FontSize" Value="14" />
+        <Setter Property="Css.LineHeight" Value="1.43" />
+        <Setter Property="Css.LetterSpacing" Value="0.0107" />
+    </Style>
+
+    <Style Selector=":is(Control).tag-b, :is(Control).tag-strong">
+        <Setter Property="TextElement.FontWeight" Value="Bold" />
+    </Style>
+
+    <Style Selector=":is(Control).tag-b, :is(Control).tag-strong, :is(Control).tag-span, :is(Control).tag-a, :is(Control).tag-code, :is(Control).tag-em">
+        <Setter Property="Css.Display" Value="Inline" />
+    </Style>
+
+    <Style Selector=":is(Control).tag-em">
+        <Setter Property="TextElement.FontStyle" Value="Italic" />
+    </Style>
+
+    <Style Selector=":is(Control).tag-h1">
+        <Setter Property="TextElement.FontSize" Value="28" />
+        <Setter Property="TextElement.FontWeight" Value="Bold" />
+    </Style>
+
+    <Style Selector=":is(Control).tag-h2">
+        <Setter Property="TextElement.FontSize" Value="21" />
+        <Setter Property="TextElement.FontWeight" Value="Bold" />
+    </Style>
+
+    <Style Selector=":is(Control).tag-h3">
+        <Setter Property="TextElement.FontSize" Value="16.4" />
+        <Setter Property="TextElement.FontWeight" Value="Bold" />
+    </Style>
+
+    <Style Selector=":is(Control).tag-h4">
+        <Setter Property="TextElement.FontSize" Value="14" />
+        <Setter Property="TextElement.FontWeight" Value="Bold" />
+    </Style>
+
+    <Style Selector=":is(Control).tag-a">
+        <Setter Property="TextElement.Foreground" Value="{Paint '#58a9f0'}" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+
+    <Style Selector=":is(Control).tag-button">
+        <Setter Property="Css.Display" Value="InlineFlex" />
+        <Setter Property="Css.Align" Value="Center" />
+        <Setter Property="Css.Justify" Value="Center" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Css.TextAlign" Value="Center" />
+    </Style>
+
+    <Style Selector=":is(Control).tag-pre">
+        <Setter Property="Css.WhiteSpace" Value="Pre" />
+        <Setter Property="TextElement.FontFamily" Value="{StaticResource Mono}" />
+    </Style>
+
+    <Style Selector=":is(Control).tag-code">
+        <Setter Property="TextElement.FontFamily" Value="{StaticResource Mono}" />
+    </Style>
+
+    <Style Selector=":is(Control).tag-table, :is(Control).tag-tbody">
+        <Setter Property="Css.Display" Value="Block" />
+        <Setter Property="Css.Width" Value="100%" />
+    </Style>
+
+    <Style Selector=":is(Control).tag-tr">
+        <Setter Property="Css.Display" Value="Flex" />
+    </Style>
+
+    <Style Selector=":is(Control).tag-td">
+        <Setter Property="Css.Grow" Value="1" />
+        <Setter Property="Css.Shrink" Value="1" />
+        <Setter Property="Css.Basis" Value="0" />
+        <Setter Property="Css.MinWidth" Value="0" />
+    </Style>
+
+    <Style Selector=":is(Control).tag-sl-textbox">
+        <Setter Property="Css.Grow" Value="1" />
+        <Setter Property="Css.Shrink" Value="1" />
+        <Setter Property="Css.Basis" Value="0" />
+        <Setter Property="Css.MinWidth" Value="0" />
+    </Style>
+
+    <Style Selector=":is(Control).tag-sl-icon">
+        <Setter Property="Css.Shrink" Value="0" />
+    </Style>
+
+    <Style Selector=":is(Control).tag-sl-spinner">
+        <Setter Property="Css.Shrink" Value="0" />
+        <Setter Property="Css.Width" Value="40" />
+    </Style>
+</Styles>

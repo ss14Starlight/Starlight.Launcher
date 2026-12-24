@@ -4,7 +4,7 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Starlight.Launcher.Models.Tray;
 using Starlight.Launcher.Services.Settings;
-using Starlight.Launcher.WebUI.Localization;
+using Starlight.Launcher.UI.Localization;
 
 namespace Starlight.Launcher.Services.Tray;
 

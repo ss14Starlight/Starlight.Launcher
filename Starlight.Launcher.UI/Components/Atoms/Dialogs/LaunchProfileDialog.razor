@@ -1,0 +1,49 @@
+@using Starlight.Launcher.UI.Localization
+
+@inherits LocalizedComponentBase
+
+<SlDialog>
+    <TitleContent>
+        <SlText Typo="Typo.h6">@L["launch-profile-dialog-title"]</SlText>
+        <SlText Typo="Typo.caption" Class="sl-text-secondary">@(ServerName ?? Address)</SlText>
+    </TitleContent>
+    <DialogContent>
+        <SlText Typo="Typo.body2" Class="sl-text-secondary mb-3">@L["launch-profile-dialog-description"]</SlText>
+
+        <SlSelect T="Guid?" @bind-Value="_accountId" Label="@L["launch-profile-dialog-account"]" Dense="true" Class="mb-3">
+            <SlSelectItem T="Guid?" Value="null">@L["launch-profile-dialog-account-current"]</SlSelectItem>
+            @foreach (var account in _bridge.GetLoginEntries())
+            {
+                <SlSelectItem @key="account.UserId" T="Guid?" Value="account.UserId">@account.Username</SlSelectItem>
+            }
+            @if (_accountMissing)
+            {
+                <SlSelectItem T="Guid?" Value="_existing!.AccountId">@L["launch-profile-dialog-account-missing"]</SlSelectItem>
+            }
+        </SlSelect>
+
+        @if (!OperatingSystem.IsMacOS())
+        {
+            <SlSelect T="bool?" @bind-Value="_compatMode" Label="@L["launch-profile-dialog-compat"]" Dense="true" Class="mb-3">
+                <SlSelectItem T="bool?" Value="null">@L["launch-profile-dialog-compat-default"]</SlSelectItem>
+                <SlSelectItem T="bool?" Value="true">@L["launch-profile-dialog-compat-on"]</SlSelectItem>
+                <SlSelectItem T="bool?" Value="false">@L["launch-profile-dialog-compat-off"]</SlSelectItem>
+            </SlSelect>
+        }
+
+        <SlTextField T="string" @bind-Value="_cvars" Label="@L["launch-profile-dialog-cvars"]"
+                      HelperText="@L["launch-profile-dialog-cvars-helper"]" Lines="4" Immediate="true" Class="mb-3" />
+
+        <SlTextField T="string" @bind-Value="_arguments" Label="@L["launch-profile-dialog-arguments"]"
+                      HelperText="@L["launch-profile-dialog-arguments-helper"]" Immediate="true" />
+    </DialogContent>
+    <DialogActions>
+        @if (_existing is not null)
+        {
+            <SlButton Color="Color.Error" OnClick="Reset">@L["launch-profile-dialog-reset"]</SlButton>
+        }
+        <SlSpacer />
+        <SlButton OnClick="Cancel">@L["general-cancel"]</SlButton>
+        <SlButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Save">@L["launch-profile-dialog-save"]</SlButton>
+    </DialogActions>
+</SlDialog>

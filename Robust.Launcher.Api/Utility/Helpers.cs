@@ -2,7 +2,9 @@ using System;
 using System.Buffers;
 using System.IO;
 using System.IO.Compression;
+using System.Net;
 using System.Net.Http;
+using System.Net.Http.Headers;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -38,9 +40,9 @@ public static class Helpers
         }
     }
 
-    public static async Task<T> AsJson<T>(this HttpContent content) where T : notnull
+    public static async Task<T> AsJson<T>(this HttpContent content, CancellationToken cancel = default) where T : notnull
     {
-        var str = await content.ReadAsStringAsync();
+        var str = await content.ReadAsStringAsync(cancel);
         return JsonSerializer.Deserialize<T>(str, JsonWebOptions)
             ?? throw new JsonException("AsJson: did not expect null response");
     }
@@ -114,46 +116,92 @@ public static class Helpers
     }
 
     public static async Task DownloadToStream(this HttpClient client, string uri, Stream stream,
-        DownloadProgressCallback? progress = null, CancellationToken cancel = default)
+        DownloadProgressCallback? progress = null, CancellationToken cancel = default, long maxSize = long.MaxValue)
         => await Task.Run(async () =>
             {
                 using var response = await client.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, cancel);
                 _ = response.EnsureSuccessStatusCode();
 
-                await using var contentStream = new ThrottledStream(new StallTimeoutStream(await response.Content.ReadAsStreamAsync(cancel)));
-                // await using var fileStream = new FileStream(filePath, FileMode.OpenOrCreate, FileAccess.Write, FileShare.ReadWrite, 4096, useAsync: true);
-                var totalLength = response.Content.Headers.ContentLength;
-                if (totalLength.HasValue)
+                await CopyResponse(response, stream, 0, progress, cancel, maxSize);
+            }, cancel);
+
+    /// <summary>
+    /// Downloads to the end of <paramref name="stream"/>, asking the server only for the part it doesn't have yet.
+    /// </summary>
+    public static async Task ResumeDownloadToStream(this HttpClient client, string uri, Stream stream,
+        DownloadProgressCallback? progress = null, CancellationToken cancel = default, long maxSize = long.MaxValue)
+        => await Task.Run(async () =>
+            {
+                var offset = stream.Length;
+
+                using var request = new HttpRequestMessage(HttpMethod.Get, uri);
+                if (offset > 0)
+                    request.Headers.Range = new RangeHeaderValue(offset, null);
+
+                using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancel);
+
+                if (offset > 0 && response.StatusCode == HttpStatusCode.RequestedRangeNotSatisfiable)
+                    return;
+
+                _ = response.EnsureSuccessStatusCode();
+
+                if (response.StatusCode != HttpStatusCode.PartialContent)
                 {
-                    progress?.Invoke(0, totalLength.Value);
+                    offset = 0;
+                    stream.SetLength(0);
+                }
+                else if (response.Content.Headers.ContentRange?.From != offset)
+                {
+                    stream.SetLength(0);
+                    throw new HttpRequestException("Server sent a different range than requested");
                 }
 
-                var totalRead = 0L;
-                var reads = 0L;
-                const int BufferLength = 4096;
-                var buffer = ArrayPool<byte>.Shared.Rent(BufferLength);
-                var isMoreToRead = true;
-
-                do
-                {
-                    var read = await contentStream.ReadAsync(buffer.AsMemory(0, BufferLength), cancel);
-                    if (read == 0)
-                    {
-                        isMoreToRead = false;
-                    }
-                    else
-                    {
-                        await stream.WriteAsync(buffer.AsMemory(0, read), cancel);
-
-                        reads++;
-                        totalRead += read;
-                        if (totalLength.HasValue && reads % 20 == 0)
-                        {
-                            progress?.Invoke(totalRead, totalLength.Value);
-                        }
-                    }
-                } while (isMoreToRead);
+                _ = stream.Seek(offset, SeekOrigin.Begin);
+                await CopyResponse(response, stream, offset, progress, cancel, maxSize);
             }, cancel);
+
+    private static async Task CopyResponse(HttpResponseMessage response, Stream stream, long offset,
+        DownloadProgressCallback? progress, CancellationToken cancel, long maxSize)
+    {
+        if (offset + response.Content.Headers.ContentLength > maxSize)
+            throw SizeLimitStream.CreateException(maxSize);
+
+        await using var contentStream = new SizeLimitStream(
+            new ThrottledStream(new StallTimeoutStream(await response.Content.ReadAsStreamAsync(cancel))),
+            maxSize - offset);
+        var totalLength = offset + response.Content.Headers.ContentLength;
+        if (totalLength.HasValue)
+        {
+            progress?.Invoke(offset, totalLength.Value);
+        }
+
+        const int BufferLength = 128 * 1024;
+        const int ProgressInterval = 80 * 1024;
+
+        var totalRead = offset;
+        var lastReported = offset;
+        var buffer = ArrayPool<byte>.Shared.Rent(BufferLength);
+
+        try
+        {
+            int read;
+            while ((read = await contentStream.ReadAsync(buffer.AsMemory(0, BufferLength), cancel)) > 0)
+            {
+                await stream.WriteAsync(buffer.AsMemory(0, read), cancel);
+
+                totalRead += read;
+                if (totalLength.HasValue && totalRead - lastReported >= ProgressInterval)
+                {
+                    lastReported = totalRead;
+                    progress?.Invoke(totalRead, totalLength.Value);
+                }
+            }
+        }
+        finally
+        {
+            ArrayPool<byte>.Shared.Return(buffer);
+        }
+    }
 
     public static void ChmodPlusX(string path)
     {

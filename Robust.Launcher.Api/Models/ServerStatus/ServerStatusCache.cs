@@ -19,10 +19,11 @@ namespace Robust.Launcher.Api.Models.ServerStatus;
 /// <summary>
 ///     Caches information pulled from servers and updates it asynchronously.
 /// </summary>
-public sealed class ServerStatusCache(HttpClient http, ILogger<ServerStatusCache> logger) : IServerSource
+public sealed class ServerStatusCache(HttpClient http, IWebProxy proxy, ILogger<ServerStatusCache> logger) : IServerSource
 {
     private readonly ConcurrentDictionary<string, CacheReg> _cachedData = new();
     private readonly HttpClient _http = http;
+    private readonly IWebProxy _proxy = proxy;
     private readonly ILogger<ServerStatusCache> _logger = logger;
 
     /// <summary>
@@ -36,6 +37,12 @@ public sealed class ServerStatusCache(HttpClient http, ILogger<ServerStatusCache
             serverAddress,
             static (addr, hub) => new CacheReg(hub != null ? new(addr, hub) : new(addr)),
             hubAddress).Data;
+
+    /// <summary>
+    ///     Gets the status of a server that is already known, without registering a new one.
+    /// </summary>
+    public ServerStatusData? FindStatus(string serverAddress)
+        => _cachedData.TryGetValue(serverAddress, out var reg) ? reg.Data : null;
 
     /// <summary>
     ///     Do the initial status update for a server status. This only acts once.
@@ -83,7 +90,7 @@ public sealed class ServerStatusCache(HttpClient http, ILogger<ServerStatusCache
     private static readonly TimeSpan _pingMaxAge = TimeSpan.FromMinutes(2);
     private static readonly SemaphoreSlim _pingGate = new(MaxConcurrentPings, MaxConcurrentPings);
 
-    private static async Task MeasurePing(ServerStatusData data, Uri address, CancellationToken cancel)
+    private async Task MeasurePing(ServerStatusData data, Uri address, CancellationToken cancel)
     {
         var api = UriHelper.GetServerApiAddress(address);
 
@@ -92,6 +99,12 @@ public sealed class ServerStatusCache(HttpClient http, ILogger<ServerStatusCache
         {
             using var pingCancel = CancellationTokenSource.CreateLinkedTokenSource(cancel);
             pingCancel.CancelAfter(_pingTimeout);
+
+            if (await Task.Run(() => IsProxied(api), pingCancel.Token).ConfigureAwait(false))
+            {
+                data.Ping = null;
+                return;
+            }
 
             var addresses = IPAddress.TryParse(api.DnsSafeHost, out var literal)
                 ? [literal]
@@ -122,6 +135,9 @@ public sealed class ServerStatusCache(HttpClient http, ILogger<ServerStatusCache
             _ = _pingGate.Release();
         }
     }
+
+    private bool IsProxied(Uri address)
+        => _proxy.GetProxy(address) is { } proxy && proxy != address;
 
     public bool TryInitialPing(ServerStatusData data)
     {
@@ -183,41 +199,22 @@ public sealed class ServerStatusCache(HttpClient http, ILogger<ServerStatusCache
                 return;
             }
 
-            await MeasurePing(data, parsedAddress, cancel);
-
-            var statusAddr = UriHelper.GetServerStatusAddress(parsedAddress);
-            data.Status = ServerStatusCode.FetchingStatus;
-
-            ServerApi.ServerStatus status;
+            using var pingCancel = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+            var ping = MeasurePing(data, parsedAddress, pingCancel.Token);
             try
             {
-                using (var linkedToken = CancellationTokenSource.CreateLinkedTokenSource(cancel))
-                {
-                    linkedToken.CancelAfter(TimeSpan.FromSeconds(5));
+                await FetchStatus(data, parsedAddress, http, cancel);
 
-                    using var response = await http.GetAsync(
-                        statusAddr,
-                        HttpCompletionOption.ResponseHeadersRead,
-                        linkedToken.Token);
-
-                    _ = response.EnsureSuccessStatusCode();
-
-                    status = await response.Content
-                        .ReadFromJsonAsync<ServerApi.ServerStatus>(linkedToken.Token)
-                        ?? throw new InvalidDataException();
-                }
-
-                cancel.ThrowIfCancellationRequested();
-            }
-            catch (Exception e) when (e is JsonException or HttpRequestException or InvalidDataException or IOException
-                                          or SocketException)
-            {
-                data.Status = ServerStatusCode.Offline;
+                // Status is already applied, so cancellation of a late ping must not turn server offline.
+                await ping.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
                 data.NotifyChanged();
-                return;
             }
-
-            ApplyStatus(data, status);
+            finally
+            {
+                // Ping must not outlive this update, otherwise it could overwrite results of the next one.
+                await pingCancel.CancelAsync();
+                await ping.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
+            }
         }
         catch (OperationCanceledException)
         {
@@ -225,6 +222,43 @@ public sealed class ServerStatusCache(HttpClient http, ILogger<ServerStatusCache
             data.Status = ServerStatusCode.Offline;
             data.NotifyChanged();
         }
+    }
+
+    private static async Task FetchStatus(ServerStatusData data, Uri address, HttpClient http, CancellationToken cancel)
+    {
+        var statusAddr = UriHelper.GetServerStatusAddress(address);
+        data.Status = ServerStatusCode.FetchingStatus;
+
+        ServerApi.ServerStatus status;
+        try
+        {
+            using (var linkedToken = CancellationTokenSource.CreateLinkedTokenSource(cancel))
+            {
+                linkedToken.CancelAfter(TimeSpan.FromSeconds(5));
+
+                using var response = await http.GetAsync(
+                    statusAddr,
+                    HttpCompletionOption.ResponseHeadersRead,
+                    linkedToken.Token);
+
+                _ = response.EnsureSuccessStatusCode();
+
+                status = await response.Content
+                    .ReadFromJsonAsync<ServerApi.ServerStatus>(linkedToken.Token)
+                    ?? throw new InvalidDataException();
+            }
+
+            cancel.ThrowIfCancellationRequested();
+        }
+        catch (Exception e) when (e is JsonException or HttpRequestException or InvalidDataException or IOException
+            or SocketException)
+        {
+            data.Status = ServerStatusCode.Offline;
+            data.NotifyChanged();
+            return;
+        }
+
+        ApplyStatus(data, status);
     }
 
     public static void ApplyStatus(ServerStatusData data, ServerApi.ServerStatus status)

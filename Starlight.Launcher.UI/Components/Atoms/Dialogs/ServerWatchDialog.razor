@@ -1,0 +1,37 @@
+@using Starlight.Launcher.UI.Localization
+
+@inherits LocalizedComponentBase
+
+<SlDialog>
+    <TitleContent>
+        <SlText Typo="Typo.h6">@L["server-watch-dialog-title"]</SlText>
+        <SlText Typo="Typo.caption" Class="sl-text-secondary">@(ServerName ?? Address)</SlText>
+    </TitleContent>
+    <DialogContent>
+        <SlText Typo="Typo.body2" Class="sl-text-secondary mb-3">@L["server-watch-dialog-description"]</SlText>
+
+        <SlSwitch @bind-Value="_onLobby" Color="Color.Primary" Label="@L["server-watch-dialog-lobby"]" />
+        <SlSwitch @bind-Value="_onNewRound" Color="Color.Primary" Label="@L["server-watch-dialog-new-round"]" />
+        <SlSwitch @bind-Value="_onSlotFree" Color="Color.Primary" Label="@L["server-watch-dialog-slot-free"]" />
+
+        <div class="d-flex align-center gap-3 mt-2">
+            <SlSwitch @bind-Value="_playersEnabled" Color="Color.Primary" Label="@L["server-watch-dialog-players"]" />
+            <SlNumericField @bind-Value="_playersThreshold" Disabled="!_playersEnabled"
+                             Min="1" Max="1000" Margin="Margin.Dense" Style="max-width: 110px" />
+        </div>
+
+        <SlDivider Class="my-3" />
+
+        <SlSwitch @bind-Value="_autoConnect" Color="Color.Success" Label="@L["server-watch-dialog-auto-connect"]" />
+        <SlText Typo="Typo.caption" Class="sl-text-secondary d-block">@L["server-watch-dialog-auto-connect-description"]</SlText>
+    </DialogContent>
+    <DialogActions>
+        @if (_existing is not null)
+        {
+            <SlButton Color="Color.Error" OnClick="Clear">@L["server-watch-dialog-clear"]</SlButton>
+        }
+        <SlSpacer />
+        <SlButton OnClick="Cancel">@L["general-cancel"]</SlButton>
+        <SlButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Save">@L["server-watch-dialog-save"]</SlButton>
+    </DialogActions>
+</SlDialog>

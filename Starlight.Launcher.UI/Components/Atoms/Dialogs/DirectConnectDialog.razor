@@ -1,0 +1,24 @@
+@using Starlight.Launcher.UI.Localization
+
+@inherits LocalizedComponentBase
+
+<SlDialog>
+    <DialogContent>
+        <SlTextField @bind-Value="_address"
+                      Label="@L["direct-connect-dialog-address"]"
+                      Placeholder="ss14://localhost"
+                      Immediate="true"
+                      AutoFocus="true"
+                      OnKeyDown="HandleKeyDown" />
+        <SlCheckBox @bind-Value="_addToFavorites"
+                     Label="@L["direct-connect-dialog-add-to-favorites"]"
+                     Class="mt-2" />
+    </DialogContent>
+    <DialogActions>
+        <SlButton OnClick="Cancel">@L["general-cancel"]</SlButton>
+        <SlButton Variant="Variant.Filled"
+                   Class="cta-btn-primary"
+                   Disabled="@(string.IsNullOrWhiteSpace(_address))"
+                   OnClick="Submit">@L["direct-connect-dialog-connect"]</SlButton>
+    </DialogActions>
+</SlDialog>

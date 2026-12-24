@@ -1,0 +1,25 @@
+<SlDialog>
+    <DialogContent>
+        <div class="sl-message">@Message</div>
+    </DialogContent>
+    <DialogActions>
+        @if (CancelText is not null)
+        {
+            <SlButton OnClick="() => Dialog.Cancel()">@CancelText</SlButton>
+        }
+        @if (NoText is not null)
+        {
+            <SlButton OnClick="() => Dialog.Close(DialogResult.Ok(false))">@NoText</SlButton>
+        }
+        <SlButton Color="Color.Primary" OnClick="() => Dialog.Close(DialogResult.Ok(true))">@YesText</SlButton>
+    </DialogActions>
+</SlDialog>
+
+@code {
+    [CascadingParameter] private IDialogInstance Dialog { get; set; } = default!;
+
+    [Parameter] public MarkupString Message { get; set; }
+    [Parameter] public string YesText { get; set; } = "OK";
+    [Parameter] public string? NoText { get; set; }
+    [Parameter] public string? CancelText { get; set; }
+}

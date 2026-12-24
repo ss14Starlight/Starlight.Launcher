@@ -21,9 +21,8 @@
 
 <p align="center">
   <img alt=".NET" src="https://img.shields.io/badge/.NET-11.0-512BD4?logo=dotnet">
-  <img alt="Avalonia" src="https://img.shields.io/badge/Shell-Avalonia-8B44AC?logo=avaloniaui&logoColor=white">
+  <img alt="Avalonia" src="https://img.shields.io/badge/Rendering-Avalonia-8B44AC?logo=avaloniaui&logoColor=white">
   <img alt="Blazor" src="https://img.shields.io/badge/UI-Blazor-5C2D91?logo=blazor">
-  <img alt="MudBlazor" src="https://img.shields.io/badge/Components-MudBlazor-594AE2">
   <img alt="Windows" src="https://img.shields.io/badge/Windows-0078D6">
   <img alt="macOS" src="https://img.shields.io/badge/macOS-000000?logo=apple&logoColor=white">
   <img alt="Linux" src="https://img.shields.io/badge/linux-000000?logo=linux&logoColor=white">
@@ -82,9 +81,8 @@ Created by the **Starlight Team**, it focuses on:
 ## 🛠 Built With
 
 - [.NET](https://dotnet.microsoft.com/) - core framework
-- [Avalonia](https://avaloniaui.net/) - cross-platform native shell (window, tray, dialogs)
-- [Blazor](https://learn.microsoft.com/aspnet/core/blazor/) - UI layer, hosted in-process
-- [MudBlazor](https://mudblazor.com/) - Material-inspired Blazor component library
+- [Avalonia](https://avaloniaui.net/) - window, tray and all UI rendering
+- [Blazor](https://learn.microsoft.com/aspnet/core/blazor/) - UI components, drawn as Avalonia controls by our own renderer (no web view)
 - [Serilog](https://serilog.net/) - structured logging across launcher and client
 - Space Station 14 Launcher API - server, hub and auth integration
 
@@ -94,7 +92,7 @@ Created by the **Starlight Team**, it focuses on:
 
 ### Requirements
 
-- **.NET SDK 11.0** _(currently in preview - final release expected November 2026)_
+- **.NET SDK 11.0**
 - **Visual Studio 2022–2026**, **JetBrains Rider**, or **VS Code** with the C# Dev Kit
 
 ### Build & run

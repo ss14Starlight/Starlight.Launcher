@@ -10,8 +10,9 @@ using Starlight.Launcher.Services.Discord;
 using Starlight.Launcher.Services.EngineManager;
 using Starlight.Launcher.Services.GameLaunch;
 using Starlight.Launcher.Services.Settings;
-using Starlight.Launcher.WebUI.Models.DiscordRichPresence;
-using Starlight.Launcher.WebUI.Models.Updater;
+using Starlight.Launcher.UI.Models.DiscordRichPresence;
+using Starlight.Launcher.UI.Models.Updater;
+using System.Diagnostics;
 using System.IO.Compression;
 using System.Numerics;
 using System.Runtime.InteropServices;
@@ -39,6 +40,8 @@ public sealed partial class Updater(IEngineManager engineManager, HttpClient htt
         TimeSpan.FromSeconds(20),
     ];
 
+    internal TimeSpan CheckpointInterval { get; init; } = TimeSpan.FromSeconds(5);
+
     private static readonly IDeserializer _resourceManifestDeserializer =
         new DeserializerBuilder()
             .WithNamingConvention(CamelCaseNamingConvention.Instance)
@@ -54,7 +57,7 @@ public sealed partial class Updater(IEngineManager engineManager, HttpClient htt
     // Note: these get updated from different threads. Observe responsibly.
     public UpdateStatus Status { get; private set; }
     public (long downloaded, long total, ProgressUnit unit)? Progress { get; private set; }
-    public long? Speed { get; private set; }
+    public long? ProgressBytes { get; private set; }
     public (int attempt, int max)? Retry { get; private set; }
 
     private readonly SemaphoreSlim _updateLock = new(1, 1);
@@ -65,11 +68,11 @@ public sealed partial class Updater(IEngineManager engineManager, HttpClient htt
 
     private volatile YieldingRun? _exclusive;
 
-    public Task<ContentLaunchInfo> RunUpdateForLaunchAsync(ServerBuildInformation buildInformation, CancellationToken cancel = default) => GuardUpdateAsync(() => RunUpdate(buildInformation, true, cancel), cancel);
+    public Task<ContentLaunchInfo> RunUpdateForLaunchAsync(ServerBuildInformation buildInformation, EngineLaunchTrust trust, CancellationToken cancel = default) => GuardUpdateAsync(() => RunUpdate(buildInformation, trust, true, cancel), cancel);
 
     public Task<ContentLaunchInfo> InstallContentBundleForLaunchAsync(ZipArchive archive, byte[] zipHash, ContentBundleMetadata metadata, CancellationToken cancel = default) => GuardUpdateAsync(() => InstallContentBundle(archive, zipHash, metadata, cancel), cancel);
 
-    public async Task<bool> TryPreloadAsync(ServerBuildInformation buildInformation, CancellationToken cancel)
+    public async Task<bool> TryPreloadAsync(ServerBuildInformation buildInformation, EngineLaunchTrust trust, CancellationToken cancel)
     {
         if (!_updateLock.Wait(0, cancel))
             return false;
@@ -88,7 +91,8 @@ public sealed partial class Updater(IEngineManager engineManager, HttpClient htt
                 return true;
             }
 
-            _ = await RunUpdate(buildInformation, false, run.Cts.Token);
+            using var background = DownloadThrottle.EnterBackground();
+            _ = await RunUpdate(buildInformation, trust, false, run.Cts.Token);
             return true;
         }
         catch (ForeignEngineSourceException e)
@@ -96,13 +100,42 @@ public sealed partial class Updater(IEngineManager engineManager, HttpClient htt
             Log.Debug(e, "Preload of {ForkId}/{Version} stopped at a foreign engine", buildInformation.ForkId, buildInformation.Version);
             return true;
         }
+        catch (InsecureEngineException e)
+        {
+            Log.Debug(e, "Preload of {ForkId}/{Version} stopped at an insecure engine", buildInformation.ForkId, buildInformation.Version);
+            return true;
+        }
         finally
         {
             _preload = null;
             Status = UpdateStatus.Ready;
             Progress = null;
-            Speed = null;
+            ProgressBytes = null;
             Retry = null;
+            _ = _updateLock.Release();
+            run.Done.SetResult();
+            run.Cts.Dispose();
+        }
+    }
+
+    /// <summary>
+    /// Returns unused space of the content DB to the disk, unless an update is running.
+    /// </summary>
+    public async Task TryCompactContentAsync(CancellationToken cancel)
+    {
+        if (!_updateLock.Wait(0, cancel))
+            return;
+
+        var run = new YieldingRun(CancellationTokenSource.CreateLinkedTokenSource(cancel));
+        _preload = run;
+
+        try
+        {
+            await _manager.Compact(run.Cts.Token);
+        }
+        finally
+        {
+            _preload = null;
             _ = _updateLock.Release();
             run.Done.SetResult();
             run.Cts.Dispose();
@@ -174,7 +207,7 @@ public sealed partial class Updater(IEngineManager engineManager, HttpClient htt
             Status = UpdateStatus.Ready;
             return ret;
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException e) when (!NetworkTimeout.IsTimeout(e))
         {
             throw;
         }
@@ -187,7 +220,7 @@ public sealed partial class Updater(IEngineManager engineManager, HttpClient htt
         finally
         {
             Progress = null;
-            Speed = null;
+            ProgressBytes = null;
             Retry = null;
             _presence.SetActive(PresenceState.DownloadingContent, false);
             _ = _updateLock.Release();
@@ -196,10 +229,13 @@ public sealed partial class Updater(IEngineManager engineManager, HttpClient htt
 
     private async Task<ContentLaunchInfo> RunUpdate(
         ServerBuildInformation buildInfo,
+        EngineLaunchTrust trust,
         bool interactive,
         CancellationToken cancel)
     {
         Status = UpdateStatus.CheckingClientUpdate;
+
+        await EnsureEngineAllowedAsync(buildInfo.EngineVersion, trust, interactive, cancel);
 
         // Both content downloading and engine downloading MAY need the manifest.
         // So use a Lazy<Task<T>> to avoid loading it twice.
@@ -217,7 +253,23 @@ public sealed partial class Updater(IEngineManager engineManager, HttpClient htt
 
         await Task.Run(() => CullOldContentVersions(con), CancellationToken.None);
 
-        return await InstallEnginesForVersion(con, moduleManifest, versionRowId, interactive, cancel);
+        return await InstallEnginesForVersion(con, moduleManifest, versionRowId, trust, interactive, cancel);
+    }
+
+    // Asked before downloading any content, so nobody waits for a download only to be refused afterwards.
+    private async Task EnsureEngineAllowedAsync(string? engineVersion, EngineLaunchTrust trust, bool interactive, CancellationToken cancel)
+    {
+        if (string.IsNullOrEmpty(engineVersion))
+            return;
+
+        _ = await RetryTransientAsync(
+            async () =>
+            {
+                await _engineManager.EnsureEngineAllowedAsync(engineVersion, trust, interactive, cancel);
+                return true;
+            },
+            null,
+            cancel);
     }
 
     private async Task<ContentLaunchInfo> InstallContentBundle(
@@ -226,6 +278,10 @@ public sealed partial class Updater(IEngineManager engineManager, HttpClient htt
         ContentBundleMetadata metadata,
         CancellationToken cancel)
     {
+        Status = UpdateStatus.CheckingClientUpdate;
+
+        await EnsureEngineAllowedAsync(metadata.EngineVersion, EngineLaunchTrust.AskPlayer, true, cancel);
+
         await using var con = _manager.GetSqliteConnection();
 
         Status = UpdateStatus.LoadingContentBundle;
@@ -236,8 +292,6 @@ public sealed partial class Updater(IEngineManager engineManager, HttpClient htt
 
         var versionId = await Task.Run(async () =>
         {
-            await using var transaction = con.BeginTransaction();
-
             // The launcher interprets a "content bundle" zip differently from one loaded via server download.
             // As such, we must keep these distinct in the database, even if the file is the same.
             // We do this by just doing another unique transformation on the hash.
@@ -256,6 +310,20 @@ public sealed partial class Updater(IEngineManager engineManager, HttpClient htt
                 new ServerBuildInformation { Hash = transformedZipHashHex }
             );
 
+            long? baseBuildId = null;
+            if (existing == null && metadata.BaseBuild is not null)
+            {
+                Log.Debug("Content bundle has base build info, downloading...");
+
+                baseBuildId = await TouchOrDownloadContentUpdateTransacted(
+                    metadata.GetBaseBuildInformation(),
+                    con,
+                    moduleManifest,
+                    cancel);
+            }
+
+            await using var transaction = con.BeginTransaction();
+
             long versionId;
             if (existing == null)
             {
@@ -272,22 +340,9 @@ public sealed partial class Updater(IEngineManager engineManager, HttpClient htt
 
                 Log.Debug("Did not already have this content bundle, ingesting as new version {Version}", versionId);
 
-                long? baseBuildId = null;
-                if (metadata.BaseBuild is not null)
+                if (baseBuildId is not null)
                 {
-                    Log.Debug("Content bundle has base build info, downloading...");
-
-                    // We have a base build to download.
-                    // Copy it into the new AnonymousContentBundle version before loading the rest of the zip contents.
-                    baseBuildId = await TouchOrDownloadContentUpdate(
-                        metadata.GetBaseBuildInformation(),
-                        con,
-                        moduleManifest,
-                        new TransactedDownloadState(),
-                        cancel
-                    );
-
-                    // Copy base build manifest into new version
+                    // Copy base build manifest into new version before loading the rest of the zip contents.
                     _ = con.Execute(
                         @"INSERT INTO ContentManifest (VersionId, Path, ContentId)
                         SELECT @NewVersion, Path, ContentId
@@ -339,13 +394,14 @@ public sealed partial class Updater(IEngineManager engineManager, HttpClient htt
             return versionId;
         }, CancellationToken.None);
 
-        return await InstallEnginesForVersion(con, moduleManifest, versionId, true, cancel);
+        return await InstallEnginesForVersion(con, moduleManifest, versionId, EngineLaunchTrust.AskPlayer, true, cancel);
     }
 
     private async Task<ContentLaunchInfo> InstallEnginesForVersion(
         SqliteConnection con,
         Lazy<Task<EngineModuleManifest>> moduleManifest,
         long versionRowId,
+        EngineLaunchTrust trust,
         bool interactive,
         CancellationToken cancel)
     {
@@ -357,36 +413,57 @@ public sealed partial class Updater(IEngineManager engineManager, HttpClient htt
                 "SELECT ModuleName, moduleVersion FROM ContentEngineDependency WHERE VersionId = @Version",
                 new { Version = versionRowId })];
 
+            var robustIndex = Array.FindIndex(modules, m => m.Item1 == "Robust");
+            if (robustIndex < 0)
+                throw new UpdateException("Content version has no engine dependency!");
+
+            // Engine version may change here due to manifest version redirects.
+            var engineVersion = await RetryTransientAsync(
+                () => InstallEngineVersionIfMissing(modules[robustIndex].Item2, trust, interactive, cancel),
+                null,
+                cancel);
+            modules[robustIndex] = ("Robust", engineVersion);
+
             for (var index = 0; index < modules.Length; index++)
             {
-                var (name, version) = modules[index];
-                if (name == "Robust")
-                {
-                    // Engine version may change here due to manifest version redirects.
-                    var newEngineVersion = await RetryTransientAsync(
-                        () => InstallEngineVersionIfMissing(version, interactive, cancel),
-                        null,
-                        cancel);
-                    modules[index] = (name, newEngineVersion);
-                }
-                else
-                {
-                    _ = await RetryTransientAsync(
-                        async () =>
-                        {
-                            Status = UpdateStatus.DownloadingEngineModules;
+                if (index == robustIndex)
+                    continue;
 
-                            var manifest = await moduleManifest.Value;
-                            return await _engineManager.DownloadModuleIfNecessary(
-                                name,
-                                version,
-                                manifest,
-                                DownloadProgressCallback,
-                                cancel);
-                        },
-                        () => moduleManifest = ResetIfFaulted(moduleManifest, cancel),
-                        cancel);
-                }
+                var (name, storedVersion) = modules[index];
+                var version = await RetryTransientAsync(
+                    async () =>
+                    {
+                        Status = UpdateStatus.DownloadingEngineModules;
+
+                        var manifest = await moduleManifest.Value;
+
+                        // Stored version may be outdated: module could get a fixed release or a redirect since then.
+                        var resolved = IEngineManager.ResolveEngineModuleVersion(manifest, name, engineVersion);
+
+                        _ = await _engineManager.DownloadModuleIfNecessary(
+                            name,
+                            resolved,
+                            manifest,
+                            trust,
+                            DownloadProgressCallback,
+                            interactive,
+                            cancel);
+                        return resolved;
+                    },
+                    () => moduleManifest = ResetIfFaulted(moduleManifest, cancel),
+                    cancel);
+
+                modules[index] = (name, version);
+                if (version == storedVersion)
+                    continue;
+
+                Log.Information("Module {ModuleName} resolved to {ModuleVersion}, was {OldModuleVersion}", name, version, storedVersion);
+
+                // Engine culling deletes everything not listed in this table, including what was just installed.
+                _ = con.Execute(
+                    @"UPDATE ContentEngineDependency SET ModuleVersion = @ModVersion
+                        WHERE VersionId = @Version AND ModuleName = @ModName",
+                    new { Version = versionRowId, ModName = name, ModVersion = version });
             }
         }
 
@@ -427,7 +504,7 @@ public sealed partial class Updater(IEngineManager engineManager, HttpClient htt
                     kind, delay, i + 2, maxAttempts);
 
                 Progress = null;
-                Speed = null;
+                ProgressBytes = null;
                 Retry = (i + 2, maxAttempts);
                 Status = UpdateStatus.RetryingDownload;
 
@@ -466,8 +543,8 @@ public sealed partial class Updater(IEngineManager engineManager, HttpClient htt
 
         var settings = _settings.GetSettings();
 
-        var maxVersions = settings.MaxVersionsToKeep;
-        var maxForkVersions = settings.MaxForkVersionsToKeep;
+        var maxVersions = Math.Max(1, settings.MaxVersionsToKeep);
+        var maxForkVersions = Math.Max(1, settings.MaxForkVersionsToKeep);
 
         var versions = con.Query<ContentVersion>("SELECT * FROM ContentVersion ORDER BY LastUsed DESC").ToArray();
 
@@ -528,6 +605,20 @@ public sealed partial class Updater(IEngineManager engineManager, HttpClient htt
         }
 
         tx.Commit();
+
+        CullPartialZips(settings);
+
+        if (usedVersions.Count > 0)
+            return;
+
+        try
+        {
+            ContentManager.ReleaseFreePages(con);
+        }
+        catch (Exception e)
+        {
+            Log.Warning(e, "Failed to shrink content DB after culling");
+        }
     }
 
     private static ContentVersion? CheckExisting(SqliteConnection con, ServerBuildInformation buildInfo)
@@ -620,66 +711,34 @@ public sealed partial class Updater(IEngineManager engineManager, HttpClient htt
         Lazy<Task<EngineModuleManifest>> moduleManifest,
         CancellationToken cancel)
     {
-        await using var transaction = con.BeginTransaction();
-
-        var transactedState = new TransactedDownloadState();
+        await using var state = new TransactedDownloadState(con);
 
         long versionId;
         try
         {
-            versionId = await TouchOrDownloadContentUpdate(buildInfo, con, moduleManifest, transactedState, cancel);
+            versionId = await TouchOrDownloadContentUpdate(buildInfo, con, moduleManifest, state, cancel);
         }
         // Avoid catching SQLite exceptions.
         // Those probably indicate it's unsafe for us to go any further so avoid making anything worse.
         catch (Exception e) when (e is not SqliteException)
         {
-            if (transactedState.DownloadedContentEntries.Count == 0)
+            if (state.UnsavedContentEntries.Count > 0)
             {
-                // Nothing was downloaded. No point saving anything, just go on as normal.
-                throw;
+                Status = UpdateStatus.CommittingDownload;
+
+                Log.Error(
+                    "Exception occured while downloading, saving {InterruptedCount} more blobs as interrupted",
+                    state.UnsavedContentEntries.Count);
+
+                state.Checkpoint();
             }
-
-            Status = UpdateStatus.CommittingDownload;
-
-            Log.Error(
-                "Exception occured while downloading, saving {InterruptedCount} blobs as interrupted",
-                transactedState.DownloadedContentEntries.Count);
-
-            SaveInterruptedDownload(con, transactedState);
-            ClearIncompleteTransactedState(con, transactedState);
-
-            transaction.Commit();
 
             throw;
         }
 
-        transaction.Commit();
+        state.Complete();
 
         return versionId;
-    }
-
-    private static void SaveInterruptedDownload(SqliteConnection con, TransactedDownloadState state)
-    {
-        var interruptedId = con.ExecuteScalar<long>("""
-            INSERT INTO InterruptedDownload (Added)
-            VALUES (datetime('now'))
-            RETURNING Id
-            """);
-
-        foreach (var contentId in state.DownloadedContentEntries)
-        {
-            _ = con.Execute("""
-                INSERT INTO InterruptedDownloadContent(InterruptedDownloadId, ContentId)
-                VALUES (@DownloadId, @ContentId)
-                """,
-                new { DownloadId = interruptedId, ContentId = contentId });
-        }
-    }
-
-    private static void ClearIncompleteTransactedState(SqliteConnection con, TransactedDownloadState state)
-    {
-        if (state.MadeContentVersion is { } contentVersion)
-            _ = con.Execute("DELETE FROM ContentVersion WHERE Id = @Id", new { Id = contentVersion });
     }
 
     private static async Task<long> DuplicateExistingVersion(
@@ -814,28 +873,23 @@ public sealed partial class Updater(IEngineManager engineManager, HttpClient htt
     {
         // Don't have this version, download it.
 
-        var versionId = con.ExecuteScalar<long>(
-            @"INSERT INTO ContentVersion(Hash, ForkId, ForkVersion, LastUsed, ZipHash)
-                VALUES (zeroblob(32), @ForkId, @Version, datetime('now'), NULL)
-                RETURNING Id",
-            new
-            {
-                buildInfo.ForkId,
-                buildInfo.Version
-            });
-
-        // Store the created version ID so we can manually delete it later if necessary.
-        state.MadeContentVersion = versionId;
-
+        long versionId;
         byte[] manifestHash;
         if (!string.IsNullOrEmpty(buildInfo.ManifestUrl)
             && !string.IsNullOrEmpty(buildInfo.ManifestDownloadUrl)
             && !string.IsNullOrEmpty(buildInfo.ManifestHash))
         {
-            manifestHash = await ManifestDownloadNewVersion(buildInfo, con, versionId, state, cancel);
+            var manifest = await ManifestDownloadContent(buildInfo, con, state, cancel);
+
+            versionId = InsertNewVersion(con, buildInfo);
+            ManifestFillContentManifest(con, versionId, manifest);
+            manifestHash = manifest.ManifestHash;
+
+            Debug.Assert(GenerateContentManifestHash(con, versionId).AsSpan().SequenceEqual(manifestHash));
         }
         else if (!string.IsNullOrEmpty(buildInfo.DownloadUrl))
         {
+            versionId = InsertNewVersion(con, buildInfo);
             manifestHash = await ZipDownloadNewVersion(buildInfo, con, versionId, cancel);
         }
         else
@@ -855,6 +909,17 @@ public sealed partial class Updater(IEngineManager engineManager, HttpClient htt
 
         return versionId;
     }
+
+    private static long InsertNewVersion(SqliteConnection con, ServerBuildInformation buildInfo)
+        => con.ExecuteScalar<long>(
+            @"INSERT INTO ContentVersion(Hash, ForkId, ForkVersion, LastUsed, ZipHash)
+                VALUES (zeroblob(32), @ForkId, @Version, datetime('now'), NULL)
+                RETURNING Id",
+            new
+            {
+                buildInfo.ForkId,
+                buildInfo.Version
+            });
 
     private static async Task ResolveContentDependencies(
         SqliteConnection con,
@@ -993,12 +1058,13 @@ public sealed partial class Updater(IEngineManager engineManager, HttpClient htt
 
     private async Task CullEngineVersionsMaybe(SqliteConnection contentConnection) => await _engineManager.DoEngineCullMaybeAsync(contentConnection);
 
-    private async Task<string> InstallEngineVersionIfMissing(string engineVer, bool interactive, CancellationToken cancel)
+    private async Task<string> InstallEngineVersionIfMissing(string engineVer, EngineLaunchTrust trust, bool interactive, CancellationToken cancel)
     {
         Status = UpdateStatus.DownloadingEngineVersion;
-        var (changedVersion, _) = await _engineManager.DownloadEngineIfNecessary(engineVer, DownloadProgressCallback, interactive, cancel);
+        var (changedVersion, _) = await _engineManager.DownloadEngineIfNecessary(engineVer, trust, DownloadProgressCallback, interactive, cancel);
 
         Progress = null;
+        ProgressBytes = null;
         return changedVersion;
     }
 
@@ -1047,9 +1113,51 @@ public sealed partial class Updater(IEngineManager engineManager, HttpClient htt
         public readonly TaskCompletionSource Done = new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
 
-    private sealed class TransactedDownloadState
+    private sealed class TransactedDownloadState(SqliteConnection con) : IAsyncDisposable
     {
-        public readonly List<long> DownloadedContentEntries = [];
-        public long? MadeContentVersion;
+        public readonly List<long> UnsavedContentEntries = [];
+
+        private SqliteTransaction _transaction = con.BeginTransaction();
+        private long? _interruptedId;
+
+        /// <summary>
+        /// Commits blobs downloaded so far, marked as an interrupted download so that they are not garbage collected.
+        /// Must not be called with a content version in progress or with a blob open for writing.
+        /// </summary>
+        public void Checkpoint()
+        {
+            if (UnsavedContentEntries.Count == 0)
+                return;
+
+            _interruptedId ??= con.ExecuteScalar<long>("""
+                INSERT INTO InterruptedDownload (Added)
+                VALUES (datetime('now'))
+                RETURNING Id
+                """);
+
+            foreach (var contentId in UnsavedContentEntries)
+            {
+                _ = con.Execute("""
+                    INSERT INTO InterruptedDownloadContent(InterruptedDownloadId, ContentId)
+                    VALUES (@DownloadId, @ContentId)
+                    """,
+                    new { DownloadId = _interruptedId, ContentId = contentId });
+            }
+
+            _transaction.Commit();
+            _transaction.Dispose();
+            UnsavedContentEntries.Clear();
+            _transaction = con.BeginTransaction();
+        }
+
+        public void Complete()
+        {
+            if (_interruptedId is { } id)
+                _ = con.Execute("DELETE FROM InterruptedDownload WHERE Id = @Id", new { Id = id });
+
+            _transaction.Commit();
+        }
+
+        public ValueTask DisposeAsync() => _transaction.DisposeAsync();
     }
 }

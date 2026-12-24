@@ -1,0 +1,24 @@
+@inherits SlContainerComponent
+
+<div class="@Classes("sl-list-item", "sl-clickable", Disabled ? "sl-disabled" : null)" style="@Style" tabindex="0" disabled="@Disabled" @onclick="ClickAsync" @onclick:stopPropagation="true">
+    @if (Icon is not null)
+    {
+        <SlIcon Icon="@Icon" Color="IconColor" Class="sl-list-item-icon" />
+    }
+    @ChildContent
+</div>
+
+@code {
+    [CascadingParameter] private SlMenu Menu { get; set; } = default!;
+
+    [Parameter] public string? Icon { get; set; }
+    [Parameter] public Color IconColor { get; set; } = Color.Inherit;
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public EventCallback<MouseEventArgs> OnClick { get; set; }
+
+    private Task ClickAsync(MouseEventArgs e)
+    {
+        Menu.Close();
+        return OnClick.InvokeAsync(e);
+    }
+}

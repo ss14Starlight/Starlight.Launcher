@@ -5,9 +5,11 @@ using Robust.Launcher.Api.Models.ContentManagement;
 using Robust.Launcher.Api.Utility;
 using Serilog;
 using SharpZstd.Interop;
-using Starlight.Launcher.WebUI.Models.Updater;
+using Starlight.Launcher.UI.Models.Settings;
+using Starlight.Launcher.UI.Models.Updater;
 using System.Diagnostics;
 using System.IO.Compression;
+using System.Security.Cryptography;
 using static Robust.Launcher.Api.Utility.Helpers;
 
 namespace Starlight.Launcher.Services;
@@ -19,35 +21,105 @@ namespace Starlight.Launcher.Services;
 
 public sealed partial class Updater
 {
+    private const long MaxZipSize = 4L * 1024 * 1024 * 1024;
+    private const string PartialZipExtension = ".zip.part";
+
     private async Task<byte[]> ZipDownloadNewVersion(
         ServerBuildInformation buildInfo,
         SqliteConnection con,
         long versionId,
         CancellationToken cancel)
     {
-        // Temp file to download zip into.
-        await using var tempFile = TempFile.CreateTempFile();
+        // Without a known hash there is no way to tell whether a partial file belongs to this download.
+        var partialPath = GetPartialZipPath(_settings.GetSettings().DirPartialDownloads, buildInfo.Hash);
 
-        var zipHash = await ZipUpdateDownloadContent(tempFile, buildInfo, cancel);
+        byte[] manifestHash;
+        await using (var file = partialPath is null ? TempFile.CreateTempFile() : OpenPartialZip(partialPath))
+        {
+            manifestHash = await ZipDownloadNewVersion(file, buildInfo, con, versionId, cancel);
+        }
+
+        if (partialPath is not null)
+            TryDeletePartialZip(partialPath);
+
+        return manifestHash;
+    }
+
+    private async Task<byte[]> ZipDownloadNewVersion(
+        FileStream file,
+        ServerBuildInformation buildInfo,
+        SqliteConnection con,
+        long versionId,
+        CancellationToken cancel)
+    {
+        var zipHash = await ZipUpdateDownloadContent(file, buildInfo, cancel);
 
         _ = con.Execute("UPDATE ContentVersion SET ZipHash=@ZipHash WHERE Id=@Version",
             new { ZipHash = zipHash, Version = versionId });
 
         Status = UpdateStatus.LoadingIntoDb;
 
-        _ = tempFile.Seek(0, SeekOrigin.Begin);
+        _ = file.Seek(0, SeekOrigin.Begin);
 
         // File downloaded, time to dump this into the DB.
 
-        var zip = new ZipArchive(tempFile, ZipArchiveMode.Read, leaveOpen: true);
+        var zip = new ZipArchive(file, ZipArchiveMode.Read, leaveOpen: true);
 
+        CheckZipEntrySizes(zip);
         ZipIngest(con, versionId, zip, false, cancel);
 
         return GenerateContentManifestHash(con, versionId);
     }
 
+    internal static string? GetPartialZipPath(string directory, string? hash)
+        => hash is { Length: SHA256.HashSizeInBytes * 2 } && hash.All(char.IsAsciiHexDigit)
+            ? Path.Combine(directory, hash.ToUpperInvariant() + PartialZipExtension)
+            : null;
+
+    private static FileStream OpenPartialZip(string path)
+    {
+        _ = Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        return new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+    }
+
+    private static void TryDeletePartialZip(string path)
+    {
+        try
+        {
+            File.Delete(path);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Log.Warning(e, "Failed to delete partial download {Path}", path);
+        }
+    }
+
+    private static void CullPartialZips(AppSettings settings)
+    {
+        var directory = new DirectoryInfo(settings.DirPartialDownloads);
+        if (!directory.Exists)
+            return;
+
+        var threshold = DateTime.UtcNow - TimeSpan.FromHours(settings.InterruptibleDownloadKeepHours);
+        foreach (var file in directory.EnumerateFiles("*" + PartialZipExtension))
+        {
+            if (file.LastWriteTimeUtc < threshold)
+                TryDeletePartialZip(file.FullName);
+        }
+    }
+
     /// <summary>
-    /// Download content zip to the specified file and verify hash.
+    /// Validates unpacked sizes. ZipArchive never unpacks more than the declared size, so it can be trusted here.
+    /// </summary>
+    internal static void CheckZipEntrySizes(ZipArchive zip)
+    {
+        var total = 0L;
+        foreach (var entry in zip.Entries)
+            total = CheckBlobSize(entry.Length, entry.CompressedLength, total);
+    }
+
+    /// <summary>
+    /// Download content zip to the specified file, continuing from what it already has, and verify hash.
     /// </summary>
     /// <returns>
     /// File hash in case the server didn't provide one.
@@ -61,11 +133,24 @@ public sealed partial class Updater
 
         Log.Information("Downloading content update from {ContentDownloadUrl}", buildInformation.DownloadUrl);
 
-        await _http.DownloadToStream(
-            buildInformation.DownloadUrl!,
-            file,
-            DownloadProgressCallback,
-            cancel);
+        var resumed = file.Length > 0;
+        if (resumed)
+            Log.Information("Resuming the download from {Downloaded} bytes", file.Length);
+
+        try
+        {
+            await _http.ResumeDownloadToStream(
+                buildInformation.DownloadUrl!,
+                file,
+                DownloadProgressCallback,
+                cancel,
+                MaxZipSize);
+        }
+        catch (Exception e) when (e is UpdateException or InvalidDataException)
+        {
+            file.SetLength(0);
+            throw;
+        }
 
         file.Position = 0;
 
@@ -79,6 +164,14 @@ public sealed partial class Updater
         var newFileHashString = Convert.ToHexString(hash);
         if (buildInformation.Hash is { } expectHash && !expectHash.Equals(newFileHashString, StringComparison.OrdinalIgnoreCase))
         {
+            file.SetLength(0);
+
+            if (resumed)
+            {
+                Log.Warning("Resumed download has a wrong hash, downloading from scratch");
+                return await ZipUpdateDownloadContent(file, buildInformation, cancel);
+            }
+
             throw new InvalidOperationException(
                 $"Hash mismatch. Expected: {expectHash}, got: {newFileHashString}");
         }

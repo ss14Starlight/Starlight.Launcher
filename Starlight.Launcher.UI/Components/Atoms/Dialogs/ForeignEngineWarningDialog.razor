@@ -1,0 +1,31 @@
+@using Starlight.Launcher.UI.Localization
+@using Starlight.Launcher.UI.Models.Data
+@inherits LocalizedComponentBase
+
+<SlDialog>
+    <DialogContent>
+        <SlAlert Severity="Severity.Warning" Variant="Variant.Outlined" Dense="true" Class="mb-3">
+            @L.GetString("foreign-engine-dialog-body",
+                ("version", Warning.EngineVersion),
+                ("cdn", Warning.CdnName),
+                ("preferred", Warning.PreferredCdnName))
+        </SlAlert>
+        <SlText Typo="Typo.body2" Class="sl-text-secondary">
+            @L["foreign-engine-dialog-hint"]
+        </SlText>
+    </DialogContent>
+    <DialogActions>
+        <SlButton OnClick="Cancel">@L["foreign-engine-dialog-cancel"]</SlButton>
+        <SlButton Variant="Variant.Filled" Class="cta-btn-warning" OnClick="Confirm">
+            @L["foreign-engine-dialog-confirm"]
+        </SlButton>
+    </DialogActions>
+</SlDialog>
+
+@code {
+    [CascadingParameter] private IDialogInstance Dialog { get; set; } = default!;
+    [Parameter, EditorRequired] public ForeignEngineWarning Warning { get; set; } = default!;
+
+    private void Confirm() => Dialog.Close(DialogResult.Ok(true));
+    private void Cancel() => Dialog.Cancel();
+}

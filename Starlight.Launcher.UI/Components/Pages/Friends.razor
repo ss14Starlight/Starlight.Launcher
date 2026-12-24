@@ -1,0 +1,146 @@
+@page "/friends"
+@using Starlight.Launcher.UI.Localization
+@using Starlight.Launcher.UI.Models.Friends
+
+@implements IDisposable
+@inherits LocalizedComponentBase
+
+<div class="friends-page">
+    <SlPaper Elevation="0" Class="friends-header">
+        <div class="friends-header__icon">
+            <SlIcon Icon="@Icons.Material.Filled.Group" Size="Size.Large" />
+        </div>
+        <div class="friends-header__text">
+            <SlText Typo="Typo.h5" Class="friends-header__title">@L["friends-title"]</SlText>
+            @if (_list is { } header)
+            {
+                <SlText Typo="Typo.caption" Class="sl-text-secondary">
+                    @L.GetString("friends-summary", ("online", header.Friends.Count(f => f.Presence is not null)), ("total", header.Friends.Length))
+                </SlText>
+            }
+        </div>
+        <SlSpacer />
+        <SlIconButton Icon="@Icons.Material.Filled.Refresh" Color="Color.Primary" Variant="Variant.Filled"
+                       Disabled="_loading" OnClick="LoadAsync" />
+    </SlPaper>
+
+    <div class="friends-body">
+        @if (_loading && _list is null)
+        {
+            <div class="friends-empty"><SlProgressCircular Color="Color.Primary" /></div>
+        }
+        else if (_status is FriendsStatus.NotLinked or FriendsStatus.Unauthorized)
+        {
+            <div class="friends-empty">
+                <SlIcon Icon="@Icons.Material.Outlined.LinkOff" />
+                <SlText Typo="Typo.body2" Class="sl-text-secondary">
+                    @(_status == FriendsStatus.NotLinked ? L["friends-not-linked"] : L["friends-unauthorized"])
+                </SlText>
+                <SlButton Variant="Variant.Filled" Color="Color.Primary" Href="/auth">@L["friends-open-accounts"]</SlButton>
+            </div>
+        }
+        else if (_status == FriendsStatus.Unavailable && _list is null)
+        {
+            <div class="friends-empty">
+                <SlIcon Icon="@Icons.Material.Outlined.CloudOff" />
+                <SlText Typo="Typo.body2" Class="sl-text-secondary">@L["friends-unavailable"]</SlText>
+                <SlButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="LoadAsync">@L["friends-retry"]</SlButton>
+            </div>
+        }
+        else if (_list is { } list)
+        {
+            <SlPaper Elevation="0" Class="friends-card">
+                <div class="friends-add">
+                    <SlTextField T="string" @bind-Value="_newFriend" Immediate="true"
+                                  Placeholder="@L["friends-add-placeholder"]" Margin="Margin.Dense"
+                                  Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.PersonAdd"
+                                  OnKeyDown="OnAddKeyDown" Class="friends-add__field" />
+                    <SlButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(string.IsNullOrWhiteSpace(_newFriend) || _busy)"
+                               OnClick="SendRequestAsync">@L["friends-add-button"]</SlButton>
+                </div>
+                <div class="friends-share">
+                    <SlSwitch Value="list.SharePresence" ValueChanged="SetSharePresenceAsync" Color="Color.Primary"
+                               Disabled="_busy" Label="@L["friends-share-presence"]" />
+                    <SlText Typo="Typo.caption" Class="sl-text-secondary d-block">@L["friends-share-presence-description"]</SlText>
+                </div>
+            </SlPaper>
+
+            @if (list.Incoming.Length > 0)
+            {
+                <SlText Typo="Typo.overline" Class="sl-text-secondary">@L.GetString("friends-incoming", ("count", list.Incoming.Length))</SlText>
+                <SlPaper Elevation="0" Class="friends-card friends-card--list">
+                    @foreach (var user in list.Incoming)
+                    {
+                        <div class="friend-row" @key="user.UserId">
+                            <SlAvatar Size="Size.Small" Color="Color.Primary">@Initial(user.Name)</SlAvatar>
+                            <span class="friend-row__name">@user.Name</span>
+                            <SlSpacer />
+                            <SlButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" Disabled="_busy"
+                                       OnClick="() => AcceptAsync(user)">@L["friends-accept"]</SlButton>
+                            <SlButton Variant="Variant.Text" Size="Size.Small" Disabled="_busy"
+                                       OnClick="() => RemoveAsync(user.UserId, null)">@L["friends-decline"]</SlButton>
+                        </div>
+                    }
+                </SlPaper>
+            }
+
+            <SlText Typo="Typo.overline" Class="sl-text-secondary">@L["friends-list"]</SlText>
+            <SlPaper Elevation="0" Class="friends-card friends-card--list">
+                @if (list.Friends.Length == 0)
+                {
+                    <SlText Typo="Typo.body2" Class="sl-text-secondary pa-2">@L["friends-list-empty"]</SlText>
+                }
+                @foreach (var friend in list.Friends)
+                {
+                    <div class="friend-row" @key="friend.UserId">
+                        <SlBadge
+                                  Color="@(friend.Presence is null ? Color.Dark : Color.Success)">
+                            <SlAvatar Size="Size.Small" Color="Color.Primary">@Initial(friend.Name)</SlAvatar>
+                        </SlBadge>
+                        <div class="friend-row__info">
+                            <span class="friend-row__name">@friend.Name</span>
+                            @if (friend.Presence is { } presence)
+                            {
+                                <span class="friend-row__presence">
+                                    @L.GetString("friends-playing-on", ("server", presence.ServerName ?? presence.Address ?? ""), ("time", PlayingFor(presence.SinceUtc)))
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="friend-row__presence friend-row__presence--offline">@L["friends-not-playing"]</span>
+                            }
+                        </div>
+                        <SlSpacer />
+                        @if (friend.Presence?.Address is { } address)
+                        {
+                            <SlButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small"
+                                       StartIcon="@Icons.Material.Rounded.PlayArrow" OnClick="() => Join(address, friend.Presence.ServerName)">
+                                @L["friends-join"]
+                            </SlButton>
+                        }
+                        <SlMenu Icon="@Icons.Material.Filled.MoreVert" Size="Size.Small">
+                            <SlMenuItem Icon="@Icons.Material.Outlined.PersonRemove" OnClick="() => RemoveAsync(friend.UserId, friend.Name)">@L["friends-remove"]</SlMenuItem>
+                        </SlMenu>
+                    </div>
+                }
+            </SlPaper>
+
+            @if (list.Outgoing.Length > 0)
+            {
+                <SlText Typo="Typo.overline" Class="sl-text-secondary">@L.GetString("friends-outgoing", ("count", list.Outgoing.Length))</SlText>
+                <SlPaper Elevation="0" Class="friends-card friends-card--list">
+                    @foreach (var user in list.Outgoing)
+                    {
+                        <div class="friend-row" @key="user.UserId">
+                            <SlAvatar Size="Size.Small" Variant="Variant.Outlined">@Initial(user.Name)</SlAvatar>
+                            <span class="friend-row__name">@user.Name</span>
+                            <SlSpacer />
+                            <SlButton Variant="Variant.Text" Size="Size.Small" Disabled="_busy"
+                                       OnClick="() => RemoveAsync(user.UserId, null)">@L["friends-cancel-request"]</SlButton>
+                        </div>
+                    }
+                </SlPaper>
+            }
+        }
+    </div>
+</div>

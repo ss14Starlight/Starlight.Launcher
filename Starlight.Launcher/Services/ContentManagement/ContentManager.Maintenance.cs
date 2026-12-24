@@ -8,13 +8,15 @@ using Robust.Launcher.Api.Models.ContentManagement;
 using Robust.Launcher.Api.Utility;
 using Serilog;
 using SpaceWizards.Sodium;
-using Starlight.Launcher.WebUI.Models.Data;
+using Starlight.Launcher.UI.Models.Data;
 
 namespace Starlight.Launcher.Services.ContentManagement;
 
 public sealed partial class ContentManager
 {
     private static readonly HashSet<string> _droppableFkTables = ["ContentEngineDependency", "InterruptedDownloadContent", "RunningClient"];
+
+    private static readonly string[] _databaseFileSuffixes = ["", "-wal", "-shm"];
 
     public async Task<ContentRepairResult> VerifyAndRepair(CancellationToken cancel = default)
         => await Task.Run(() =>
@@ -137,7 +139,16 @@ public sealed partial class ContentManager
             result.CheckedBlobs, result.CorruptBlobs, result.RemovedVersions, result.RemovedOrphans);
 
         if (result.FoundProblems)
-            TryExecute(con, "VACUUM");
+        {
+            try
+            {
+                FullVacuum(con);
+            }
+            catch (Exception e)
+            {
+                Log.Warning(e, "Failed to vacuum content DB after repairing it");
+            }
+        }
 
         return result;
     }
@@ -218,14 +229,17 @@ public sealed partial class ContentManager
 
     private void RecreateDatabase()
     {
-        var path = _settings.GetSettings().PathContentDb;
-        foreach (var file in new[] { path, path + "-wal", path + "-shm" })
-        {
-            if (File.Exists(file))
-                File.Delete(file);
-        }
-
+        DeleteDatabaseFiles(_settings.GetSettings().PathContentDb);
         Initialize();
+    }
+
+    private static void DeleteDatabaseFiles(string path)
+    {
+        foreach (var suffix in _databaseFileSuffixes)
+        {
+            if (File.Exists(path + suffix))
+                File.Delete(path + suffix);
+        }
     }
 
     private static void TryExecute(SqliteConnection con, string sql)
@@ -240,18 +254,18 @@ public sealed partial class ContentManager
         }
     }
 
-    public async Task<(long DbBytes, List<ForkStorageUsage> Forks)> GetStorageUsage()
+    public async Task<(long DbBytes, long ReclaimableBytes, List<ForkStorageUsage> Forks)> GetStorageUsage()
         => await Task.Run(() =>
             {
                 var path = _settings.GetSettings().PathContentDb;
-                var dbBytes = FileSize(path) + FileSize(path + "-wal");
+                var dbBytes = FileSize(path) + FileSize(path + "-wal") + FileSize(path + DamagedSuffix);
 
                 if (!File.Exists(path))
-                    return (dbBytes, new List<ForkStorageUsage>());
+                    return (dbBytes, 0L, new List<ForkStorageUsage>());
 
                 using var con = GetSqliteConnection();
 
-                return (dbBytes, QueryForkUsage(con));
+                return (dbBytes, GetReclaimableBytes(con), QueryForkUsage(con));
             });
 
     internal static List<ForkStorageUsage> QueryForkUsage(SqliteConnection con)

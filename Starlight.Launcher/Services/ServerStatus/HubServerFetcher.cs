@@ -2,8 +2,10 @@ using Robust.Launcher.Api.Api;
 using Robust.Launcher.Api.Models.ServerStatus;
 using Robust.Launcher.Api.Utility;
 using Serilog;
+using Starlight.Launcher.Services.Journal;
 using Starlight.Launcher.Services.Settings;
-using Starlight.Launcher.WebUI.Models.HubServerFetcher;
+using Starlight.Launcher.UI.Models.HubServerFetcher;
+using Starlight.Launcher.UI.Models.Settings;
 using System.Collections.Concurrent;
 using System.Diagnostics;
 
@@ -21,9 +23,11 @@ public sealed class HubServerFetcher(HubApi hub, SettingsService settings, Serve
 
     #region Data and state
 
+    private readonly JsonFileStore<ServerListDocument> _savedList =
+        new(Path.Combine(settings.GetSettings().DirLauncherData, "server-list-cache.json"));
+
     private volatile bool _disposed;
 
-    private readonly List<ServerStatusData> _allServers = [];
     private const int MaxConcurrentPerHub = 2;
 
     #endregion Data and state
@@ -60,7 +64,8 @@ public sealed class HubServerFetcher(HubApi hub, SettingsService settings, Serve
     #region Public Methods
 
     /// <summary>
-    /// This function requests the initial update from the server if one hasn't already been requested.
+    /// This function shows the server list saved by the previous run and requests the initial update
+    /// if one hasn't already been requested.
     /// </summary>
     public void RequestInitialUpdate()
     {
@@ -70,7 +75,10 @@ public sealed class HubServerFetcher(HubApi hub, SettingsService settings, Serve
         try
         {
             if (Status == RefreshListStatus.NotUpdated)
+            {
+                PublishSavedList();
                 RequestRefresh();
+            }
         }
         finally
         {
@@ -105,12 +113,10 @@ public sealed class HubServerFetcher(HubApi hub, SettingsService settings, Serve
     {
         var sw = Stopwatch.StartNew();
 
-        lock (_serversLock)
-            _allServers.Clear();
+        var previous = AllServers;
 
         SetStatus(RefreshListStatus.UpdatingMaster);
 
-        var entries = new Dictionary<string, HubServerListEntry>(StringComparer.OrdinalIgnoreCase);
         var allSucceeded = true;
         var skippedDueToBackoff = 0;
         var skippedDueToFailure = 0;
@@ -122,7 +128,8 @@ public sealed class HubServerFetcher(HubApi hub, SettingsService settings, Serve
         timeoutCts.CancelAfter(TimeSpan.FromSeconds(10));
         var requestToken = timeoutCts.Token;
 
-        var requests = new List<(Task<HubApi.ServerListEntry[]> Task, Uri Hub)>();
+        var unavailableHubs = new List<Hub>();
+        var requests = new Dictionary<Task<HubApi.ServerListEntry[]>, (int Index, Hub Hub)>();
 
         // Queue requests
         foreach (var hub in settings.Hubs.OrderBy(h => h.Priority))
@@ -132,68 +139,76 @@ public sealed class HubServerFetcher(HubApi hub, SettingsService settings, Serve
                 Log.Information("Skipping hub {Hub}: backoff {Remaining} remaining",
                     hub.HubUri, remaining);
                 skippedDueToBackoff++;
+                unavailableHubs.Add(hub);
                 allSucceeded = false;
                 continue;
             }
 
-            requests.Add((_hubApi.GetServers(UrlFallbackSet.FromSingle(hub.HubUri), requestToken), hub.HubUri));
+            requests.Add(
+                _hubApi.GetServers(OfficialMirrors.For(hub.HubUri), requestToken),
+                (requests.Count, hub));
         }
 
-        foreach (var (task, _) in requests)
-        {
-            try { _ = await task.ConfigureAwait(false); }
-            catch { }
-        }
+        var results = new IReadOnlyList<HubServerListEntry>?[requests.Count];
+        var applied = new Dictionary<string, HubServerListEntry>(StringComparer.OrdinalIgnoreCase);
 
-        cancel.ThrowIfCancellationRequested();
-
-        // Process responses
-        foreach (var (task, hub) in requests)
+        await foreach (var task in Task.WhenEach(requests.Keys).ConfigureAwait(false))
         {
+            var (index, hubConfig) = requests[task];
+            var hub = hubConfig.HubUri;
+
             if (!task.IsCompletedSuccessfully)
             {
                 allSucceeded = false;
                 skippedDueToFailure++;
+                unavailableHubs.Add(hubConfig);
                 HandleHubFailure(task, hub, cancel);
                 continue;
             }
 
             ResetHubFailures(hub.AbsoluteUri);
             var hubEntries = task.Result;
-            Log.Information("Hub {Hub} returned {Count} servers", hub, hubEntries.Length);
+            Log.Information("Hub {Hub} returned {Count} servers in {Elapsed}ms",
+                hub, hubEntries.Length, sw.ElapsedMilliseconds);
 
-            foreach (var entry in hubEntries)
+            results[index] = [.. hubEntries
+                .Where(e => e.Address != null)
+                .Select(e => new HubServerListEntry(e.Address, hub.AbsoluteUri, e.StatusData))];
+
+            PublishServers(MergeByPriority(results), applied, previous, cancel);
+        }
+
+        cancel.ThrowIfCancellationRequested();
+
+        var entries = MergeByPriority(results);
+        var keepPrevious = entries.Count == 0 && !allSucceeded;
+
+        var freshCount = entries.Count;
+        if (freshCount > 0 && unavailableHubs.Count > 0)
+        {
+            entries = _savedList.Read(doc => MergeWithSaved(results, doc.Servers, unavailableHubs));
+
+            foreach (var server in previous)
             {
-                if (entry.Address == null)
-                    continue;
-
-                var maybeNewEntry = new HubServerListEntry(entry.Address, hub.AbsoluteUri, entry.StatusData);
-                if (!entries.TryAdd(entry.Address, maybeNewEntry))
-                {
-                    Log.Verbose("Skipping {Entry} from {ThisHub}: already from {PreviousHub}",
-                        entry.Address, hub.AbsoluteUri, entries[entry.Address].HubAddress);
-                }
+                if (entries.TryGetValue(server.Address, out var entry))
+                    _ = applied.TryAdd(server.Address, entry);
             }
         }
 
-        lock (_serversLock)
-        {
-            _allServers.Clear();
-            _allServers.AddRange(entries.Select(kv =>
-            {
-                var s = _cache.GetStatusFor(kv.Value.Address, kv.Value.HubAddress);
-                ServerStatusCache.ApplyStatus(s, kv.Value.StatusData);
-                return s;
-            }));
-            AllServers = [.. _allServers];
-        }
+        PublishServers(entries, applied, keepPrevious ? previous : [], cancel);
 
-        ServersChanged?.Invoke();
+        cancel.ThrowIfCancellationRequested();
 
         var totalCount = entries.Count;
         Log.Information(
-            "Refresh done in {Elapsed}ms: {Total} servers, {SkippedBackoff} hubs skipped due to backoff, {Skipped} skipped due to failure, success={Success}",
-            sw.ElapsedMilliseconds, totalCount, skippedDueToBackoff, skippedDueToFailure, allSucceeded);
+            "Refresh done in {Elapsed}ms: {Total} servers ({Saved} kept from unavailable hubs), {SkippedBackoff} hubs skipped due to backoff, {Skipped} skipped due to failure, success={Success}",
+            sw.ElapsedMilliseconds, totalCount, totalCount - freshCount, skippedDueToBackoff, skippedDueToFailure, allSucceeded);
+
+        if (totalCount > 0)
+        {
+            _savedList.Update(doc => doc.Servers = [.. entries.Values]);
+            _ = _savedList.FlushAsync();
+        }
 
         if (totalCount == 0)
             SetStatus(RefreshListStatus.Error);
@@ -201,6 +216,84 @@ public sealed class HubServerFetcher(HubApi hub, SettingsService settings, Serve
             SetStatus(RefreshListStatus.PartialError);
         else
             SetStatus(RefreshListStatus.Updated);
+    }
+
+    /// <summary>
+    /// Merges hub responses ordered by priority. Earlier hubs win when several list the same server.
+    /// </summary>
+    public static Dictionary<string, HubServerListEntry> MergeByPriority(
+        IEnumerable<IReadOnlyList<HubServerListEntry>?> results)
+    {
+        var merged = new Dictionary<string, HubServerListEntry>(StringComparer.OrdinalIgnoreCase);
+        foreach (var entry in results.SelectMany(r => r ?? []))
+            _ = merged.TryAdd(entry.Address, entry);
+
+        return merged;
+    }
+
+    /// <summary>
+    /// Merges hub responses and fills in saved servers of hubs that didn't answer. Fresh entries always win.
+    /// </summary>
+    public static Dictionary<string, HubServerListEntry> MergeWithSaved(
+        IEnumerable<IReadOnlyList<HubServerListEntry>?> results,
+        IEnumerable<HubServerListEntry?>? saved,
+        IEnumerable<Hub> unavailableHubs)
+        => MergeByPriority(results.Append(FilterSaved(saved, unavailableHubs)));
+
+    /// <summary>
+    /// Drops saved entries that are broken or came from a hub that is no longer configured.
+    /// </summary>
+    public static List<HubServerListEntry> FilterSaved(
+        IEnumerable<HubServerListEntry?>? saved,
+        IEnumerable<Hub> hubs)
+    {
+        var known = hubs.Select(h => h.HubUri.AbsoluteUri).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return [.. (saved ?? [])
+            .OfType<HubServerListEntry>()
+            .Where(e => e.Address != null && e.StatusData != null && e.HubAddress != null && known.Contains(e.HubAddress))];
+    }
+
+    private void PublishSavedList()
+    {
+        var saved = _savedList.Read(doc => FilterSaved(doc.Servers, _settings.GetSettings().Hubs));
+        if (saved.Count == 0)
+            return;
+
+        PublishServers(MergeByPriority([saved]), [], [], CancellationToken.None);
+        Log.Information("Showing {Count} servers from the saved list", saved.Count);
+    }
+
+    private void PublishServers(
+        Dictionary<string, HubServerListEntry> entries,
+        Dictionary<string, HubServerListEntry> applied,
+        IReadOnlyList<ServerStatusData> previous,
+        CancellationToken cancel)
+    {
+        lock (_serversLock)
+        {
+            if (cancel.IsCancellationRequested)
+                return;
+
+            var servers = new List<ServerStatusData>(entries.Count);
+            foreach (var (address, entry) in entries)
+            {
+                var data = _cache.GetStatusFor(entry.Address, entry.HubAddress);
+
+                if (!applied.TryGetValue(address, out var old) || !ReferenceEquals(old, entry))
+                {
+                    data.HubAddress = entry.HubAddress;
+                    ServerStatusCache.ApplyStatus(data, entry.StatusData);
+                    applied[address] = entry;
+                }
+
+                servers.Add(data);
+            }
+
+            servers.AddRange(previous.Where(s => !entries.ContainsKey(s.Address)));
+            AllServers = servers;
+        }
+
+        ServersChanged?.Invoke();
     }
 
     public Task UpdateInfoForAsync(ServerStatusData statusData)
@@ -429,4 +522,9 @@ public sealed class HubServerFetcher(HubApi hub, SettingsService settings, Serve
     }
 
     #endregion Implementations
+
+    private sealed class ServerListDocument
+    {
+        public List<HubServerListEntry>? Servers { get; set; } = [];
+    }
 }

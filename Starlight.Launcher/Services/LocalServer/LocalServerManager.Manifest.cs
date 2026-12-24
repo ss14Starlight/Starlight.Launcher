@@ -1,7 +1,8 @@
 using System.Text.Json;
 using Robust.Launcher.Api.Utility;
 using Serilog;
-using Starlight.Launcher.WebUI.Models.LocalServer;
+using Starlight.Launcher.UI.Models.Helpers;
+using Starlight.Launcher.UI.Models.LocalServer;
 using static Robust.Launcher.Api.Utility.Helpers;
 
 namespace Starlight.Launcher.Services.LocalServer;
@@ -9,10 +10,12 @@ namespace Starlight.Launcher.Services.LocalServer;
 public sealed partial class LocalServerManager
 {
     public async Task<LocalServerManifest?> FetchManifestAsync(string manifestUrl, CancellationToken cancel = default)
-        => !Uri.TryCreate(manifestUrl, UriKind.Absolute, out var uri)
-            || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps)
-        ? throw new ArgumentException("Manifest URL must be an absolute http(s) URL.", nameof(manifestUrl))
-        : await _http.GetFromJsonAsync<LocalServerManifest>(uri, JsonWebOptions, cancel);
+    {
+        if (UrlValidation.HttpsOrLoopback(manifestUrl) is { } error)
+            throw new ArgumentException($"Invalid manifest URL: {error}.");
+
+        return await _http.GetFromJsonAsync<LocalServerManifest>(new Uri(manifestUrl), JsonWebOptions, cancel);
+    }
 
     public async Task<LocalServerLatestBuildResult> GetLatestBuildAsync(string manifestUrl, CancellationToken cancel = default)
     {

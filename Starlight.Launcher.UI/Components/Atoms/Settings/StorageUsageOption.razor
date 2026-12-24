@@ -1,0 +1,99 @@
+@using Starlight.Launcher.UI.Localization
+
+@inherits LocalizedComponentBase
+
+<SlPaper Class="sl-option-card pa-4 mb-2" Outlined="true" Elevation="0">
+    <div class="d-flex align-center mb-2">
+        <div class="sl-option-icon mr-4">
+            <SlIcon Icon="@Icon" Size="Size.Small" />
+        </div>
+        <div class="flex-grow-1">
+            <SlText Typo="Typo.body1">@Title</SlText>
+            <SlText Typo="Typo.caption" Class="sl-text-secondary">
+                @Description
+            </SlText>
+        </div>
+        @if (_usage is { } total)
+        {
+            <SlChip Size="Size.Small" Variant="Variant.Text" Color="Color.Default">
+                @FormatSize(total.TotalBytes)
+            </SlChip>
+        }
+        <SlTooltip Text="@L["settings-storage-refresh"]">
+            <SlIconButton Icon="@Icons.Material.Filled.Refresh"
+                           Size="Size.Small"
+                           Disabled="_loading"
+                           OnClick="RefreshAsync" />
+        </SlTooltip>
+    </div>
+
+    @if (_usage is null)
+    {
+        <SlProgressLinear Indeterminate="true" Color="Color.Primary" Class="my-2" />
+    }
+    else
+    {
+        <SlText Typo="Typo.overline" Class="sl-text-secondary d-block">
+            @L.GetString("settings-storage-content-section", ("size", FormatSize(_usage.ContentDbBytes)))
+        </SlText>
+        @if (_usage.Forks.Count == 0)
+        {
+            <SlText Typo="Typo.body2" Class="sl-text-secondary mb-2">@L["settings-storage-content-empty"]</SlText>
+        }
+        else
+        {
+            var max = Math.Max(1, _usage.Forks.Max(f => f.Bytes));
+            <SlStack Spacing="1" Class="mb-2">
+                @foreach (var fork in _usage.Forks)
+                {
+                    <div class="sl-storage-row">
+                        <div class="d-flex align-center gap-2">
+                            <div class="flex-grow-1 sl-storage-row__info">
+                                <SlText Typo="Typo.body2">@(fork.ForkId ?? L["settings-storage-unknown-fork"])</SlText>
+                                <SlText Typo="Typo.caption" Class="sl-text-secondary">
+                                    @L.GetString("settings-storage-fork-versions", ("count", fork.Versions))@(fork.LastUsed > DateTime.MinValue ? $" · {fork.LastUsed.ToLocalTime():d}" : "")
+                                </SlText>
+                            </div>
+                            <SlText Typo="Typo.body2" Class="sl-storage-row__size">@FormatSize(fork.Bytes)</SlText>
+                        </div>
+                        <div class="sl-storage-row__bar" style="@BarWidth(fork.Bytes, max)"></div>
+                    </div>
+                }
+            </SlStack>
+            @if (_usage.Forks.Count > 1)
+            {
+                <SlText Typo="Typo.caption" Class="sl-text-secondary d-block mb-2">@L["settings-storage-shared-note"]</SlText>
+            }
+        }
+
+        <SlText Typo="Typo.overline" Class="sl-text-secondary d-block">
+            @L.GetString("settings-storage-engines-section", ("size", FormatSize(_usage.EnginesBytes)))
+        </SlText>
+        @if (_usage.Engines.Count == 0)
+        {
+            <SlText Typo="Typo.body2" Class="sl-text-secondary">@L["settings-storage-engines-empty"]</SlText>
+        }
+        else
+        {
+            var max = Math.Max(1, _usage.Engines.Max(e => e.Bytes));
+            <SlStack Spacing="1">
+                @foreach (var engine in _usage.Engines)
+                {
+                    <div class="sl-storage-row">
+                        <div class="d-flex align-center gap-2">
+                            <SlIcon Icon="@(engine.IsEngine ? Icons.Material.Filled.Memory : Icons.Material.Filled.Extension)"
+                                     Size="Size.Small"
+                                     Class="sl-storage-row__icon" />
+                            <div class="flex-grow-1 sl-storage-row__info">
+                                <SlText Typo="Typo.body2">@(engine.IsEngine ? L["settings-storage-engine"] : engine.Name)</SlText>
+                                <SlText Typo="Typo.caption" Class="sl-text-secondary">@engine.Version</SlText>
+                            </div>
+                            <SlText Typo="Typo.body2" Class="sl-storage-row__size">@FormatSize(engine.Bytes)</SlText>
+                        </div>
+                        <div class="sl-storage-row__bar" style="@BarWidth(engine.Bytes, max)"></div>
+                    </div>
+                }
+            </SlStack>
+        }
+    }
+</SlPaper>

@@ -1,0 +1,48 @@
+@using Starlight.Launcher.UI.Localization
+@using Starlight.Launcher.UI.Models.Journal
+
+@inherits LocalizedComponentBase
+
+<SlDialog>
+    <TitleContent>
+        <SlText Typo="Typo.h6">@(_full ? L["server-queue-dialog-title"] : L["servers-list-item-queued"])</SlText>
+        <SlText Typo="Typo.caption" Class="sl-text-secondary">@(ServerName ?? Address)</SlText>
+    </TitleContent>
+    <DialogContent>
+        @if (_full && _status is { } status)
+        {
+            <SlText Typo="Typo.body2" Class="sl-text-secondary mb-3">@L.GetString("server-queue-dialog-description", ("players", status.PlayerCount), ("max", status.SoftMaxPlayerCount))</SlText>
+        }
+
+        @if (_entry is { } entry)
+        {
+            <SlAlert Severity="Severity.Info" Dense="true" Class="mb-3">
+                @(entry.Mode == ServerQueueMode.Join ? L["server-queue-dialog-waiting-join"] : L["server-queue-dialog-waiting-call"])
+            </SlAlert>
+        }
+
+        <div class="d-flex flex-column gap-2">
+            @if (_entry?.Mode != ServerQueueMode.Join)
+            {
+                <SlButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true"
+                           StartIcon="@Icons.Material.Filled.Login"
+                           OnClick="@(() => Enter(ServerQueueMode.Join))">@L["server-queue-dialog-join"]</SlButton>
+            }
+            @if (_entry?.Mode != ServerQueueMode.Call)
+            {
+                <SlButton Variant="Variant.Outlined" Color="Color.Primary" FullWidth="true"
+                           StartIcon="@Icons.Material.Rounded.NotificationsActive"
+                           OnClick="@(() => Enter(ServerQueueMode.Call))">@L["server-queue-dialog-call"]</SlButton>
+            }
+        </div>
+    </DialogContent>
+    <DialogActions>
+        @if (_entry is not null)
+        {
+            <SlButton Color="Color.Error" OnClick="Leave">@L["server-queue-dialog-leave"]</SlButton>
+        }
+        <SlSpacer />
+        <SlButton OnClick="Cancel">@L["general-cancel"]</SlButton>
+        <SlButton OnClick="ConnectNow">@L["server-queue-dialog-connect-now"]</SlButton>
+    </DialogActions>
+</SlDialog>

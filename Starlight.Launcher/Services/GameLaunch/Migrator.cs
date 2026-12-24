@@ -2,6 +2,7 @@ using System.Reflection;
 using Dapper;
 using Microsoft.Data.Sqlite;
 using Serilog;
+using Starlight.Launcher.Services.ContentManagement;
 using Starlight.Launcher.Services.Settings;
 
 namespace Starlight.Launcher.Services.GameLaunch;
@@ -48,7 +49,7 @@ public static class Migrator
 
                 transaction.Release(name);
             }
-            catch (Exception e)
+            catch (Exception e) when (!ContentManager.IsDamaged(e))
             {
                 Log.Error(e, "Exception during migration {Transaction}, rolling back...!", name);
                 transaction.Rollback(name);

@@ -1,0 +1,41 @@
+@using Starlight.Launcher.UI.Localization
+@inherits LocalizedComponentBase
+
+<SlDialog Class="defaults-dialog">
+    <TitleContent>
+        <SlStack Row="true" AlignItems="AlignItems.Center" Spacing="3">
+            <div class="sl-dialog-icon">
+                <SlIcon Icon="@Icons.Material.Filled.Shield" Size="Size.Small" />
+            </div>
+            <SlText Typo="Typo.h6">@L["suspicious-files-dialog-title"]</SlText>
+        </SlStack>
+    </TitleContent>
+
+    <DialogContent>
+        <SlAlert Severity="Severity.Error" Variant="Variant.Outlined" Dense="true" Class="mb-3">
+            @L["suspicious-files-dialog-body"]
+        </SlAlert>
+
+        <div class="defaults-scroll">
+            @foreach (var file in _files)
+            {
+                <div @key="file.Path" class="defaults-item">
+                    <div class="defaults-item-title">
+                        <SlText Typo="Typo.subtitle2">@file.RelativePath</SlText>
+                        <span class="defaults-item-key">@Describe(file)</span>
+                        <span class="defaults-item-key">@Origin(file)</span>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <SlText Typo="Typo.body2" Class="sl-text-secondary">@L["suspicious-files-dialog-hint"]</SlText>
+    </DialogContent>
+
+    <DialogActions>
+        <SlButton OnClick="Trust" Disabled="!_canTrust" Class="mb-2">@L["suspicious-files-dialog-trust"]</SlButton>
+        <SlSpacer />
+        <SlButton OnClick="OpenFolder" StartIcon="@Icons.Material.Filled.FolderOpen" Class="mb-2">@L["suspicious-files-dialog-open-folder"]</SlButton>
+        <SlButton Variant="Variant.Filled" OnClick="Close" Class="cta-btn-primary mr-3 mb-2">@L["general-close"]</SlButton>
+    </DialogActions>
+</SlDialog>

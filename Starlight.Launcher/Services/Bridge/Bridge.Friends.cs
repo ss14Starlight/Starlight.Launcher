@@ -1,5 +1,5 @@
-using Starlight.Launcher.WebUI.Bridge;
-using Starlight.Launcher.WebUI.Models.Friends;
+using Starlight.Launcher.UI.Bridge;
+using Starlight.Launcher.UI.Models.Friends;
 
 namespace Starlight.Launcher.Services.Bridge;
 

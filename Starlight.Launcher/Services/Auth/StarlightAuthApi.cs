@@ -4,10 +4,11 @@ using Robust.Launcher.Api.Models.Data;
 using Robust.Launcher.Api.Utility;
 using Serilog;
 using Starlight.Launcher.Services.Settings;
-using Starlight.Launcher.WebUI.Models.BugReport;
-using Starlight.Launcher.WebUI.Models.DiscordAuthService;
-using Starlight.Launcher.WebUI.Models.NullLink;
-using Starlight.Launcher.WebUI.Models.SteamAuthService;
+using Starlight.Launcher.UI.Localization;
+using Starlight.Launcher.UI.Models.BugReport;
+using Starlight.Launcher.UI.Models.DiscordAuthService;
+using Starlight.Launcher.UI.Models.NullLink;
+using Starlight.Launcher.UI.Models.SteamAuthService;
 using System.Net;
 using System.Net.Http.Headers;
 
@@ -37,7 +38,7 @@ public sealed record TokenRefreshResult(TokenCheckOutcome Outcome, StarlightRefr
     public static readonly TokenRefreshResult Unavailable = new(TokenCheckOutcome.Unavailable, null);
 }
 
-public sealed class StarlightAuthApi(HttpClient http, SettingsService settings, AuthApi ss14Auth)
+public sealed class StarlightAuthApi(HttpClient http, SettingsService settings, AuthApi ss14Auth, ILocalizationManager loc)
 {
     /// <summary>
     ///     Cap on how long a single auth call may take. The shared <see cref="HttpClient"/> defaults to
@@ -53,9 +54,10 @@ public sealed class StarlightAuthApi(HttpClient http, SettingsService settings, 
 
     /// <summary>
     ///    Builds a URL to hand the user off to the launcher login page for the given provider.
+    ///    <c>claim=true</c> asks the server to keep tokens out of the deep link.
     /// </summary>
     public string BuildLauncherLoginUrl(bool steam, string state)
-        => new Uri(ApiUrl, $"api/{(steam ? "steam" : "discord")}-auth/launcher-login?state={Uri.EscapeDataString(state)}").ToString();
+        => new Uri(ApiUrl, $"api/{(steam ? "steam" : "discord")}-auth/launcher-login?state={Uri.EscapeDataString(state)}&claim=true").ToString();
 
     /// <summary>
     ///    Asks the auth server whether the browser login started with <paramref name="verifier"/> has finished.
@@ -138,7 +140,7 @@ public sealed class StarlightAuthApi(HttpClient http, SettingsService settings, 
 
         try
         {
-            return await ss14Auth.JoinSessionAsync(token.Token, hash, new UrlFallbackSet(authServer))
+            return await ss14Auth.JoinSessionAsync(token.Token, hash, OfficialMirrors.For(authServer))
                 ? new Ss14Proof(info.UserId, hash)
                 : null;
         }
@@ -184,7 +186,7 @@ public sealed class StarlightAuthApi(HttpClient http, SettingsService settings, 
             var body = await resp.Content.ReadAsStringAsync(timeout.Token);
             Log.Warning("{Path} failed with {Status}: {Body}", request.RequestUri?.AbsolutePath, resp.StatusCode, body);
             return string.IsNullOrWhiteSpace(body) || body.TrimStart().StartsWith('{')
-                ? $"The server refused the link ({(int)resp.StatusCode})."
+                ? loc.GetString("auth-menu-link-refused-error", ("status", (int)resp.StatusCode))
                 : body;
         }
         catch (OperationCanceledException) when (cancel.IsCancellationRequested)
@@ -194,7 +196,7 @@ public sealed class StarlightAuthApi(HttpClient http, SettingsService settings, 
         catch (Exception e)
         {
             Log.Warning(e, "Could not reach the auth server for {Path}", request.RequestUri?.AbsolutePath);
-            return "Could not reach the Starlight server.";
+            return loc["auth-menu-attach-connect-fail"];
         }
     }
 
@@ -213,11 +215,13 @@ public sealed class StarlightAuthApi(HttpClient http, SettingsService settings, 
         if (!resp.IsSuccessStatusCode)
         {
             var body = await resp.Content.ReadAsStringAsync(timeout.Token);
-            throw new DiscordAuthException($"find-user failed: {(int)resp.StatusCode} {body}");
+            Log.Warning("Discord find-user failed with {Status}: {Body}", resp.StatusCode, body);
+            throw new DiscordAuthException(
+                loc.GetString("auth-menu-oauth-user-error", ("provider", "Discord"), ("status", (int)resp.StatusCode)));
         }
 
         return await resp.Content.ReadFromJsonAsync<DiscordUserResponse>(cancellationToken: timeout.Token)
-            ?? throw new DiscordAuthException("Empty response.");
+            ?? throw new DiscordAuthException(loc["auth-menu-server-invalid-response-error"]);
     }
 
     /// <summary>
@@ -235,11 +239,13 @@ public sealed class StarlightAuthApi(HttpClient http, SettingsService settings, 
         if (!resp.IsSuccessStatusCode)
         {
             var body = await resp.Content.ReadAsStringAsync(timeout.Token);
-            throw new SteamAuthException($"find-user failed: {(int)resp.StatusCode} {body}");
+            Log.Warning("Steam find-user failed with {Status}: {Body}", resp.StatusCode, body);
+            throw new SteamAuthException(
+                loc.GetString("auth-menu-oauth-user-error", ("provider", "Steam"), ("status", (int)resp.StatusCode)));
         }
 
         return await resp.Content.ReadFromJsonAsync<SteamUserResponse>(cancellationToken: timeout.Token)
-            ?? throw new SteamAuthException("Empty response.");
+            ?? throw new SteamAuthException(loc["auth-menu-server-invalid-response-error"]);
     }
 
     /// <summary>

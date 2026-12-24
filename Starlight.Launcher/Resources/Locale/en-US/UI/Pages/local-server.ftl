@@ -39,10 +39,10 @@ local-server-connect-button = Connect
 local-server-connecting-title = Connecting
 local-server-open-folder-button = Open Folder
 
-local-server-clear-description = Remove every downloaded and extracted local server build from disk.
+local-server-clear-description = Remove every downloaded and extracted local server build from disk. Server data and configuration are kept.
 local-server-clear-button = Clear installed servers
 local-server-clear-confirm-title = Clear installed servers
-local-server-clear-confirm-text = This stops the running local server (if any) and deletes every downloaded build from disk. You'll need to download them again to run them.
+local-server-clear-confirm-text = This stops the running local server (if any) and deletes every downloaded build from disk. You'll need to download them again to run them. Server data and configuration are kept.
 local-server-clear-confirm-yes = Clear
 local-server-clear-confirm-cancel = Cancel
 local-server-clear-done = Installed local servers cleared.

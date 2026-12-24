@@ -22,6 +22,11 @@
 	</PropertyGroup>
 
 
+	<!-- Precompile for faster startup. Loader is left out: nearly all client code is in engine and content, which ship without precompiled code. -->
+	<PropertyGroup Condition="'$(Configuration)' == 'Release' And '$(RuntimeIdentifier)' != ''">
+		<PublishReadyToRun>true</PublishReadyToRun>
+	</PropertyGroup>
+
 	<PropertyGroup>
 		<AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
 	</PropertyGroup>
@@ -49,6 +54,13 @@
 		<Error Text="PublishFiles/minisign.pub is missing: a release built without it can't verify its own updates." />
 	</Target>
 
+	<!-- ~100 MB of native symbols users don't need. Removed this early so deps.json doesn't list them either. -->
+	<Target Name="RemoveNativeSymbols" AfterTargets="ResolvePackageAssets" Condition="'$(Configuration)' == 'Release'">
+		<ItemGroup>
+			<NativeCopyLocalItems Remove="@(NativeCopyLocalItems)" Condition="'%(Filename)%(Extension)' == 'libSkiaSharp.pdb' Or '%(Filename)%(Extension)' == 'libHarfBuzzSharp.pdb'" />
+		</ItemGroup>
+	</Target>
+
 	<ItemGroup>
 		<None Remove="Services\ContentManagement\Migrations\*.sql" />
 		<EmbeddedResource Include="Services\ContentManagement\Migrations\*.sql" />
@@ -58,12 +70,6 @@
 		<PackageReference Include="Microsoft.Diagnostics.NETCore.Client" />
 		<!-- Only the EventPipe parser is used; build assets would copy ~10 MB of Windows ETW natives. -->
 		<PackageReference Include="Microsoft.Diagnostics.Tracing.TraceEvent" ExcludeAssets="build;buildTransitive" />
-		<Reference Include="Avalonia.Controls.WebView">
-			<HintPath>packages\Avalonia.Controls.WebView.dll</HintPath>
-		</Reference>
-		<Reference Include="Avalonia.Controls.WebView.Core">
-			<HintPath>packages\Avalonia.Controls.WebView.Core.dll</HintPath>
-		</Reference>
 		<PackageReference Include="Avalonia" />
 		<PackageReference Include="Avalonia.Desktop" />
 		<PackageReference Include="Avalonia.Themes.Fluent" />
@@ -80,13 +86,6 @@
 		<PackageReference Include="Serilog.Sinks.Debug" />
 		<PackageReference Include="Serilog.Sinks.File" />
 
-		<!-- restored only for blazor.web.js, which the in-process Blazor host serves at _framework/.
-		     Must match the ASP.NET runtime we ship: the JS half of components like Virtualize changes between
-		     previews, and a mismatch silently breaks them (e.g. the server list rendering no items). -->
-		<PackageReference Include="Microsoft.AspNetCore.App.Internal.Assets" ExcludeAssets="all" PrivateAssets="all" GeneratePathProperty="true" />
-		<PackageReference Include="MudBlazor" GeneratePathProperty="true" />
-		<PackageReference Include="MudBlazor.Markdown" GeneratePathProperty="true" />
-
 		<!-- Windows-only API (DPAPI)-->
 		<PackageReference Include="System.Security.Cryptography.ProtectedData" />
 	</ItemGroup>
@@ -95,53 +94,8 @@
 	<ItemGroup>
 		<ProjectReference Include="..\Robust.Launcher.Api\Robust.Launcher.Api.csproj" />
 		<ProjectReference Include="..\Starlight.Launcher.Analyzer\Starlight.Launcher.Analyzer.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
-		<ProjectReference Include="..\Starlight.Launcher.WebUI\Starlight.Launcher.WebUI.csproj" />
+		<ProjectReference Include="..\Starlight.Launcher.UI\Starlight.Launcher.UI.csproj" />
 		<ProjectReference Include="..\Robust.Loader\Robust.Loader.csproj" Condition="'$(_IsPublishing)' != 'true'" ReferenceOutputAssembly="false" Private="false" />
 	</ItemGroup>
 
-	<Target Name="CopyWebUiStaticAssets" AfterTargets="Build;Publish">
-		<PropertyGroup>
-			<_BlazorFrameworkJs>$(PkgMicrosoft_AspNetCore_App_Internal_Assets)/staticwebassets/_framework/blazor.web.js</_BlazorFrameworkJs>
-			<!-- older packages (up to preview.4) keep it at the package root -->
-			<_BlazorFrameworkJs Condition="!Exists('$(_BlazorFrameworkJs)')">$(PkgMicrosoft_AspNetCore_App_Internal_Assets)/_framework/blazor.web.js</_BlazorFrameworkJs>
-			<_MudBlazorFrameworkCSS>$(PkgMudBlazor)/staticwebassets/MudBlazor.min.css</_MudBlazorFrameworkCSS>
-			<_MudBlazorFrameworkJs>$(PkgMudBlazor)/staticwebassets/MudBlazor.min.js</_MudBlazorFrameworkJs>
-		    <_MudBlazorMarkdownFrameworkJs>$(PkgMudBlazor_Markdown)/staticwebassets/MudBlazor.Markdown.min.js</_MudBlazorMarkdownFrameworkJs>
-			<_MudBlazorMarkdownFrameworkCSS>$(PkgMudBlazor_Markdown)/staticwebassets/MudBlazor.Markdown.min.css</_MudBlazorMarkdownFrameworkCSS>
-		</PropertyGroup>
-		<ItemGroup>
-			<_WebUiContentAssets Include="$(MSBuildThisFileDirectory)../Starlight.Launcher.WebUI/wwwroot/**/*" />
-			<_WebUiScopedCssBundle Include="$(MSBuildThisFileDirectory)../Starlight.Launcher.WebUI/obj/$(Configuration)/net11.0/scopedcss/bundle/Starlight.Launcher.WebUI.styles.css" />
-		</ItemGroup>
-		<Error Condition="!Exists('$(_BlazorFrameworkJs)')" Text="blazor.web.js not found at '$(_BlazorFrameworkJs)'." />
-
-		<!-- Blazor -->
-		
-		<Copy SourceFiles="$(_BlazorFrameworkJs)" DestinationFolder="$(OutputPath)wwwroot/_framework" SkipUnchangedFiles="true" />
-		<Copy SourceFiles="$(_BlazorFrameworkJs)" DestinationFolder="$(PublishDir)wwwroot/_framework" Condition="'$(PublishDir)' != ''" SkipUnchangedFiles="true" />
-
-		<!-- MubBlazor -->
-		
-		<Copy SourceFiles="$(_MudBlazorFrameworkJs)" DestinationFolder="$(OutputPath)wwwroot/_content/MudBlazor" SkipUnchangedFiles="true" />
-		<Copy SourceFiles="$(_MudBlazorFrameworkJs)" DestinationFolder="$(PublishDir)wwwroot/_content/MudBlazor" Condition="'$(PublishDir)' != ''" SkipUnchangedFiles="true" />
-		<Copy SourceFiles="$(_MudBlazorFrameworkCSS)" DestinationFolder="$(OutputPath)wwwroot/_content/MudBlazor" SkipUnchangedFiles="true" />
-		<Copy SourceFiles="$(_MudBlazorFrameworkCSS)" DestinationFolder="$(PublishDir)wwwroot/_content/MudBlazor" Condition="'$(PublishDir)' != ''" SkipUnchangedFiles="true" />
-
-		<!-- Markdown -->
-		
-		<Copy SourceFiles="$(_MudBlazorMarkdownFrameworkJs)" DestinationFolder="$(OutputPath)wwwroot/_content/MudBlazor.Markdown" SkipUnchangedFiles="true" />
-		<Copy SourceFiles="$(_MudBlazorMarkdownFrameworkJs)" DestinationFolder="$(PublishDir)wwwroot/_content/MudBlazor.Markdown" Condition="'$(PublishDir)' != ''" SkipUnchangedFiles="true" />
-		<Copy SourceFiles="$(_MudBlazorMarkdownFrameworkCSS)" DestinationFolder="$(OutputPath)wwwroot/_content/MudBlazor.Markdown" SkipUnchangedFiles="true" />
-		<Copy SourceFiles="$(_MudBlazorMarkdownFrameworkCSS)" DestinationFolder="$(PublishDir)wwwroot/_content/MudBlazor.Markdown" Condition="'$(PublishDir)' != ''" SkipUnchangedFiles="true" />
-
-		<!-- wwwroot -->
-		
-		<Copy SourceFiles="@(_WebUiContentAssets)" DestinationFolder="$(OutputPath)wwwroot/%(RecursiveDir)" SkipUnchangedFiles="true" />
-		<Copy SourceFiles="@(_WebUiContentAssets)" DestinationFolder="$(PublishDir)wwwroot/%(RecursiveDir)" Condition="'$(PublishDir)' != ''" SkipUnchangedFiles="true" />
-
-		<!-- scoped css -->
-		
-		<Copy SourceFiles="@(_WebUiScopedCssBundle)" DestinationFolder="$(OutputPath)wwwroot" Condition="Exists('@(_WebUiScopedCssBundle)')" SkipUnchangedFiles="true" />
-		<Copy SourceFiles="@(_WebUiScopedCssBundle)" DestinationFolder="$(PublishDir)wwwroot" Condition="'$(PublishDir)' != ''" SkipUnchangedFiles="true" />
-	</Target>
 </Project>

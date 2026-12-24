@@ -5,8 +5,8 @@ using Microsoft.Diagnostics.Tracing;
 using Serilog;
 using Starlight.Launcher.Services.ContentManagement;
 using Starlight.Launcher.Services.Settings;
-using Starlight.Launcher.WebUI.Models.Settings;
-using Starlight.Launcher.WebUI.Models.Diagnostics;
+using Starlight.Launcher.UI.Models.Settings;
+using Starlight.Launcher.UI.Models.Diagnostics;
 
 namespace Starlight.Launcher.Services.Diagnostics;
 
@@ -132,12 +132,12 @@ public sealed class ClientDiagnostics : IDisposable
             Log.Debug(e, "Can't list .NET processes");
         }
 
-        var (newestPid, newestStart) = pids
+        return pids
             .Select(pid => (Pid: pid, Start: TryGetStartTime(pid)))
             .Where(p => p.Start != null)
-            .MaxBy(p => p.Start);
-
-        return newestStart == null ? null : newestPid;
+            .OrderByDescending(p => p.Start)
+            .Select(p => (int?)p.Pid)
+            .FirstOrDefault();
     }
 
     private static bool IsLoader(int pid)

@@ -1,0 +1,36 @@
+@implements IDisposable
+@inject IDialogService Service
+
+@foreach (var dialog in Dialogs.Open)
+{
+    <div @key="dialog" class="sl-dialog-container" @onkeydown="e => OnKey(dialog, e)" @onkeydown:stopPropagation="true">
+        <div class="sl-overlay" @onclick="() => OnBackdrop(dialog)"></div>
+        <div class="@($"sl-dialog sl-dialog-{dialog.Options.MaxWidth.Css()} {(dialog.Options.FullWidth ? "sl-dialog-full" : null)}")" tabindex="0" trap-focus @onclick:stopPropagation="true">
+            <CascadingValue Value="(IDialogInstance)dialog" IsFixed="true">
+                <DynamicComponent Type="dialog.Component" Parameters="dialog.Parameters!" />
+            </CascadingValue>
+        </div>
+    </div>
+}
+
+@code {
+    private DialogService Dialogs => (DialogService)Service;
+
+    protected override void OnInitialized() => Dialogs.Changed += OnChanged;
+
+    private void OnChanged() => InvokeAsync(StateHasChanged);
+
+    private static void OnBackdrop(DialogService.Dialog dialog)
+    {
+        if (dialog.Options.BackdropClick)
+            dialog.Cancel();
+    }
+
+    private static void OnKey(DialogService.Dialog dialog, KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape" && dialog.Options.CloseOnEscapeKey)
+            dialog.Cancel();
+    }
+
+    public void Dispose() => Dialogs.Changed -= OnChanged;
+}

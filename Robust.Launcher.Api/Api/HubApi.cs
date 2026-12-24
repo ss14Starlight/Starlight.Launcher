@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -23,36 +24,21 @@ public sealed class HubApi(HttpClient http, ILogger<HubApi> logger)
     /// </summary>
     public async Task<ServerListEntry[]> GetServers(UrlFallbackSet hubUri, CancellationToken cancel)
     {
-        HubApiException? lastError = null;
-        foreach (var url in hubUri.Urls)
+        var urls = hubUri.Urls.Select(url =>
         {
-            var baseUrl = url;
-            if (!baseUrl.EndsWith('/'))
-            {
-                _logger.LogWarning(
-                    "Hub URL {Url} is missing a trailing slash; appending one", baseUrl);
-                baseUrl += '/';
-            }
+            if (url.EndsWith('/'))
+                return url;
 
-            var finalUrl = baseUrl + "api/servers";
-            try
-            {
-                _logger.LogDebug("Fetching server list from {Url}", finalUrl);
-                var result = await RequestJsonAsync<ServerListEntry[]>(finalUrl, cancel)
-                    .ConfigureAwait(false);
-                _logger.LogDebug("Got {Count} servers from {Url}", result.Length, finalUrl);
-                return result;
-            }
-            catch (HubApiException ex) when (!ex.IsRateLimited)
-            {
-                _logger.LogWarning(
-                    "Failed to fetch from {Url}: {Status}. Trying next fallback if any.",
-                    finalUrl, ex.StatusCode);
-                lastError = ex;
-            }
-        }
+            _logger.LogWarning("Hub URL {Url} is missing a trailing slash; appending one", url);
+            return url + '/';
+        });
 
-        throw lastError ?? new HubApiException("No URLs in fallback set");
+        var set = new UrlFallbackSet([.. urls], hubUri.Stats) + "api/servers";
+
+        _logger.LogDebug("Fetching server list from {Url}", set.GetPreferredUrl());
+        var result = await RequestJsonAsync<ServerListEntry[]>(set, cancel).ConfigureAwait(false);
+        _logger.LogDebug("Got {Count} servers from {Url}", result.Length, set.GetPreferredUrl());
+        return result;
     }
 
     /// <summary>
@@ -63,27 +49,25 @@ public sealed class HubApi(HttpClient http, ILogger<HubApi> logger)
         string hubAddress,
         CancellationToken cancel)
     {
-        var url = $"{hubAddress}api/servers/info?url={Uri.EscapeDataString(serverAddress)}";
+        var urls = OfficialMirrors.For(hubAddress) + $"api/servers/info?url={Uri.EscapeDataString(serverAddress)}";
 
 #if DEBUG
-        _logger.LogDebug("Requesting info for {ServerAddress} via {Url}", serverAddress, url);
+        _logger.LogDebug("Requesting info for {ServerAddress} via {Url}", serverAddress, urls.GetPreferredUrl());
 #endif
 
-        return await RequestJsonAsync<ServerInfo>(url, cancel).ConfigureAwait(false);
+        return await RequestJsonAsync<ServerInfo>(urls, cancel).ConfigureAwait(false);
     }
 
     /// <summary>
     /// Sends a request and deserializes the JSON response.
     /// </summary>
-    private async Task<T> RequestJsonAsync<T>(string url, CancellationToken cancel)
+    private async Task<T> RequestJsonAsync<T>(UrlFallbackSet urls, CancellationToken cancel)
     {
+        var url = urls.GetPreferredUrl();
         HttpResponseMessage response;
         try
         {
-            using var request = new HttpRequestMessage(HttpMethod.Get, url);
-            response = await _http
-                .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancel)
-                .ConfigureAwait(false);
+            response = await urls.GetAsync(_http, cancel).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (!cancel.IsCancellationRequested)
         {
@@ -102,9 +86,21 @@ public sealed class HubApi(HttpClient http, ILogger<HubApi> logger)
                 requestUrl: url,
                 inner: ex);
         }
+        catch (AggregateException ex)
+        {
+            var cause = ex.InnerExceptions[0];
+            throw new HubApiException(
+                $"HTTP error requesting {url}: {cause.Message}",
+                statusCode: (cause as HttpRequestException)?.StatusCode,
+                requestUrl: url,
+                isTimeout: cause is OperationCanceledException,
+                inner: ex);
+        }
 
         using (response)
         {
+            url = response.RequestMessage?.RequestUri?.ToString() ?? url;
+
             if (!response.IsSuccessStatusCode)
             {
                 TimeSpan? retryAfter = null;

@@ -1,0 +1,27 @@
+@using Starlight.Launcher.UI.Localization
+@inherits LocalizedComponentBase
+
+<SlDialog>
+    <DialogContent>
+        <SlAlert Severity="Severity.Warning" Variant="Variant.Outlined" Dense="true" Class="mb-3">
+            @L["settings-cdns-option-important-warning-body"]
+        </SlAlert>
+        <SlText Typo="Typo.body2" Class="sl-text-secondary">
+            @L.GetString("settings-cdns-option-important-warning-hint", ("name", CdnName))
+        </SlText>
+    </DialogContent>
+    <DialogActions>
+        <SlButton OnClick="Cancel">@L["settings-cdns-option-important-warning-cancel"]</SlButton>
+        <SlButton Variant="Variant.Filled" Class="cta-btn-warning" OnClick="Confirm">
+            @L["settings-cdns-option-important-warning-confirm"]
+        </SlButton>
+    </DialogActions>
+</SlDialog>
+
+@code {
+    [CascadingParameter] private IDialogInstance Dialog { get; set; } = default!;
+    [Parameter] public string CdnName { get; set; } = "";
+
+    private void Confirm() => Dialog.Close(DialogResult.Ok(true));
+    private void Cancel() => Dialog.Cancel();
+}

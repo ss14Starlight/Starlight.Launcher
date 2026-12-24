@@ -6,3 +6,5 @@ server-list-hide-empty = Убрать пустые
 server-list-hide-full = Убрать полные
 server-list-hide-adult = Убрать 18+
 server-list-only-adult = Только 18+
+server-list-hide-whitelisted = Без вайтлиста
+server-list-only-whitelisted = Только с вайтлистом

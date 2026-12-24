@@ -1,0 +1,71 @@
+@using Starlight.Launcher.UI.Localization;
+
+@inherits LocalizedComponentBase
+
+<SlDialog>
+    <TitleContent>
+        <div class="d-flex align-center gap-3">
+            <div class="sl-dialog-icon">
+                <SlIcon Icon="@Icons.Material.Rounded.AccountCircle" Size="Size.Small" />
+            </div>
+            <SlText Typo="Typo.h6">
+                @L["no-account-dialog-title"]
+            </SlText>
+        </div>
+    </TitleContent>
+    <DialogContent>
+        <SlPaper Elevation="0"
+                  Class="pa-4 d-flex align-center gap-3"
+                  Style="background: bg-2; border-radius: 12px;">
+            <SlIcon Icon="@Icons.Material.Outlined.Info"
+                     Color="Color.Info"
+                     Size="Size.Medium" />
+            <SlText Typo="Typo.body1">
+                @L["no-account-dialog-description"]
+            </SlText>
+        </SlPaper>
+    </DialogContent>
+    <DialogActions>
+        <div class="d-flex gap-2 pa-2">
+            <SlButton OnClick="Cancel"
+                       Variant="Variant.Text"
+                       Color="Color.Default">
+                @L["general-cancel"]
+            </SlButton>
+            <SlButton OnClick="Success"
+                       Variant="Variant.Filled"
+                       Class="cta-btn-primary"
+                       EndIcon="@Icons.Material.Rounded.ArrowForward">
+                @L["general-ok"]
+            </SlButton>
+        </div>
+    </DialogActions>
+</SlDialog>
+
+@code {
+    [CascadingParameter] private IDialogInstance Dialog { get; set; } = default!;
+    [Inject] private IDialogService _dialogService { get; set; } = default!;
+    [Parameter] public string Address { get; set; } = "";
+    [Parameter] public string? Title { get; set; } = null;
+
+    private async Task Success()
+    {
+        Dialog.Close();
+        var parameters = new DialogParameters<ConnectingDialog>
+        {
+            { x => x.Address, Address },
+            { x => x.Title, Title }
+        };
+        var options = new DialogOptions
+        {
+            BackdropClick = false,
+            CloseOnEscapeKey = false,
+            CloseButton = false,
+            MaxWidth = MaxWidth.ExtraSmall,
+            FullWidth = true
+        };
+        await _dialogService.ShowAsync<ConnectingDialog>("Connecting", parameters, options);
+    }
+
+    private void Cancel() => Dialog.Cancel();
+}

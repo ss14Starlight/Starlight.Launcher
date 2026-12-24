@@ -1,0 +1,24 @@
+@typeparam T
+@inherits SlComponent
+
+<button class="@Classes("sl-toggle-item", Selected ? $"sl-toggle-item-selected sl-{Group.Color.Css()}-text" : null, Disabled ? "sl-disabled" : null)" style="@Style" disabled="@Disabled" @onclick="() => Group.SelectAsync(Value)">
+    @if (Group.CheckMark)
+    {
+        <sl-icon icon="@(Selected ? Icons.Material.Filled.Check : null)" class="sl-toggle-item-check" />
+    }
+    <div>@Text</div>
+    @if (Group.CheckMark)
+    {
+        <div class="sl-toggle-item-check"></div>
+    }
+</button>
+
+@code {
+    [CascadingParameter] private SlToggleGroup<T> Group { get; set; } = default!;
+
+    [Parameter, EditorRequired] public T Value { get; set; } = default!;
+    [Parameter] public string? Text { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+
+    private bool Selected => Group.IsSelected(Value);
+}

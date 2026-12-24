@@ -1,0 +1,87 @@
+@using Starlight.Launcher.UI.Localization
+
+@inherits LocalizedComponentBase
+
+<SlDialog>
+    <TitleContent>
+        <div class="d-flex align-center gap-3">
+            <div class="sl-dialog-icon">
+                <SlIcon Icon="@Icons.Material.Filled.SystemUpdateAlt" Size="Size.Small" />
+            </div>
+            <SlText Typo="Typo.h6">@L["launcher-update-dialog-title"]</SlText>
+        </div>
+    </TitleContent>
+    <DialogContent>
+        <div class="connect-dialog">
+            @switch (_phase)
+            {
+                case Phase.Failed:
+                    <SlAlert Severity="Severity.Error">@_error</SlAlert>
+                    break;
+
+                case Phase.Done:
+                    <SlAlert Severity="Severity.Success" Dense="true">
+                        @L["launcher-update-dialog-done"]
+                    </SlAlert>
+                    break;
+
+                case Phase.Installing:
+                    <div class="d-flex flex-column gap-3 py-2">
+                        <SlText Class="connect-meta">@L["launcher-update-dialog-installing"]</SlText>
+                        <div class="dl-bar">
+                            <div class="dl-bar-fill indeterminate"></div>
+                        </div>
+                    </div>
+                    break;
+
+                default:
+                    <div class="d-flex flex-column gap-3 py-2">
+                        <div class="d-flex align-end justify-space-between">
+                            <SlText Class="connect-meta">
+                                @(_phase == Phase.Downloading ? L["launcher-update-dialog-downloading"] : L["launcher-update-dialog-preparing"])
+                            </SlText>
+                            @if (_hasDeterminateProgress)
+                            {
+                                <span class="connect-percent">@_percent.ToString("0")%</span>
+                            }
+                        </div>
+
+                        <div class="dl-bar">
+                            @if (_hasDeterminateProgress)
+                            {
+                                <div class="dl-bar-fill" style="width:@_percentCss%"></div>
+                            }
+                            else
+                            {
+                                <div class="dl-bar-fill indeterminate"></div>
+                            }
+                        </div>
+
+                        @if (_total > 0)
+                        {
+                            <div class="d-flex align-center justify-space-between connect-meta">
+                                <SlText Typo="Typo.caption">@Format(_downloaded) / @Format(_total)</SlText>
+                                @if (_haveSpeed && _smoothedBytesPerSec > 1)
+                                {
+                                    <SlText Typo="Typo.caption">
+                                        @Format((long)_smoothedBytesPerSec)/s@(_eta is { } eta ? $" · {L.GetString("launcher-update-dialog-eta", ("eta", eta))}" : "")
+                                    </SlText>
+                                }
+                            </div>
+                        }
+                    </div>
+                    break;
+            }
+        </div>
+    </DialogContent>
+    <DialogActions>
+        @if (_phase == Phase.Failed)
+        {
+            <SlButton Variant="Variant.Filled" Class="cta-btn-primary" OnClick="Close">@L["general-close"]</SlButton>
+        }
+        else if (_phase == Phase.Downloading)
+        {
+            <SlButton Color="Color.Error" OnClick="Cancel">@L["general-cancel"]</SlButton>
+        }
+    </DialogActions>
+</SlDialog>

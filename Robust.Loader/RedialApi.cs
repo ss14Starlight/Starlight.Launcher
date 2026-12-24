@@ -7,33 +7,6 @@ namespace Robust.Loader;
 
 internal sealed class RedialApi(string launcher) : IRedialApi
 {
-    // We have to reset these env vars to avoid leaking through state on redial.
-    private static readonly string[] _envVarsToClear = [
-        // Robust config
-        "ROBUST_AUTH_TOKEN",
-        "ROBUST_AUTH_USERID",
-        "ROBUST_AUTH_PUBKEY",
-        "ROBUST_AUTH_SERVER",
-        "STARLIGHT_AUTH_DISCORDTOKEN",
-
-        // Launcher config.
-        "SS14_LOADER_CONTENT_DB",
-        "SS14_LOADER_CONTENT_VERSION",
-        "SS14_LOADER_OVERLAY_ZIP",
-        "SS14_DISABLE_SIGNING",
-        "SS14_LAUNCHER_PATH",
-        "SS14_LOG_CLIENT",
-
-        // .NET config
-        "DOTNET_MULTILEVEL_LOOKUP",
-
-        // .NET performance config.
-        "DOTNET_TieredPGO",
-        "DOTNET_TC_QuickJitForLoops",
-        "DOTNET_ReadyToRun",
-        "DOTNET_gcServer",
-    ];
-
     private readonly string _launcher = launcher;
 
     public void Redial(Uri uri, string text = "")
@@ -54,10 +27,7 @@ internal sealed class RedialApi(string launcher) : IRedialApi
             }
         };
 
-        foreach (var envVar in _envVarsToClear)
-        {
-            startInfo.EnvironmentVariables.Remove(envVar);
-        }
+        RedialEnvironment.Clear(startInfo.Environment);
 
         _ = Process.Start(startInfo);
     }

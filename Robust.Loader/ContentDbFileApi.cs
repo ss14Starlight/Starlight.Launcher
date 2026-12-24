@@ -20,6 +20,8 @@ namespace Robust.Loader;
 
 internal sealed class ContentDbFileApi : IFileApi, IDisposable
 {
+    private const int BusyTimeoutMs = 5000;
+
     private readonly Dictionary<string, (long id, int length, ContentCompressionScheme compr)> _files = [];
     private readonly SemaphoreSlim _dbConnectionsSemaphore;
     private readonly ConcurrentBag<ConPoolEntry> _dbConnections = [];
@@ -35,14 +37,14 @@ internal sealed class ContentDbFileApi : IFileApi, IDisposable
             out var db,
             SQLITE_OPEN_READWRITE | SQLITE_OPEN_NOMUTEX,
             null);
+        CheckThrowSqliteErr(db, err);
+        _ = sqlite3_busy_timeout(db, BusyTimeoutMs);
 
         AddRunningClient(db, version);
 
         // Make sure to have a read transaction on every database connection
         // so that the launcher can't delete anything from underneath us if the user does anything.
         _ = sqlite3_exec(db, "BEGIN");
-
-        CheckThrowSqliteErr(db, err);
 
         LoadManifest(version, db, out var initBlob);
 
@@ -59,6 +61,7 @@ internal sealed class ContentDbFileApi : IFileApi, IDisposable
                 SQLITE_OPEN_READONLY | SQLITE_OPEN_NOMUTEX,
                 null);
             CheckThrowSqliteErr(db, err);
+            _ = sqlite3_busy_timeout(db, BusyTimeoutMs);
 
             _ = sqlite3_exec(db, "BEGIN");
 
@@ -89,7 +92,8 @@ internal sealed class ContentDbFileApi : IFileApi, IDisposable
         _ = sqlite3_bind_text(stmt, 2, Process.GetCurrentProcess().MainModule?.FileName ?? "");
         _ = sqlite3_bind_int64(stmt, 3, contentVersion);
 
-        _ = sqlite3_step(stmt);
+        if (sqlite3_step(stmt) != SQLITE_DONE)
+            Console.Error.WriteLine($"ERROR: Failed to register running client in content DB: {sqlite3_errmsg(db).utf8_to_string()}");
 
         stmt.Dispose();
     }

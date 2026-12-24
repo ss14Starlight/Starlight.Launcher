@@ -1,7 +1,7 @@
 using Serilog;
 using Starlight.Launcher.Services.ContentManagement;
-using Starlight.Launcher.WebUI.Bridge;
-using Starlight.Launcher.WebUI.Models.Data;
+using Starlight.Launcher.UI.Bridge;
+using Starlight.Launcher.UI.Models.Data;
 
 namespace Starlight.Launcher.Services.Bridge;
 
@@ -39,14 +39,13 @@ public sealed partial class Bridge : IBridge
 
     public async Task<DataResetResult> ClearContentAsync()
     {
-        await _updater.CancelPreloadAsync();
-
-        if (_updater.IsUpdating)
-            return DataResetResult.Busy;
-
         try
         {
-            if (!await _content.ClearAll())
+            var (ran, cleared) = await _updater.TryRunExclusiveAsync(_ => _content.ClearAll());
+            if (!ran)
+                return DataResetResult.Busy;
+
+            if (!cleared)
                 return DataResetResult.ClientRunning;
 
             Log.Information("Cleared all downloaded server content by user request");
@@ -78,13 +77,37 @@ public sealed partial class Bridge : IBridge
         }
     }
 
+    public async Task<ContentCompactionResult> CompactContentAsync(CancellationToken cancel = default)
+    {
+        try
+        {
+            var (ran, result) = await _updater.TryRunExclusiveAsync(c => _content.Compact(c, retryConversion: true), cancel);
+            if (!ran)
+                return new ContentCompactionResult(DataResetResult.Busy);
+
+            Log.Information("Content DB compaction by user request: {Status}, {FreedBytes} bytes freed", result.Status, result.FreedBytes);
+            return result;
+        }
+        catch (OperationCanceledException)
+        {
+            Log.Information("Content DB compaction was cancelled");
+            return new ContentCompactionResult(DataResetResult.Cancelled);
+        }
+        catch (Exception e)
+        {
+            Log.Error(e, "Failed to compact content DB");
+            return new ContentCompactionResult(DataResetResult.Failed);
+        }
+    }
+
     public async Task<StorageUsage> GetStorageUsageAsync()
     {
         long dbBytes = 0;
+        long reclaimableBytes = 0;
         List<ForkStorageUsage> forks = [];
         try
         {
-            (dbBytes, forks) = await _content.GetStorageUsage();
+            (dbBytes, reclaimableBytes, forks) = await _content.GetStorageUsage();
         }
         catch (Exception e)
         {
@@ -129,6 +152,6 @@ public sealed partial class Bridge : IBridge
                 .ToList();
         });
 
-        return new StorageUsage(dbBytes, forks, engines);
+        return new StorageUsage(dbBytes, reclaimableBytes, forks, engines);
     }
 }

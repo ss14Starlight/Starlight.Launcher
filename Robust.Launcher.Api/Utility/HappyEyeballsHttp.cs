@@ -39,10 +39,11 @@ public static class HappyEyeballsHttp
     // * Look I wanted to keep this simple OK?
     //   We don't do any fancy shit like statefulness or incremental sorting
     //   or incremental DNS updates who cares about that.
-    public static HttpClient CreateHttpClient(bool autoRedirect = true)
+    public static HttpClient CreateHttpClient(bool autoRedirect = true, IWebProxy? proxy = null)
     {
         var handler = new SocketsHttpHandler
         {
+            Proxy = proxy,
             ConnectCallback = OnConnect,
             AutomaticDecompression = DecompressionMethods.All,
             AllowAutoRedirect = autoRedirect,
@@ -70,6 +71,8 @@ public static class HappyEyeballsHttp
         // I could find no other robust way to check "is there a chance in hell IPv6 works" other than "try it",
         // so... try it we will.
         var endPoint = context.DnsEndPoint;
+        Log.Verbose("Connecting to {EndPoint}", endPoint);
+
         var resolvedAddresses = await GetIpsForHost(endPoint, cancellationToken).ConfigureAwait(false);
         if (resolvedAddresses.Length == 0)
             throw new InvalidOperationException($"Host {context.DnsEndPoint.Host} resolved to no IPs!");
@@ -255,8 +258,20 @@ public static class HappyEyeballsHttp
         if (successTask == null)
         {
             // We didn't get a single successful connection. Well heck.
-            throw new AggregateException(
-                allTasks.Where(x => x.IsFaulted).SelectMany(x => x.Exception!.InnerExceptions));
+            var errors = new List<Exception>();
+            foreach (var task in allTasks)
+            {
+                try
+                {
+                    _ = await task.ConfigureAwait(false);
+                }
+                catch (Exception e)
+                {
+                    errors.Add(e);
+                }
+            }
+
+            throw new AggregateException(errors);
         }
 
         return (successTask.Result, allTasks.IndexOf(successTask));

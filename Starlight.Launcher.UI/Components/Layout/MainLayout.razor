@@ -1,0 +1,113 @@
+@using Starlight.Launcher.UI.Components.Atoms.Dialogs
+@using Starlight.Launcher.UI.Models.Data
+@using Starlight.Launcher.UI.Localization;
+
+@inherits LocalizedLayoutBase
+
+<sl-background class="app-background" scene="@_scene" animated="@_animatedBackground" />
+
+<div class="app-shell">
+    @if (_hasSideBar && _elementPosition == ElementPosition.Left)
+    {
+        <div class="sl-drawer"><VerticalNavBar /></div>
+    }
+
+    <div class="sl-layout">
+        <div class="sl-appbar app-titlebar" @onmousedown="OnTitleBarPressed">
+            @if (_elementPosition == ElementPosition.Bottom || _isSmallScreen)
+            {
+                <SlText Typo="Typo.h5" Class="ml-3">STARLIGHT</SlText>
+                <SlChip Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" Class="ml-2">
+                    @_bridge.GetVersion()
+                </SlChip>
+                <SlSpacer />
+                <div class="d-flex gap-1" data-no-drag>
+                    <SlTooltip Text="@L["main-layout-changelog"]">
+                        <SlIconButton Icon="@Icons.Material.Filled.NewReleases"
+                                       Size="Size.Medium"
+                                       Disabled="_changelogLoading"
+                                       OnClick="ShowAllChangelogs" />
+                    </SlTooltip>
+                    <BugReportButton />
+                    <SlTooltip Text="@L["main-layout-auth-tab"]">
+                        <SlIconButton Href="/auth" Icon="@Icons.Material.Filled.People" Size="Size.Medium" />
+                    </SlTooltip>
+                </div>
+            }
+            else if (_elementPosition == ElementPosition.Top)
+            {
+                <HorizontalNavBar />
+            }
+            else if (_elementPosition is ElementPosition.Left or ElementPosition.Right)
+            {
+                <SlSpacer />
+            }
+
+            @if (s_shouldShowAppBar)
+            {
+                <div class="window-controls d-flex gap-1" data-no-drag>
+                    <SlIconButton Icon="@Icons.Material.Filled.Minimize"
+                                   Size="Size.Small" OnClick="@(() => _bridge.MinimizeWindow())" />
+                    <SlIconButton Icon="@(_bridge.IsWindowMaximized
+                                                                 ? Icons.Material.Filled.FilterNone
+                                                         : Icons.Material.Filled.CropSquare)"
+                                   Size="Size.Small" OnClick="@(() => _bridge.ToggleMaximizeWindow())" />
+                    <SlIconButton Icon="@Icons.Material.Filled.Close" Class="window-close"
+                                   Size="Size.Small" OnClick="@(() => _bridge.CloseWindow())" />
+                </div>
+            }
+        </div>
+
+        <div class="@(_hasBottomBar ? "sl-main-content has-bottom-nav" : "sl-main-content")">
+            <sl-page-view class="page-view">
+                <ErrorBoundary @ref="_errorBoundary">
+                    <ChildContent>
+                        @Body
+                    </ChildContent>
+                    <ErrorContent Context="ex">
+                        <SlAlert Severity="Severity.Error" Class="ma-4">
+                            <SlText>@L["main-layout-render-error"]</SlText>
+                        </SlAlert>
+                    </ErrorContent>
+                </ErrorBoundary>
+            </sl-page-view>
+        </div>
+
+        @if (_hasBottomBar)
+        {
+            <div class="sl-appbar app-bottombar">
+                @if (_elementPosition == ElementPosition.Top)
+                {
+                    <SlTooltip Text="@L["main-layout-auth-tab"]">
+                        <SlIconButton Href="/auth" Icon="@Icons.Material.Filled.People" Size="Size.Medium" />
+                    </SlTooltip>
+                    <SlTooltip Text="@L["main-layout-changelog"]">
+                        <SlIconButton Icon="@Icons.Material.Filled.NewReleases"
+                                       Size="Size.Medium"
+                                       Disabled="_changelogLoading"
+                                       OnClick="ShowAllChangelogs" />
+                    </SlTooltip>
+                    <BugReportButton />
+                    <SlSpacer />
+                    <SlText Typo="Typo.h5" Class="mr-3">STARLIGHT</SlText>
+                    <SlChip Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" Class="ml-2">
+                        @_bridge.GetVersion()
+                    </SlChip>
+                }
+                else if (_elementPosition == ElementPosition.Bottom)
+                {
+                    <HorizontalNavBar />
+                }
+            </div>
+        }
+    </div>
+
+    @if (_hasSideBar && _elementPosition == ElementPosition.Right)
+    {
+        <div class="sl-drawer"><VerticalNavBar /></div>
+    }
+</div>
+
+<ConnectingDialogHost />
+<SlDialogProvider />
+<SlSnackbarProvider />

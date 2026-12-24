@@ -1,0 +1,209 @@
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Style Selector="Box.pa-0">
+        <Setter Property="Padding" Value="0" />
+    </Style>
+
+    <Style Selector=":is(Control).gap-0">
+        <Setter Property="Css.RowGap" Value="0" />
+        <Setter Property="Css.ColumnGap" Value="0" />
+    </Style>
+
+    <Style Selector=":is(Control).mt-1">
+        <Setter Property="Css.MarginTop" Value="4" />
+    </Style>
+
+    <Style Selector=":is(Control).mb-1">
+        <Setter Property="Css.MarginBottom" Value="4" />
+    </Style>
+
+    <Style Selector=":is(Control).gap-1">
+        <Setter Property="Css.RowGap" Value="4" />
+        <Setter Property="Css.ColumnGap" Value="4" />
+    </Style>
+
+    <Style Selector=":is(Control).mt-2">
+        <Setter Property="Css.MarginTop" Value="8" />
+    </Style>
+
+    <Style Selector=":is(Control).mb-2">
+        <Setter Property="Css.MarginBottom" Value="8" />
+    </Style>
+
+    <Style Selector=":is(Control).ml-2">
+        <Setter Property="Css.MarginLeft" Value="8" />
+    </Style>
+
+    <Style Selector=":is(Control).mr-2">
+        <Setter Property="Css.MarginRight" Value="8" />
+    </Style>
+
+    <Style Selector=":is(Control).my-2">
+        <Setter Property="Css.MarginTop" Value="8" />
+        <Setter Property="Css.MarginBottom" Value="8" />
+    </Style>
+
+    <Style Selector="Box.pa-2">
+        <Setter Property="Padding" Value="8" />
+    </Style>
+
+    <Style Selector="Box.py-2">
+        <Setter Property="Css.PaddingTop" Value="8" />
+        <Setter Property="Css.PaddingBottom" Value="8" />
+    </Style>
+
+    <Style Selector=":is(Control).gap-2">
+        <Setter Property="Css.RowGap" Value="8" />
+        <Setter Property="Css.ColumnGap" Value="8" />
+    </Style>
+
+    <Style Selector=":is(Control).mt-3">
+        <Setter Property="Css.MarginTop" Value="12" />
+    </Style>
+
+    <Style Selector=":is(Control).mb-3">
+        <Setter Property="Css.MarginBottom" Value="12" />
+    </Style>
+
+    <Style Selector=":is(Control).ml-3">
+        <Setter Property="Css.MarginLeft" Value="12" />
+    </Style>
+
+    <Style Selector=":is(Control).mr-3">
+        <Setter Property="Css.MarginRight" Value="12" />
+    </Style>
+
+    <Style Selector=":is(Control).my-3">
+        <Setter Property="Css.MarginTop" Value="12" />
+        <Setter Property="Css.MarginBottom" Value="12" />
+    </Style>
+
+    <Style Selector="Box.pa-3">
+        <Setter Property="Padding" Value="12" />
+    </Style>
+
+    <Style Selector=":is(Control).gap-3">
+        <Setter Property="Css.RowGap" Value="12" />
+        <Setter Property="Css.ColumnGap" Value="12" />
+    </Style>
+
+    <Style Selector=":is(Control).ma-4">
+        <Setter Property="Margin" Value="16" />
+    </Style>
+
+    <Style Selector=":is(Control).mt-4">
+        <Setter Property="Css.MarginTop" Value="16" />
+    </Style>
+
+    <Style Selector=":is(Control).mb-4">
+        <Setter Property="Css.MarginBottom" Value="16" />
+    </Style>
+
+    <Style Selector=":is(Control).mr-4">
+        <Setter Property="Css.MarginRight" Value="16" />
+    </Style>
+
+    <Style Selector=":is(Control).my-4">
+        <Setter Property="Css.MarginTop" Value="16" />
+        <Setter Property="Css.MarginBottom" Value="16" />
+    </Style>
+
+    <Style Selector="Box.pa-4">
+        <Setter Property="Padding" Value="16" />
+    </Style>
+
+    <Style Selector="Box.pb-4">
+        <Setter Property="Css.PaddingBottom" Value="16" />
+    </Style>
+
+    <Style Selector="Box.px-4">
+        <Setter Property="Css.PaddingLeft" Value="16" />
+        <Setter Property="Css.PaddingRight" Value="16" />
+    </Style>
+
+    <Style Selector=":is(Control).gap-4">
+        <Setter Property="Css.RowGap" Value="16" />
+        <Setter Property="Css.ColumnGap" Value="16" />
+    </Style>
+
+    <Style Selector=":is(Control).mt-6">
+        <Setter Property="Css.MarginTop" Value="24" />
+    </Style>
+
+    <Style Selector="Box.pa-6">
+        <Setter Property="Padding" Value="24" />
+    </Style>
+
+    <Style Selector="Box.pa-8">
+        <Setter Property="Padding" Value="32" />
+    </Style>
+
+    <Style Selector="Box.py-8">
+        <Setter Property="Css.PaddingTop" Value="32" />
+        <Setter Property="Css.PaddingBottom" Value="32" />
+    </Style>
+
+    <Style Selector=":is(Control).d-flex">
+        <Setter Property="Css.Display" Value="Flex" />
+    </Style>
+
+    <Style Selector=":is(Control).d-block">
+        <Setter Property="Css.Display" Value="Block" />
+    </Style>
+
+    <Style Selector=":is(Control).flex-row">
+        <Setter Property="Css.Direction" Value="Row" />
+    </Style>
+
+    <Style Selector=":is(Control).flex-column">
+        <Setter Property="Css.Direction" Value="Column" />
+    </Style>
+
+    <Style Selector=":is(Control).flex-wrap">
+        <Setter Property="Css.Wrap" Value="True" />
+    </Style>
+
+    <Style Selector=":is(Control).flex-grow-1">
+        <Setter Property="Css.Grow" Value="1" />
+    </Style>
+
+    <Style Selector=":is(Control).align-center">
+        <Setter Property="Css.Align" Value="Center" />
+    </Style>
+
+    <Style Selector=":is(Control).align-start">
+        <Setter Property="Css.Align" Value="Start" />
+    </Style>
+
+    <Style Selector=":is(Control).align-end">
+        <Setter Property="Css.Align" Value="End" />
+    </Style>
+
+    <Style Selector=":is(Control).align-stretch">
+        <Setter Property="Css.Align" Value="Stretch" />
+    </Style>
+
+    <Style Selector=":is(Control).justify-center">
+        <Setter Property="Css.Justify" Value="Center" />
+    </Style>
+
+    <Style Selector=":is(Control).justify-end">
+        <Setter Property="Css.Justify" Value="End" />
+    </Style>
+
+    <Style Selector=":is(Control).justify-start">
+        <Setter Property="Css.Justify" Value="Start" />
+    </Style>
+
+    <Style Selector=":is(Control).justify-space-between">
+        <Setter Property="Css.Justify" Value="SpaceBetween" />
+    </Style>
+
+    <Style Selector="Box.rounded-lg">
+        <Setter Property="CornerRadius" Value="8" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-text-secondary">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'text-secondary'}" />
+    </Style>
+</Styles>

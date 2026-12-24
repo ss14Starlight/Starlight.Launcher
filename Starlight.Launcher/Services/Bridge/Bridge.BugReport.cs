@@ -2,8 +2,8 @@ using System.Globalization;
 using System.Runtime.InteropServices;
 using Starlight.Launcher.Services.Auth;
 using Starlight.Launcher.Services.Settings;
-using Starlight.Launcher.WebUI.Bridge;
-using Starlight.Launcher.WebUI.Models.BugReport;
+using Starlight.Launcher.UI.Bridge;
+using Starlight.Launcher.UI.Models.BugReport;
 
 namespace Starlight.Launcher.Services.Bridge;
 
@@ -34,9 +34,10 @@ public sealed partial class Bridge : IBridge
         var project = draft.Target == BugReportTarget.Game ? draft.Project : null;
         var request = new StarlightBugReportRequest(target, project, draft.Title.Trim(), draft.Description.Trim(), metadata);
 
+        string? rejected = null;
         for (var attempt = 0; ; attempt++)
         {
-            if (ProfileToken(account) is not { } token)
+            if (ProfileToken(account, rejected) is not { } token)
                 return new(BugReportStatus.Unauthorized);
 
             var (outcome, result) = await _starlightAuth.SendBugReportAsync(token, request, cancel);
@@ -46,6 +47,7 @@ public sealed partial class Bridge : IBridge
             if (attempt > 0)
                 return new(BugReportStatus.Unauthorized);
 
+            rejected = token;
             _ = await _loginManager.EnsureFreshAsync(account, cancel);
         }
     }

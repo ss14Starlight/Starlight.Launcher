@@ -1,5 +1,5 @@
 using Avalonia.Threading;
-using Starlight.Launcher.WebUI.Bridge;
+using Starlight.Launcher.UI.Bridge;
 
 namespace Starlight.Launcher.Services.Bridge;
 

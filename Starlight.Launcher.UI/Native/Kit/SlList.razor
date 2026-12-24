@@ -1,0 +1,7 @@
+@inherits SlContainerComponent
+
+<div class="@Classes("sl-list", Dense ? "sl-dense" : null)" style="@Style">@ChildContent</div>
+
+@code {
+    [Parameter] public bool Dense { get; set; }
+}

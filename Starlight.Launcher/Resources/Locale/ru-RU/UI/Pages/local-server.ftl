@@ -39,10 +39,10 @@ local-server-connect-button = Подключиться
 local-server-connecting-title = Подключение
 local-server-open-folder-button = Открыть папку
 
-local-server-clear-description = Удалить с диска все скачанные и распакованные сборки локального сервера.
+local-server-clear-description = Удалить с диска все скачанные и распакованные сборки локального сервера. Данные и конфигурация серверов сохранятся.
 local-server-clear-button = Очистить установленные серверы
 local-server-clear-confirm-title = Очистить установленные серверы
-local-server-clear-confirm-text = Это остановит запущенный локальный сервер (если он запущен) и удалит с диска все скачанные сборки. Чтобы запустить их снова, потребуется скачать заново.
+local-server-clear-confirm-text = Это остановит запущенный локальный сервер (если он запущен) и удалит с диска все скачанные сборки. Чтобы запустить их снова, потребуется скачать заново. Данные и конфигурация серверов сохранятся.
 local-server-clear-confirm-yes = Очистить
 local-server-clear-confirm-cancel = Отмена
 local-server-clear-done = Установленные локальные серверы очищены.

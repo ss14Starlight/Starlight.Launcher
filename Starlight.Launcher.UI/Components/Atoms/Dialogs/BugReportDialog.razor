@@ -1,0 +1,102 @@
+@using Starlight.Launcher.UI.Models.BugReport
+
+@inherits Starlight.Launcher.UI.Localization.LocalizedComponentBase
+
+<SlDialog>
+    <DialogContent>
+        @if (!_linked)
+        {
+            <SlAlert Severity="Severity.Warning" Dense="true" Class="mb-3">@L["bug-report-dialog-not-linked"]</SlAlert>
+        }
+
+        <SlText Typo="Typo.subtitle2" Class="mb-1">@L["bug-report-dialog-target"]</SlText>
+        <div class="bug-report-target mb-1">
+        <SlToggleGroup T="BugReportTarget"
+                        Value="_target"
+                        ValueChanged="OnTargetChanged"
+                        Color="Color.Primary"
+                        CheckMark="true"
+                        Disabled="@(_targets is null || _sending)">
+            <SlToggleItem Value="BugReportTarget.Launcher" Disabled="@(!_launcherAvailable)" Text="@L["bug-report-dialog-target-launcher"]" />
+            <SlToggleItem Value="BugReportTarget.Game" Disabled="@(!_gameAvailable)" Text="@L["bug-report-dialog-target-game"]" />
+        </SlToggleGroup>
+        </div>
+        @if (_targets is not null && !_launcherAvailable)
+        {
+            <SlText Typo="Typo.caption" Class="sl-text-secondary d-block mb-2">@L["bug-report-dialog-launcher-disabled"]</SlText>
+        }
+
+        @if (_target == BugReportTarget.Game)
+        {
+            <SlSelect T="string"
+                       @bind-Value="_project"
+                       Label="@L["bug-report-dialog-project"]"
+                       Disabled="@(!_gameAvailable || _sending)"
+                       Class="mt-2 mb-3">
+                @foreach (var project in _targets?.Projects ?? [])
+                {
+                    <SlSelectItem Value="project">@project</SlSelectItem>
+                }
+            </SlSelect>
+        }
+
+        <SlTextField T="string"
+                      @bind-Value="_title"
+                      Label="@L["bug-report-dialog-title"]"
+                      Immediate="true"
+                      Counter="BugReportLimits.MaxTitleLength"
+                      Error="_titleTooShort"
+                      ErrorText="@L.GetString("bug-report-dialog-too-short", ("min", BugReportLimits.MinTitleLength))"
+                      MaxLength="BugReportLimits.MaxTitleLength"
+                      Disabled="_sending"
+                      AutoFocus="true"
+                      Class="mt-2 mb-3" />
+
+        <SlTextField T="string"
+                      @bind-Value="_description"
+                      Label="@L["bug-report-dialog-description"]"
+                      HelperText="@L["bug-report-dialog-description-helper"]"
+                      Immediate="true"
+                      Lines="6"
+                      Counter="BugReportLimits.MaxDescriptionLength"
+                      Error="_descriptionTooShort"
+                      ErrorText="@L.GetString("bug-report-dialog-too-short", ("min", BugReportLimits.MinDescriptionLength))"
+                      MaxLength="BugReportLimits.MaxDescriptionLength"
+                      Disabled="_sending"
+                      Class="mb-3" />
+
+        @if (_target == BugReportTarget.Game)
+        {
+            <SlTextField T="string"
+                          @bind-Value="_server"
+                          Label="@L["bug-report-dialog-server"]"
+                          Placeholder="ss14://..."
+                          Disabled="_sending"
+                          Class="mb-1" />
+        }
+
+        <SlCheckBox
+                     @bind-Value="_includeSystemInfo"
+                     Label="@L["bug-report-dialog-system-info"]"
+                     Disabled="_sending" />
+
+        @if (_error is not null)
+        {
+            <SlAlert Severity="Severity.Error" Dense="true" Class="mt-2">@_error</SlAlert>
+        }
+    </DialogContent>
+    <DialogActions>
+        <SlButton OnClick="Cancel" Disabled="_sending">@L["bug-report-dialog-cancel"]</SlButton>
+        <SlButton Variant="Variant.Filled"
+                   Class="cta-btn-primary"
+                   Disabled="@(!_canSend)"
+                   StartIcon="@(_sending ? null : Icons.Material.Filled.Send)"
+                   OnClick="Send">
+            @if (_sending)
+            {
+                <SlProgressCircular Size="Size.Small" Class="mr-2" />
+            }
+            @L["bug-report-dialog-send"]
+        </SlButton>
+    </DialogActions>
+</SlDialog>

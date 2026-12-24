@@ -1,0 +1,148 @@
+@typeparam T
+@inherits SlComponent
+
+<SlInputFrame Label="@Label" Helper="@ShownHelper" Counter="@(Counter is null ? null : Counter == 0 ? $"{_text.Length}" : $"{_text.Length} / {Counter}")"
+              Raised="@(_focused || _text.Length > 0 || !string.IsNullOrEmpty(Placeholder) || Adornment == Adornment.Start)"
+              Dense="Margin == Margin.Dense" Error="@(Error || _problem is not null)" Disabled="Disabled" Class="@(Lines > 1 ? $"sl-input-multiline {Class}" : Class)" Style="@Style" Attributes="Attributes">
+    @if (Adornment == Adornment.Start)
+    {
+        <sl-icon icon="@AdornmentIcon" class="sl-input-adornment sl-input-adornment-start" />
+    }
+    <sl-textbox class="sl-input-slot" value="@_text" placeholder="@Placeholder" readonly="@ReadOnly" lines="@Lines" max-lines="@MaxLines"
+                maxlength="@MaxLength" password="@(InputType == InputType.Password)" autofocus="@AutoFocus"
+                @oninput="OnInputAsync" @onchange="OnChangeAsync" @onkeydown="OnKeyDown" @onfocus="() => _focused = true" @onblur="() => _focused = false" />
+    @if (Clearable && _text.Length > 0 && !Disabled)
+    {
+        <SlIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small" Class="sl-input-clear" OnClick="ClearAsync" />
+    }
+    @if (Adornment == Adornment.End)
+    {
+        @if (OnAdornmentClick.HasDelegate)
+        {
+            <SlIconButton Icon="@AdornmentIcon" Class="sl-input-adornment-end" OnClick="OnAdornmentClick" />
+        }
+        else
+        {
+            <sl-icon icon="@AdornmentIcon" class="sl-input-adornment sl-input-adornment-end" />
+        }
+    }
+</SlInputFrame>
+
+@code {
+    private string _text = "";
+    private string? _problem;
+    private bool _focused;
+    private T? _shown;
+    private CancellationTokenSource? _debounce;
+
+    [Parameter] public T? Value { get; set; }
+    [Parameter] public EventCallback<T> ValueChanged { get; set; }
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public string? Placeholder { get; set; }
+    [Parameter] public string? HelperText { get; set; }
+    [Parameter] public bool HelperTextOnFocus { get; set; }
+    [Parameter] public Margin Margin { get; set; }
+    [Parameter] public InputType InputType { get; set; }
+    [Parameter] public int Lines { get; set; } = 1;
+    [Parameter] public int MaxLines { get; set; }
+    [Parameter] public int MaxLength { get; set; }
+    [Parameter] public int? Counter { get; set; }
+
+    /// <summary>Reports every keystroke and not only the finished text.</summary>
+    [Parameter] public bool Immediate { get; set; }
+
+    /// <summary>Milliseconds to wait for the next keystroke.</summary>
+    [Parameter] public int DebounceInterval { get; set; }
+    [Parameter] public bool Clearable { get; set; }
+    [Parameter] public bool AutoFocus { get; set; }
+    [Parameter] public bool ReadOnly { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public bool Error { get; set; }
+    [Parameter] public string? ErrorText { get; set; }
+
+    /// <summary>Returns the problem with the text or null.</summary>
+    [Parameter] public Func<string, string?>? Validation { get; set; }
+    [Parameter] public Adornment Adornment { get; set; }
+    [Parameter] public string? AdornmentIcon { get; set; }
+    [Parameter] public EventCallback<MouseEventArgs> OnAdornmentClick { get; set; }
+    [Parameter] public EventCallback<KeyboardEventArgs> OnKeyDown { get; set; }
+
+    private string? ShownHelper
+        => _problem ?? (Error && !string.IsNullOrEmpty(ErrorText) ? ErrorText : !HelperTextOnFocus || _focused ? HelperText : null);
+
+    protected override void OnParametersSet()
+    {
+        if (EqualityComparer<T>.Default.Equals(_shown, Value) && (_debounce is not null || _focused))
+            return;
+
+        _shown = Value;
+        _text = FormatText(Value);
+    }
+
+    private Task OnInputAsync(ChangeEventArgs e)
+    {
+        _text = (string)e.Value!;
+        if (!Immediate)
+            return Task.CompletedTask;
+
+        return DebounceInterval > 0 ? CommitLaterAsync() : CommitAsync();
+    }
+
+    private Task OnChangeAsync(ChangeEventArgs e)
+    {
+        _text = (string)e.Value!;
+        return Immediate && _debounce is null ? Task.CompletedTask : CommitAsync();
+    }
+
+    private async Task CommitLaterAsync()
+    {
+        _debounce?.Cancel();
+        var debounce = _debounce = new CancellationTokenSource();
+        try
+        {
+            await Task.Delay(DebounceInterval, debounce.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        await CommitAsync();
+    }
+
+    private Task CommitAsync()
+    {
+        _debounce?.Cancel();
+        _debounce = null;
+        _problem = Validation?.Invoke(_text);
+
+        // The text of a number may be incomplete, such as a lone minus.
+        if (!TryParse(_text, out var value))
+            return Task.CompletedTask;
+
+        _shown = value;
+        return ValueChanged.InvokeAsync(value);
+    }
+
+    private Task ClearAsync()
+    {
+        _text = "";
+        return CommitAsync();
+    }
+
+    private static string FormatText(T? value) => Convert.ToString(value, System.Globalization.CultureInfo.CurrentCulture) ?? "";
+
+    private static bool TryParse(string text, out T? value)
+    {
+        value = default;
+        try
+        {
+            value = (T)Convert.ChangeType(text, typeof(T), System.Globalization.CultureInfo.CurrentCulture);
+            return true;
+        }
+        catch (Exception e) when (e is FormatException or OverflowException)
+        {
+            return false;
+        }
+    }
+}

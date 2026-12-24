@@ -1,0 +1,39 @@
+@using Starlight.Launcher.UI.Localization;
+
+@inherits LocalizedComponentBase
+
+<SlDialog>
+    <DialogContent>
+
+        <SlText Typo="Typo.h6">
+            @L["logins-unrecoverable-dialog-title"]
+        </SlText>
+
+        <SlList Dense="true">
+            @foreach (var login in Logins)
+            {
+                <SlListItem>@login</SlListItem>
+            }
+        </SlList>
+
+    </DialogContent>
+
+    <DialogActions>
+        <SlButton Variant="Variant.Filled"
+                   Class="cta-btn-primary"
+                   OnClick="Close">
+            @L["logins-unrecoverable-dialog-confirm"]
+        </SlButton>
+    </DialogActions>
+</SlDialog>
+
+@code
+{
+    [Parameter]
+    public IEnumerable<string> Logins { get; set; } = [];
+
+    [CascadingParameter]
+    private IDialogInstance Dialog { get; set; } = default!;
+
+    private void Close() => Dialog.Close();
+}

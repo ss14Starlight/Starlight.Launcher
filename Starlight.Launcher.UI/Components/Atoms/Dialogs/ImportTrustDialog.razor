@@ -1,0 +1,36 @@
+@using Starlight.Launcher.UI.Localization
+@inherits LocalizedComponentBase
+
+<SlDialog>
+    <DialogContent>
+        <SlAlert Severity="Severity.Error" Variant="Variant.Outlined" Dense="true" Class="mb-3">
+            @Body
+        </SlAlert>
+        <div class="defaults-scroll">
+            @foreach (var (name, details) in Items)
+            {
+                <div class="defaults-item">
+                    <SlText Typo="Typo.subtitle2">@name</SlText>
+                    <pre style="white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px;">@details</pre>
+                </div>
+            }
+        </div>
+    </DialogContent>
+    <DialogActions>
+        <SlButton OnClick="Cancel">@L["general-cancel"]</SlButton>
+        <SlSpacer />
+        <SlButton OnClick="Trust">@L["import-trust-dialog-trust"]</SlButton>
+        <SlButton Variant="Variant.Filled" Class="cta-btn-primary" OnClick="Skip">@SkipText</SlButton>
+    </DialogActions>
+</SlDialog>
+
+@code {
+    [CascadingParameter] private IDialogInstance Dialog { get; set; } = default!;
+    [Parameter] public string Body { get; set; } = "";
+    [Parameter] public string SkipText { get; set; } = "";
+    [Parameter] public IReadOnlyList<(string Name, string Details)> Items { get; set; } = [];
+
+    private void Trust() => Dialog.Close(DialogResult.Ok(true));
+    private void Skip() => Dialog.Close(DialogResult.Ok(false));
+    private void Cancel() => Dialog.Cancel();
+}

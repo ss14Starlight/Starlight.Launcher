@@ -15,9 +15,49 @@ public sealed partial class ContentManager(SettingsService settings)
 {
     private readonly SettingsService _settings = settings;
 
+    private const string DamagedSuffix = ".damaged";
+
+    private const int SqliteCorrupt = 11;
+    private const int SqliteNotADatabase = 26;
+
+    /// <summary>
+    /// Opens and migrates the content DB. A damaged one is set aside and replaced with an empty DB: everything in it can be downloaded again.
+    /// </summary>
     public void Initialize()
     {
+        try
+        {
+            OpenAndMigrate();
+        }
+        catch (Exception e) when (IsDamaged(e))
+        {
+            Log.Error(e, "Content DB is damaged, replacing it with an empty one");
+            SetDamagedDatabaseAside();
+            OpenAndMigrate();
+        }
+    }
+
+    internal static bool IsDamaged(Exception e)
+        => e is SqliteException { SqliteErrorCode: SqliteCorrupt or SqliteNotADatabase };
+
+    private void SetDamagedDatabaseAside()
+    {
+        var path = _settings.GetSettings().PathContentDb;
+
+        // Only the latest copy is kept, content DBs can take gigabytes.
+        DeleteDatabaseFiles(path + DamagedSuffix);
+        foreach (var suffix in _databaseFileSuffixes)
+        {
+            if (File.Exists(path + suffix))
+                File.Move(path + suffix, path + DamagedSuffix + suffix);
+        }
+    }
+
+    private void OpenAndMigrate()
+    {
         using var con = GetSqliteConnection();
+
+        _ = con.Execute(EnableIncrementalVacuum);
 
         // I tried to set this from inside the migrations but didn't work, rip.
         // Anyways: enabling WAL mode here so that downloading new files doesn't lock up if your game is running.
@@ -58,10 +98,30 @@ public sealed partial class ContentManager(SettingsService settings)
                     transact.Commit();
                 }
 
+                try
+                {
+                    DeleteDatabaseFiles(_settings.GetSettings().PathContentDb + DamagedSuffix);
+                }
+                catch (Exception e)
+                {
+                    Log.Warning(e, "Failed to delete the damaged copy of content DB");
+                }
+
+                try
+                {
+                    var partialDownloads = _settings.GetSettings().DirPartialDownloads;
+                    if (Directory.Exists(partialDownloads))
+                        Directory.Delete(partialDownloads, true);
+                }
+                catch (Exception e)
+                {
+                    Log.Warning(e, "Failed to delete partial downloads");
+                }
+
                 // The data is already gone at this point; failing to shrink the file is not worth reporting.
                 try
                 {
-                    _ = con.Execute("VACUUM");
+                    FullVacuum(con);
                 }
                 catch (Exception e)
                 {

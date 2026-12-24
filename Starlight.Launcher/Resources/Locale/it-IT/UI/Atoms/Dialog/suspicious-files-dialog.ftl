@@ -1,0 +1,10 @@
+suspicious-files-dialog-title = File eseguibili nella cartella del gioco
+suspicious-files-dialog-body = I server possono salvare file in questa cartella, ma il gioco non ha mai bisogno di programmi o script al suo interno. Se non li hai messi tu, un server potrebbe cercare di infettare il tuo computer.
+suspicious-files-dialog-hint = Non aprire questi file. Se non li riconosci, eliminali, controlla il computer con un antivirus e avvisa lo staff di Starlight. Anche i file per un altro sistema operativo sono sospetti.
+suspicious-files-dialog-reason-signature = Il contenuto sembra: { $format }.
+suspicious-files-dialog-reason-extension = Tipo di file eseguibile: { $extension }.
+suspicious-files-dialog-gone = Il file è già stato eliminato.
+suspicious-files-dialog-origin = Comparso mentre giocavi su { $server }.
+suspicious-files-dialog-origin-unknown = Non si sa quando è comparso questo file.
+suspicious-files-dialog-trust = Questi file sono miei
+suspicious-files-dialog-open-folder = Apri cartella

@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 using DiscordRPC;
 using Microsoft.Extensions.Logging;
 using Starlight.Launcher.Services.Settings;
-using Starlight.Launcher.WebUI.Models.DiscordRichPresence;
+using Starlight.Launcher.UI.Models.DiscordRichPresence;
 
 namespace Starlight.Launcher.Services.Discord;
 
@@ -382,7 +382,9 @@ public sealed class DiscordRichPresence : IPresenceController, IDisposable
             ? $"Viewing Server - {ctx.Players}/{ctx.MaxPlayers}"
             : "Viewing Server",
         PresenceState.SettingUp => "Setting up",
-        PresenceState.UpdatingLauncher => "Updating launcher",
+        PresenceState.UpdatingLauncher => ctx.ProgressPercent >= 0
+            ? $"Updating launcher - {ctx.ProgressPercent}%"
+            : "Updating launcher",
         PresenceState.DownloadingContent => ctx.ProgressPercent >= 0
             ? $"Downloading content - {ctx.ProgressPercent}%"
             : "Downloading content",
@@ -719,7 +721,7 @@ public sealed class DiscordRichPresence : IPresenceController, IDisposable
                             DateTime.TryParse(status.RoundStartTime, null, System.Globalization.DateTimeStyles.RoundtripKind, out var roundStart) ? roundStart : null));
                     }
                 }
-                catch (OperationCanceledException)
+                catch (OperationCanceledException) when (cancel.IsCancellationRequested)
                 {
                     return;
                 }

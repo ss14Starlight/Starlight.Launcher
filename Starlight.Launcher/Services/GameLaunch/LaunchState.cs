@@ -1,7 +1,7 @@
 using Robust.Launcher.Api.Models;
 using Serilog;
-using Starlight.Launcher.WebUI.Models.Connector;
-using Starlight.Launcher.WebUI.Models.Helpers;
+using Starlight.Launcher.UI.Models.Connector;
+using Starlight.Launcher.UI.Models.Helpers;
 
 namespace Starlight.Launcher.Services.GameLaunch;
 

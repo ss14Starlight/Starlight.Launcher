@@ -1,0 +1,70 @@
+@using Starlight.Launcher.UI.Components.Pages
+@using Starlight.Launcher.UI.Localization
+
+@inherits LocalizedComponentBase
+
+<div class="server-card @(_expanded ? "server-card--expanded" : null) @(_offline ? "server-card--offline" : null)" @onclick="Toggle" role="button" tabindex="0" aria-expanded="@_expanded">
+    <div class="server-card-bar"></div>
+    <div class="server-card__row">
+
+        <div class="server-card__primary">
+            <span class="server-card__chevron @(_hasDescription ? null : "server-card__chevron--hidden")">
+                <SlIcon Icon="@Icons.Material.Rounded.ChevronRight" />
+            </span>
+            <div class="server-card__title-block">
+                <div class="server-card__title-line">
+                    <span class="server-card__name" title="@ServerMarkup.Strip(Server.Title)">@ServerMarkup.Parse(Server.Title)</span>
+                </div>
+                <div class="server-card__summary">
+                    <span class="server-card__tag">@FormatType(Server.Type)</span>
+                    @if (Server.IsAdultOnly)
+                    {
+                        <span class="server-card__tag server-card__tag--adult">@L["hub-menu-server-adult-tag"]</span>
+                    }
+                    @if (_hasDescription)
+                    {
+                        <span class="server-card__summary-text">@ServerMarkup.Strip(Server.Description!)</span>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="server-card__meta">
+            <div class="server-card__round">
+                @if (RoundTime.Format(Server.CurrentStateStartedAt) is { } time)
+                {
+                    <span class="server-card__round-time">@time</span>
+                }
+                <span class="server-card__round-status">@_statusText</span>
+            </div>
+
+            <div class="server-card__players">
+                <SlIcon Icon="@Icons.Material.Filled.Person" Class="server-card__players-icon" />
+                <span class="server-card__players-text">
+                    <strong>@(Server.Players ?? 0)</strong><span class="server-card__players-slash">/</span>@(Server.MaxPlayers ?? 0)
+                </span>
+            </div>
+        </div>
+
+        <div class="server-card__play" @onclick:stopPropagation="true">
+            <SlIconButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small"
+                           Icon="@Icons.Material.Rounded.PlayArrow" Disabled="_offline"
+                           Title="@L["hub-menu-server-connect-button"]" OnClick="Connect" />
+        </div>
+
+        <div class="server-card__actions" @onclick:stopPropagation="true">
+            <SlIconButton Icon="@(IsInFavorites ? Icons.Material.Rounded.Star : Icons.Material.Rounded.StarBorder)"
+                           Size="Size.Small" Color="Color.Primary"
+                           Title="@L["servers-list-item-favorites"]" OnClick="ToggleFavorite" />
+            <SlIconButton Icon="@Icons.Material.Filled.Tune"
+                           Size="Size.Small" Color="@(_hasProfile ? Color.Primary : Color.Default)"
+                           Title="@L["servers-list-item-launch-profile"]" OnClick="OpenLaunchProfile" />
+        </div>
+    </div>
+
+    <SlCollapse Expanded="_expanded">
+        <div class="server-card__details">
+            <div class="server-card__description">@ServerMarkup.Parse(Server.Description)</div>
+        </div>
+    </SlCollapse>
+</div>

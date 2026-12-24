@@ -1,6 +1,9 @@
 # Categories
 
 settings-menu-general-category = Основные
+settings-menu-game-category = Игра
+settings-menu-logs-category = Логи
+settings-menu-updates-category = Обновления
 settings-menu-servers-category = Серверы
 settings-menu-appearance-category = Внешний вид
 settings-menu-server-list-category = Список серверов
@@ -23,6 +26,10 @@ settings-menu-language-option-system = Системный
 
 settings-menu-multiple-clients-option = Запретить несколько клиентов
 settings-menu-multiple-clients-option-description = Не даёт запустить несколько клиентов одновременно.
+settings-menu-claim-game-links-option = Открывать ссылки ss14:// здесь
+settings-menu-claim-game-links-option-description = Ссылки на серверы открываются в этом лаунчере, даже если установлен официальный: они перехватываются при каждом запуске. Если выключить, ссылки вернутся прежнему лаунчеру.
+settings-menu-ready-to-run-option = Быстрый запуск игры
+settings-menu-ready-to-run-option-description = Использовать при запуске игры заранее скомпилированный код .NET. Если выключить, весь код компилируется с нуля при каждом запуске, и он длится дольше. Действует со следующего запуска.
 
 settings-menu-prereleases-option = Пре-релизные обновления
 settings-menu-prereleases-option-description = Предлагать тестовые версии лаунчера. Они могут работать нестабильно.
@@ -62,6 +69,7 @@ settings-menu-auth-list-option-description = Настройте список с�
 settings-menu-auth-list-option-add-tooltip = Добавить сервер авторизации
 settings-menu-auth-list-option-empty-values = Нет настроенных серверов авторизации. Нажмите +, чтобы добавить.
 settings-menu-auth-list-option-text-label = URL сервера авторизации
+settings-menu-auth-selected = Текущий сервер авторизации
 
 settings-menu-deauth-onchange-option = Выход при смене
 settings-menu-deauth-onchange-option-description = Выходить из аккаунта после смены сервера авторизации?
@@ -236,6 +244,27 @@ settings-menu-audio-output-mode-surround71 = Объёмный 7.1
 settings-menu-audio-output-mode-mono = Моно
 settings-menu-audio-follow-device-option = Следовать системному устройству вывода
 settings-menu-audio-follow-device-option-description = Переключать звук игры вслед за системным устройством по умолчанию, например при подключении наушников. Работает с движком Starlight.
+settings-menu-export-option = Экспорт данных
+settings-menu-export-option-description = Сохранить настройки, избранные серверы и заметки в файл. Аккаунты, токены, пароль прокси и пути к папкам в него не попадают. Заметки сохраняются как есть.
+settings-menu-export-button = Экспорт
+settings-menu-export-file-type = Данные лаунчера
+settings-menu-export-success = Данные сохранены в { $path }
+settings-menu-export-failed = Не удалось сохранить данные, подробности в логе лаунчера.
+settings-menu-import-option = Импорт данных
+settings-menu-import-option-description = Загрузить настройки, избранные серверы и заметки из экспортированного файла.
+settings-menu-import-button = Импорт
+settings-menu-import-success = Настройки импортированы. Добавлено избранных: { $favorites }, импортировано заметок: { $notes }.
+settings-menu-import-proxy-password = Пароль прокси не хранится в файле, введите его заново в настройках сети.
+settings-menu-import-invalid = Это не файл данных лаунчера, или он повреждён. Ничего не изменено.
+settings-menu-import-newer = Файл создан более новой версией лаунчера. Обновите лаунчер и попробуйте снова.
+settings-menu-import-failed = Не удалось импортировать данные, подробности в логе лаунчера.
+import-trust-dialog-cdn-title = Доверять новым ключам CDN?
+import-trust-dialog-cdn-body = Этот файл добавляет CDN с публичными ключами, которых лаунчер не знает. Владелец такого ключа сможет запускать свой код на вашем компьютере. Доверяйте им, только если получили ключи напрямую от владельца CDN. Без них импортируется всё остальное, а ваш текущий список CDN не изменится.
+import-trust-dialog-trust = Доверять и импортировать
+import-trust-dialog-cdn-skip = Импорт без CDN
+import-trust-dialog-source-title = Доверять новым источникам локального сервера?
+import-trust-dialog-source-body = Этот файл добавляет источники сборок локального сервера, которых лаунчер не знает. Такие сборки не подписаны и работают без песочницы, поэтому владелец источника сможет запустить свой код на вашем компьютере, когда вы запустите сервер. Доверяйте только знакомым источникам. Без них импортируется всё остальное, а ваш текущий список источников не изменится.
+import-trust-dialog-source-skip = Импорт без источников
 settings-menu-diagnostics-bundle-option = Собрать диагностику
 settings-menu-diagnostics-bundle-option-description = Упаковать последние логи игры и лаунчера, отчёты о крашах, данные о системе и видеокарте в один zip для разработчиков. В логах есть ваш никнейм и серверы, на которые вы заходили.
 settings-menu-diagnostics-bundle-button = Собрать
@@ -261,6 +290,23 @@ client-diagnostics-threadpool-threads = Потоки пула
 client-diagnostics-lock-contention = Конкуренция за локи
 client-diagnostics-exceptions = Исключения
 
+# Network
+
+settings-menu-network-category = Сеть
+settings-menu-proxy-option = Прокси
+settings-menu-proxy-option-description = Используется для списка серверов, входа в аккаунт и загрузок. Свой прокси также передаётся игре и локальному серверу для их веб-запросов. Само игровое соединение всегда идёт напрямую, как и адреса в локальной сети. Пинг серверов, доступных через прокси, не измеряется.
+settings-menu-proxy-mode-system = Системный
+settings-menu-proxy-mode-none = Без прокси
+settings-menu-proxy-mode-custom = Свой
+settings-menu-proxy-address = Адрес
+settings-menu-proxy-address-helper = Например, socks5://127.0.0.1:1080. Поддерживаются http, https, socks4, socks4a, socks5.
+settings-menu-proxy-address-invalid = Введите адрес с портом, например socks5://127.0.0.1:1080
+settings-menu-proxy-username = Имя пользователя (необязательно)
+settings-menu-proxy-password = Пароль (необязательно)
+settings-menu-proxy-save = Сохранить и использовать
+settings-menu-proxy-saved = Прокси сохранён
+settings-menu-proxy-save-failed = Не удалось зашифровать пароль прокси, ничего не сохранено
+
 # Content
 
 settings-menu-content-category = Контент
@@ -269,6 +315,17 @@ settings-menu-download-speed-limit-option = Ограничение скорос�
 settings-menu-download-speed-limit-option-description = Ограничивает скорость скачивания контента серверов, движков и модулей, чтобы лаунчер не занимал весь канал. 0 — без ограничения.
 settings-menu-preload-favorites-option = Предзагрузка избранных серверов
 settings-menu-preload-favorites-option-description = Пока лаунчер простаивает, в фоне скачивает обновления избранных серверов, чтобы подключение к ним было мгновенным. Загружаются только серверы, чью политику конфиденциальности вы уже приняли.
+settings-menu-preload-schedule-option = Предзагрузка по расписанию
+settings-menu-preload-schedule-option-description = Предзагрузка работает только в выбранные часы (по местному времени). Если конец раньше начала, окно длится до следующего дня. Незаконченная загрузка продолжится в следующий раз.
+settings-menu-preload-schedule-start = Начало предзагрузки по расписанию
+settings-menu-preload-schedule-end = Конец предзагрузки по расписанию
+settings-time-range-from = С
+settings-time-range-to = До
+settings-time-range-invalid = Введите время, например 23:30
+settings-menu-preload-speed-limit-option = Лимит скорости предзагрузки (КБ/с)
+settings-menu-preload-speed-limit-option-description = Ограничивает только фоновую предзагрузку. Общий лимит скорости загрузки тоже действует. 0 - без отдельного лимита.
+settings-menu-preload-metered-option = Пауза на лимитном подключении
+settings-menu-preload-metered-option-description = Не загружает заранее, пока система считает подключение лимитным, например мобильный интернет или раздачу с телефона.
 settings-menu-storage-category = Хранилище
 settings-storage-option = Занятое место
 settings-storage-option-description = Сколько места занимает загруженный контент каждого форка, каждая версия движка и модуль.
@@ -289,3 +346,13 @@ settings-menu-verify-content-repaired = Исправлено: удалено п�
 settings-menu-verify-content-rebuilt = База контента была повреждена и создана заново. Контент серверов будет скачан заново при следующем подключении.
 settings-menu-verify-content-failed = Не удалось проверить контент. Подробности в логах лаунчера.
 settings-menu-verify-content-cancelled = Проверка контента отменена.
+
+settings-menu-compact-content-option = Сжать базу
+settings-menu-compact-content-option-description = Возвращает диску место, оставшееся в базе контента от удалённых файлов. Загруженный контент сохранится. Освободится: { $size }.
+settings-menu-compact-content-option-description-measuring = Подсчёт места, которое можно освободить...
+settings-menu-compact-content-option-description-empty = В базе контента нет неиспользуемого места, сжимать нечего.
+settings-menu-compact-content-button = Сжать
+settings-menu-compact-content-success = База сжата, освобождено: { $size }.
+settings-menu-compact-content-no-space = Недостаточно места на диске для сжатия базы, нужно { $size }.
+settings-menu-compact-content-cancelled = Сжатие базы отменено.
+settings-menu-compact-content-failed = Не удалось сжать базу. Подробности в логах лаунчера.

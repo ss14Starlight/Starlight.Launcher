@@ -58,10 +58,20 @@ public sealed class FileKeyProvider(ILogger<FileKeyProvider> logger) : ILoginKey
         _ = Directory.CreateDirectory(Path.GetDirectoryName(keyPath)!);
 
         var tmp = keyPath + ".tmp";
-        await File.WriteAllTextAsync(tmp, Convert.ToBase64String(key));
+        var options = new FileStreamOptions
+        {
+            Mode = FileMode.CreateNew,
+            Access = FileAccess.Write,
+            Share = FileShare.None,
+        };
 
         if (!OperatingSystem.IsWindows())
-            File.SetUnixFileMode(tmp, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+            options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+
+        File.Delete(tmp);
+
+        await using (var writer = new StreamWriter(tmp, options))
+            await writer.WriteAsync(Convert.ToBase64String(key));
 
         File.Move(tmp, keyPath, true);
     }

@@ -2,9 +2,9 @@ using System.Collections.Concurrent;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using Robust.Launcher.Api.Models.Data;
-using Starlight.Launcher.WebUI.Models.Data;
-using Starlight.Launcher.WebUI.Models.ServerStatus;
-using Starlight.Launcher.WebUI.Models.Settings;
+using Starlight.Launcher.UI.Models.Data;
+using Starlight.Launcher.UI.Models.ServerStatus;
+using Starlight.Launcher.UI.Models.Settings;
 
 namespace Starlight.Launcher.Services.Settings;
 
@@ -69,10 +69,15 @@ public sealed partial class SettingsService : IAsyncDisposable
     #endregion Variables
 
     public SettingsService(ILogger<SettingsService> logger, ILoginKeyProvider keyProvider)
+        : this(logger, keyProvider, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Starlight.Launcher", "settings.json"))
+    {
+    }
+
+    internal SettingsService(ILogger<SettingsService> logger, ILoginKeyProvider keyProvider, string filePath)
     {
         _logger = logger;
         _keyProvider = keyProvider;
-        _filePath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Starlight.Launcher", "settings.json");
+        _filePath = filePath;
         var settingsFileExisted = File.Exists(_filePath);
         _settings = LoadJson(_filePath, new AppSettings());
         ReconcileDefaults(settingsFileExisted);

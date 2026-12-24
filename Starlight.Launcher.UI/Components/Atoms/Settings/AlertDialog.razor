@@ -1,0 +1,21 @@
+@using Starlight.Launcher.UI.Localization;
+
+@inherits LocalizedComponentBase
+
+<SlDialog>
+    <DialogContent>
+        <SlText Typo="Typo.body1">
+            @L[DescriptionKey]
+        </SlText>
+    </DialogContent>
+    <DialogActions>
+        <SlButton OnClick="Dialog.Cancel" Color="Color.Secondary">@L["general-cancel"]</SlButton>
+        <SlButton Variant="Variant.Filled" Class="cta-btn-primary" OnClick="Dialog.Close">@L["general-ok"]</SlButton>
+    </DialogActions>
+</SlDialog>
+
+@code {
+    [CascadingParameter] private IDialogInstance Dialog { get; set; } = default!;
+
+    [Parameter] public string DescriptionKey { get; set; } = "settings-development-tab-alert-description";
+}

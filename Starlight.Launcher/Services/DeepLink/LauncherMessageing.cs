@@ -1,7 +1,11 @@
+using System.ComponentModel;
+using System.Diagnostics;
 using System.IO.Pipes;
 using System.Text;
 using System.Text.Json;
 using Serilog;
+using Serilog.Core;
+using Starlight.Launcher.Services.Settings;
 
 namespace Starlight.Launcher.Services.DeepLink;
 
@@ -14,10 +18,30 @@ public class LauncherMessaging
     private Task? _serverTask;
     private string _pipeName = "";
 
+    /// <summary>
+    /// Decides if this instance may close in favor of a launcher of the given version.
+    /// </summary>
+    public Func<string?, bool>? CanYieldTo { get; set; }
+
+    public event Action? YieldRequested;
+
+    internal string PipeNameSuffix { get; init; } = "";
+
     private const int ConnectAttempts = 5;
     private const int ConnectTimeoutMs = 500;
 
-    public bool SendMessagesOrClaim(LauncherActivationMessage[] messages, bool sendAnyway = true)
+    // Launchers from before version announcements never answer.
+    private static readonly TimeSpan _versionReplyTimeout = TimeSpan.FromMilliseconds(500);
+    private static readonly TimeSpan _takeOverTimeout = TimeSpan.FromSeconds(20);
+
+    private enum SendResult
+    {
+        Sent,
+        NoInstance,
+        TakeOver,
+    }
+
+    public bool SendMessagesOrClaim(LauncherActivationMessage[] messages, Logger logger, bool sendAnyway = true)
     {
         var actualPipeName = "Starlight.Launcher.CommandPipe";
 
@@ -33,19 +57,34 @@ public class LauncherMessaging
             actualPipeName += "_" + Convert.ToHexString(Encoding.UTF8.GetBytes(Environment.UserName));
         }
 
+        actualPipeName += PipeNameSuffix;
         _pipeName = actualPipeName;
+
+        var ownVersion = LauncherUpdater.GetVersion();
 
         for (var attempt = 1; attempt <= ConnectAttempts; attempt++)
         {
-            if (TrySend(actualPipeName, messages))
+            var result = TrySend(actualPipeName, messages, ownVersion, logger);
+            if (result == SendResult.TakeOver)
+            {
+                // Asked only once: an instance that agreed but did not close just gets the messages.
+                ownVersion = null;
+                if (!WaitForExit(actualPipeName, _takeOverProcessId, _takeOverTimeout))
+                {
+                    logger.Warning("IPC: older instance did not close in time, relaying to it instead");
+                    result = TrySend(actualPipeName, messages, null, logger);
+                }
+            }
+
+            if (result == SendResult.Sent)
                 return true;
 
             if (TryCreateServer(out var error))
                 break;
 
-            Console.WriteLine($"IPC: an instance owns the pipe but did not answer (attempt {attempt}): {error?.GetType().Name}");
+            logger.Warning($"IPC: an instance owns the pipe but did not answer (attempt {attempt}): {error?.GetType().Name}");
             if (attempt == ConnectAttempts)
-                Console.WriteLine("IPC: giving up on the existing instance, becoming primary without a pipe");
+                logger.Information("IPC: giving up on the existing instance, becoming primary without a pipe");
         }
 
         if (sendAnyway)
@@ -54,30 +93,108 @@ public class LauncherMessaging
         return false;
     }
 
-    private static bool TrySend(string pipeName, LauncherActivationMessage[] messages)
+    private int _takeOverProcessId;
+
+    private SendResult TrySend(string pipeName, LauncherActivationMessage[] messages, string? ownVersion, Logger logger)
     {
         try
         {
-            using var client = new NamedPipeClientStream(".", pipeName, PipeDirection.InOut, PipeOptions.CurrentUserOnly);
+            using var client = new NamedPipeClientStream(".", pipeName, PipeDirection.InOut, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
             client.Connect(ConnectTimeoutMs);
 
             using var writer = new StreamWriter(client, _noBomUtf8, leaveOpen: true) { AutoFlush = true };
+
+            if (!string.IsNullOrEmpty(ownVersion))
+            {
+                writer.WriteLine(JsonSerializer.Serialize(LauncherActivationMessage.AnnounceVersion(ownVersion)));
+                if (ReadTakeOverReply(client) is { Yield: true } reply)
+                {
+                    logger.Information($"IPC: older instance {reply.ProcessId} is closing to let version {ownVersion} take over");
+                    _takeOverProcessId = reply.ProcessId;
+                    return SendResult.TakeOver;
+                }
+            }
+
             foreach (var message in messages)
             {
                 var json = JsonSerializer.Serialize(message);
-                Console.WriteLine($"IPC: relaying {message.ToLogString()} to existing instance");
+                logger.Information($"IPC: relaying {message.ToLogString()} to existing instance");
                 writer.WriteLine(json);
             }
 
-            Console.WriteLine($"IPC: relayed {messages.Length} message(s) to the existing instance");
-            return true;
+            logger.Information($"IPC: relayed {messages.Length} message(s) to the existing instance");
+            return SendResult.Sent;
         }
         catch (Exception ex)
         {
             // Must use Console since Serilog isn't wired up yet in pre-init context.
-            Console.WriteLine($"IPC: no existing instance reachable ({ex.GetType().Name})");
-            return false;
+            logger.Information($"IPC: no existing instance reachable ({ex.GetType().Name})");
+            return SendResult.NoInstance;
         }
+    }
+
+    private static LauncherTakeOverReply? ReadTakeOverReply(Stream pipe)
+    {
+        using var timeout = new CancellationTokenSource(_versionReplyTimeout);
+        using var reader = new StreamReader(pipe, _noBomUtf8, leaveOpen: true);
+        try
+        {
+            var line = reader.ReadLineAsync(timeout.Token).AsTask().GetAwaiter().GetResult();
+            return line is null ? null : JsonSerializer.Deserialize<LauncherTakeOverReply>(line);
+        }
+        catch (Exception e) when (e is OperationCanceledException or JsonException)
+        {
+            return null;
+        }
+    }
+
+    private static bool WaitForExit(string pipeName, int processId, TimeSpan timeout)
+    {
+        var elapsed = Stopwatch.StartNew();
+
+        // Flatpak instances have separate process ids, so the reported one may even be our own.
+        if (processId != Environment.ProcessId)
+        {
+            try
+            {
+                using var process = Process.GetProcessById(processId);
+                if (!process.WaitForExit(timeout))
+                    return false;
+            }
+            catch (Exception e) when (e is ArgumentException or InvalidOperationException or Win32Exception)
+            {
+                // Already gone.
+            }
+        }
+
+        while (elapsed.Elapsed < timeout)
+        {
+            try
+            {
+                using var probe = new NamedPipeClientStream(".", pipeName, PipeDirection.InOut, PipeOptions.CurrentUserOnly);
+                probe.Connect(100);
+            }
+            catch (Exception)
+            {
+                return true;
+            }
+
+            Thread.Sleep(100);
+        }
+
+        return false;
+    }
+
+    private async Task AnswerVersionAsync(string? version, CancellationToken cancel)
+    {
+        var yield = CanYieldTo?.Invoke(version) ?? false;
+        Log.Information("IPC: launcher {Version} was started, {Decision}", version, yield ? "closing to let it take over" : "staying");
+
+        var reply = JsonSerializer.Serialize(new LauncherTakeOverReply(yield, Environment.ProcessId));
+        await _pipeServer!.WriteAsync(_noBomUtf8.GetBytes(reply + "\n"), cancel).ConfigureAwait(false);
+
+        if (yield)
+            YieldRequested?.Invoke();
     }
 
     private bool TryCreateServer(out Exception? error)
@@ -173,7 +290,11 @@ public class LauncherMessaging
                             continue;
                         }
 
-                        if (message is not null)
+                        if (message is { Kind: LauncherActivationKind.AnnounceVersion })
+                        {
+                            await AnswerVersionAsync(message.Payload, token).ConfigureAwait(false);
+                        }
+                        else if (message is not null)
                         {
                             Log.Information("IPC: received {Message}", message.ToLogString());
                             await lc.QueueMessage(message);
@@ -192,8 +313,8 @@ public class LauncherMessaging
                 // always free the single pipe instance, or the next WaitForConnectionAsync throws
                 try
                 {
-                    if (_pipeServer.IsConnected)
-                        _pipeServer.Disconnect();
+                    // IsConnected is false for a pipe the client has closed, but it still has to be disconnected.
+                    _pipeServer.Disconnect();
                 }
                 catch (Exception e) when (e is IOException or InvalidOperationException or ObjectDisposedException)
                 {
@@ -205,6 +326,10 @@ public class LauncherMessaging
         catch (OperationCanceledException)
         {
             // fine, we're shutting down
+        }
+        catch (Exception e) when (token.IsCancellationRequested && e is (IOException or InvalidOperationException))
+        {
+            // StopAndWait has disposed the pipe under us
         }
         finally
         {

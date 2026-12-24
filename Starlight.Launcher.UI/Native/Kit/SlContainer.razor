@@ -1,0 +1,7 @@
+@inherits SlContainerComponent
+
+<div class="@Classes("sl-container", $"sl-container-{MaxWidth.Css()}")" style="@Style" @attributes="Attributes">@ChildContent</div>
+
+@code {
+    [Parameter] public MaxWidth MaxWidth { get; set; } = MaxWidth.Large;
+}

@@ -1,0 +1,11 @@
+@inherits SlContainerComponent
+
+@* A dot in the bottom right corner of the content. *@
+<div class="@Classes("sl-badge-root")">
+    @ChildContent
+    <div class="@($"sl-badge sl-badge-{Color.Css()}")"></div>
+</div>
+
+@code {
+    [Parameter] public Color Color { get; set; } = Color.Primary;
+}

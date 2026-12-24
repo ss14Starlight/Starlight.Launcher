@@ -8,7 +8,7 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<PackageReference Include="Microsoft.AspNetCore.TestHost" />
+		<PackageReference Include="Avalonia.Headless" />
 		<PackageReference Include="Microsoft.NET.Test.Sdk" />
 		<PackageReference Include="xunit.v3" />
 		<PackageReference Include="xunit.runner.visualstudio" />
@@ -16,6 +16,10 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\Starlight.Launcher\Starlight.Launcher.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<Compile Include="..\Robust.Loader\RedialEnvironment.cs" Link="RedialEnvironment.cs" />
 	</ItemGroup>
 
 	<ItemGroup>

@@ -1,0 +1,186 @@
+@using Robust.Launcher.Api.Models.ServerStatus
+@using Starlight.Launcher.UI.Components.Atoms.Journal
+@using Starlight.Launcher.UI.Localization;
+
+@inherits LocalizedComponentBase
+
+<div class="server-card @(_expanded ? "server-card--expanded" : null)" @onclick="HandleClick" @onblur="HandleBlur" role="button" tabindex="0" aria-expanded="@_expanded">
+    <div class="server-card-bar"></div>
+    <div class="server-card__row" data-reorder-handle="@Reorderable">
+
+        <div class="server-card__primary">
+            @if (Reorderable)
+            {
+                <span class="server-card__grip" title="@L["servers-list-item-drag"]">
+                    <SlIcon Icon="@Icons.Material.Rounded.DragIndicator" />
+                </span>
+            }
+            <span class="server-card__chevron">
+                <SlIcon Icon="@Icons.Material.Rounded.ChevronRight" />
+            </span>
+            <div class="server-card__title-block">
+                <div class="server-card__title-line">
+                    <span class="server-card__name" title="@(Data.Name ?? Data.Address)">@(CustomName ?? Data.Name ?? Data.Address)</span>
+                    @if (_rating > 0)
+                    {
+                        <span class="server-card__rating" title="@L["server-note-rating-tooltip"]">
+                            <SlIcon Icon="@Icons.Material.Rounded.Star" Class="server-card__rating-icon" />@_rating
+                        </span>
+                    }
+                    @if (Data.StatusInfo == ServerStatusInfoCode.Fetching)
+                    {
+                        <SlProgressCircular Size="Size.Small"
+                                             Color="Color.Primary" Class="server-card__spinner" />
+                    }
+                </div>
+
+                @if (_displayTags is { Count: > 0 })
+                {
+                    <div class="server-card__tags">
+                        @foreach (var tag in _displayTags)
+                        {
+                            <span class="server-card__tag">@tag</span>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+
+        @if (_inlineInfo && _infoChips is { Count: > 0 } inlineChips)
+        {
+            <div class="server-card__inline-info">
+                @foreach (var (icon, text, title) in inlineChips)
+                {
+                    <span class="server-card__info-chip" title="@($"{title}: {text}")">
+                        <SlIcon Icon="@icon" Class="server-card__info-icon" /><span class="server-card__info-text">@text</span>
+                    </span>
+                }
+            </div>
+        }
+
+        <div class="server-card__meta">
+            @if (_pingMs is { } ping)
+            {
+                <div class="server-card__ping @_pingClass" title="@($"{ping} ms")">
+                    <span class="server-card__ping-dot"></span>
+                    <span class="server-card__ping-text">@ping ms</span>
+                </div>
+            }
+
+            @if (_roundStatusText is not null || _roundTime is not null)
+            {
+                <div class="server-card__round">
+                    @if (_roundTime is not null)
+                    {
+                        <span class="server-card__round-time">@_roundTime</span>
+                    }
+                    @if (_roundStatusText is not null)
+                    {
+                        <span class="server-card__round-status">@_roundStatusText</span>
+                    }
+                </div>
+            }
+
+            <div class="server-card__players" title="@($"{Data.PlayerCount} / {Data.SoftMaxPlayerCount}")">
+                <SlIcon Icon="@Icons.Material.Filled.Person" Class="server-card__players-icon" />
+                <span class="server-card__players-text">
+                    <strong>@Data.PlayerCount</strong><span class="server-card__players-slash">/</span>@Data.SoftMaxPlayerCount
+                </span>
+            </div>
+        </div>
+
+        <div class="server-card__play" @onclick:stopPropagation="true">
+            @if (_queued)
+            {
+                <SlIconButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small"
+                               Icon="@Icons.Material.Outlined.HourglassEmpty"
+                               Title="@L["servers-list-item-queued"]" OnClick="Play" />
+            }
+            else
+            {
+                <SlIconButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small"
+                               Icon="@Icons.Material.Rounded.PlayArrow"
+                               Title="@L["servers-list-item-play"]" OnClick="Play" />
+            }
+        </div>
+
+        <div class="server-card__actions" @onclick:stopPropagation="true">
+            <SlTooltip Color="Color.Primary" Text="@L["servers-list-item-favorites"]">
+                <SlIconButton Icon="@(IsInFavorites ? Icons.Material.Rounded.Star : Icons.Material.Rounded.StarBorder)"
+                               Size="Size.Small" Color="Color.Primary" OnClick="HandleFavorites" />
+            </SlTooltip>
+
+            @if (OnEdit.HasDelegate)
+            {
+                <SlTooltip Color="Color.Primary" Text="@L["servers-list-item-edit"]">
+                    <SlIconButton Icon="@Icons.Material.Filled.Edit"
+                                   Size="Size.Small" OnClick="() => OnEdit.InvokeAsync(Data)" />
+                </SlTooltip>
+            }
+
+            <SlTooltip Color="Color.Primary" Text="@L["servers-list-item-watch"]">
+                <SlIconButton Icon="@(_watched ? Icons.Material.Rounded.NotificationsActive : Icons.Material.Rounded.NotificationsNone)"
+                               Size="Size.Small" Color="@(_watched ? Color.Primary : Color.Default)" OnClick="OpenWatch" />
+            </SlTooltip>
+
+            <SlTooltip Color="Color.Primary" Text="@L["servers-list-item-launch-profile"]">
+                <SlIconButton Icon="@Icons.Material.Filled.Tune"
+                               Size="Size.Small" Color="@(_hasProfile ? Color.Primary : Color.Default)" OnClick="OpenLaunchProfile" />
+            </SlTooltip>
+
+            <SlTooltip Color="Color.Error" Text="@L["servers-list-item-ignore"]">
+                <SlIconButton Icon="@Icons.Material.Rounded.VisibilityOff"
+                               Size="Size.Small" Class="server-card__ignore-btn"
+                               OnClick="HandleIgnore" />
+            </SlTooltip>
+        </div>
+    </div>
+
+    <SlCollapse Expanded="_expanded">
+        <div class="server-card__details">
+            @if (_infoChips.Count > 0)
+            {
+                <div class="server-card__info @(_inlineInfo ? "server-card__info--mirrored" : null)">
+                    @foreach (var (icon, text, title) in _infoChips)
+                    {
+                        <span class="server-card__info-chip" title="@title">
+                            <SlIcon Icon="@icon" Class="server-card__info-icon" />@text
+                        </span>
+                    }
+                </div>
+            }
+            <div class="server-card__description">
+                @if (!string.IsNullOrWhiteSpace(Data.Description))
+                {
+                    @Data.Description
+                }
+                else if (Data.StatusInfo == ServerStatusInfoCode.Error)
+                {
+                    <span class="server-card__description--error">@L["servers-list-item-details-error"]</span>
+                }
+                else if (Data.StatusInfo is ServerStatusInfoCode.NotFetched or ServerStatusInfoCode.Fetching)
+                {
+                    <span class="server-card__description--muted">@L["servers-list-item-details-loading"]</span>
+                }
+            </div>
+
+            @if (Data.Links is { Length: > 0 })
+            {
+                <div class="server-card__links">
+                    @foreach (var link in Data.Links)
+                    {
+                        <SlChip Size="Size.Small" Variant="Variant.Outlined"
+                                 Icon="@ParseIcon(link.Icon)"
+                                 OnClick="@(() => OnInfoClick(link.Url))">@link.Name</SlChip>
+                    }
+                </div>
+            }
+
+            @if (_expanded)
+            {
+                <ActivityHeatmap Activity="_activity" />
+                <ServerNoteEditor Address="@Data.Address" ServerName="@Data.Name" />
+            }
+        </div>
+    </SlCollapse>
+</div>

@@ -7,7 +7,7 @@ using Linguini.Shared.Types.Bundle;
 using Linguini.Syntax.Parser;
 using Microsoft.Extensions.Logging;
 using Starlight.Launcher.Services.Settings;
-using Starlight.Launcher.WebUI.Localization;
+using Starlight.Launcher.UI.Localization;
 
 namespace Starlight.Launcher.Services.Localization;
 

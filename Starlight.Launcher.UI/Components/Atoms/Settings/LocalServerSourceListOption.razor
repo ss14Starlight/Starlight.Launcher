@@ -1,0 +1,68 @@
+@using Starlight.Launcher.UI.Localization
+@using Starlight.Launcher.UI.Models.Settings
+@inherits LocalizedComponentBase
+
+<SlPaper Class="sl-option-card pa-4 mb-2" Outlined="true" Elevation="0">
+    <div class="d-flex align-center mb-2">
+        <div class="sl-option-icon mr-4">
+            <SlIcon Icon="@Icon" Size="Size.Small" />
+        </div>
+        <div class="flex-grow-1">
+            <SlText Typo="Typo.body1">@Title</SlText>
+            <SlText Typo="Typo.caption" Class="sl-text-secondary">@Description</SlText>
+        </div>
+        <SlTooltip Text="@AddButtonTooltip">
+            <SlIconButton Icon="@Icons.Material.Filled.Add" Color="Color.Primary" OnClick="AddSource" />
+        </SlTooltip>
+    </div>
+
+    @if (Value.Count == 0)
+    {
+        <SlPaper Class="pa-4 d-flex align-center justify-center" Outlined="true" Elevation="0"
+                  Style="border-style: dashed;">
+            <SlText Typo="Typo.body2" Class="sl-text-secondary">@EmptyValuesString</SlText>
+        </SlPaper>
+    }
+    else
+    {
+        <SlStack Spacing="2">
+            @for (var i = 0; i < Value.Count; i++)
+            {
+                var index = i;
+                var source = Value[index];
+
+                <SlPaper Outlined="true" Elevation="0" Class="pa-3">
+                    <div class="d-flex align-center gap-2">
+                        <SlTextField T="string"
+                                      Value="@source.Name"
+                                      ValueChanged="@(v => UpdateSource(index, s => s with { Name = v }))"
+                                      Immediate="true" Margin="Margin.Dense"
+                                      Label="@L["local-server-sources-name-label"]"
+                                      Class="flex-grow-1" />
+
+                        <SlTooltip Text="@L["settings-cdns-option-enabled-tooltip"]">
+                            <SlSwitch T="bool"
+                                       Value="@source.Enabled"
+                                       ValueChanged="@(v => ToggleEnabled(index, v))"
+                                       Color="Color.Primary" />
+                        </SlTooltip>
+
+                        <SlTooltip Text="@L["settings-alternative-list-option-remove"]">
+                            <SlIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small"
+                                           Color="Color.Error" OnClick="@(() => RemoveAt(index))" />
+                        </SlTooltip>
+                    </div>
+
+                    <SlTextField T="string"
+                                  Value="@source.Url"
+                                  ValueChanged="@(v => UpdateSource(index, s => s with { Url = v }))"
+                                  Immediate="true" Margin="Margin.Dense"
+                                  Placeholder="https://example.com/fork/name/manifest"
+                                  Label="@L["local-server-sources-url-label"]"
+                                  Validation="@(new Func<string, string?>(Starlight.Launcher.UI.Models.Helpers.UrlValidation.HttpsOrLoopback))"
+                                  Class="mt-2" />
+                </SlPaper>
+            }
+        </SlStack>
+    }
+</SlPaper>

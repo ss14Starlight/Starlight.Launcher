@@ -11,7 +11,7 @@ using Robust.Launcher.Api.Models;
 using Robust.Launcher.Api.Utility;
 using Serilog;
 using Starlight.Launcher.Services.Settings;
-using Starlight.Launcher.WebUI.Models.LocalServer;
+using Starlight.Launcher.UI.Models.LocalServer;
 using static Robust.Launcher.Api.Utility.Helpers;
 
 namespace Starlight.Launcher.Services.LocalServer.Dotnet;
@@ -371,7 +371,7 @@ public sealed partial class DotnetRuntimeManager
 
         if (archive.Url.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
         {
-            ExtractZipToDirectory(tempDir, tempFile);
+            await Task.Run(() => ExtractZipToDirectory(tempDir, tempFile), cancel);
         }
         else
         {

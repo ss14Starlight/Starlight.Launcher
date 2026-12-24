@@ -1,0 +1,9 @@
+@inherits SlContainerComponent
+
+<div class="@Classes("sl-avatar", $"sl-avatar-{Variant.Css()}", $"sl-avatar-{Color.Css()}", $"sl-avatar-{Size.Css()}")" style="@Style">@ChildContent</div>
+
+@code {
+    [Parameter] public Variant Variant { get; set; } = Variant.Filled;
+    [Parameter] public Color Color { get; set; } = Color.Default;
+    [Parameter] public Size Size { get; set; } = Size.Medium;
+}

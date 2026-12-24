@@ -1,0 +1,8 @@
+@inherits SlComponent
+
+<div class="@Classes("sl-skeleton")" style="@($"width:{Width ?? "100%"};height:{Height ?? "20px"};{Style}")"></div>
+
+@code {
+    [Parameter] public string? Width { get; set; }
+    [Parameter] public string? Height { get; set; }
+}

@@ -1,0 +1,1207 @@
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Styles.Resources>
+        <FontFamily x:Key="Heading">avares://Starlight.Launcher.UI/Assets/Fonts#Cormorant Garamond</FontFamily>
+        <FontFamily x:Key="Body">avares://Starlight.Launcher.UI/Assets/Fonts#Inter 18pt</FontFamily>
+        <FontFamily x:Key="Mono">Cascadia Code, Cascadia Mono, Consolas, DejaVu Sans Mono, monospace</FontFamily>
+    </Styles.Resources>
+
+    <!-- Shared -->
+
+    <Style Selector=":is(Control).sl-layout">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Direction" Value="Column" />
+        <Setter Property="Css.Height" Value="100vh" />
+        <Setter Property="ZIndex" Value="1" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-main-content">
+        <Setter Property="Css.Grow" Value="1" />
+        <Setter Property="Css.Shrink" Value="1" />
+        <Setter Property="Css.Basis" Value="0" />
+        <Setter Property="Css.MinHeight" Value="0" />
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Direction" Value="Column" />
+        <Setter Property="Css.Overflow" Value="Hidden" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-appbar, :is(Control).sl-drawer, :is(Control).sl-paper">
+        <Setter Property="Css.BackdropBlur" Value="20" />
+    </Style>
+
+    <Style Selector="Box.sl-dialog">
+        <Setter Property="CornerRadius" Value="18" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="{Paint 'primary/12'}" />
+        <Setter Property="Background" Value="{Paint 'bg+2/85'}" />
+        <Setter Property="Css.BackdropBlur" Value="20" />
+    </Style>
+
+    <Style Selector="Box.sl-dialog-title">
+        <Setter Property="Css.PaddingBottom" Value="12" />
+        <Setter Property="Css.BorderBottom" Value="1" />
+        <Setter Property="BorderBrush" Value="{Paint 'primary/10'}" />
+    </Style>
+
+    <Style Selector="Box.sl-dialog-icon">
+        <Setter Property="Css.Display" Value="InlineFlex" />
+        <Setter Property="Css.Align" Value="Center" />
+        <Setter Property="Css.Justify" Value="Center" />
+        <Setter Property="Css.Width" Value="34" />
+        <Setter Property="Css.Height" Value="34" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Background" Value="{Paint 'primary/12'}" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'primary'}" />
+        <Setter Property="Css.Shrink" Value="0" />
+    </Style>
+
+    <Style Selector="Box.sl-spinner :is(Control).sl-icon-root">
+        <Setter Property="Css.Animation" Value="spin" />
+    </Style>
+
+    <Style Selector="Box.sl-main-content.has-bottom-nav Box.settings-tabs-panels &gt; Box.sl-tab-panel">
+        <Setter Property="Css.PaddingBottom" Value="64" />
+    </Style>
+
+    <Style Selector="Box.sl-main-content.has-bottom-nav :is(Control).server-page__list, Box.sl-main-content.has-bottom-nav :is(Control).server-panel">
+        <Setter Property="Css.MarginBottom" Value="64" />
+    </Style>
+
+    <Style Selector="Box.sl-main-content.has-bottom-nav :is(Control).server-bar--bottom">
+        <Setter Property="Css.MarginBottom" Value="74" />
+    </Style>
+
+    <Style Selector="Box.sl-main-content.has-bottom-nav Box.local-server-scroll">
+        <Setter Property="Css.PaddingBottom" Value="64" />
+    </Style>
+
+    <Style Selector="Box.sl-main-content.has-bottom-nav Box.auth-bg">
+        <Setter Property="Css.PaddingBottom" Value="112" />
+    </Style>
+
+    <Style Selector=":is(Control).server-page">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Direction" Value="Column" />
+        <Setter Property="Css.MinHeight" Value="0" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-tabs.settings-tabs">
+        <Setter Property="Css.Grow" Value="1" />
+        <Setter Property="Css.Shrink" Value="1" />
+        <Setter Property="Css.Basis" Value="auto" />
+        <Setter Property="Css.MinHeight" Value="0" />
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Direction" Value="Column" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-tabs-panels.settings-tabs-panels">
+        <Setter Property="Css.Grow" Value="1" />
+        <Setter Property="Css.Shrink" Value="1" />
+        <Setter Property="Css.Basis" Value="auto" />
+        <Setter Property="Css.MinHeight" Value="0" />
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Direction" Value="Column" />
+    </Style>
+
+    <Style Selector="Box.settings-tabs-panels &gt; :is(Control).sl-tab-panel">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Direction" Value="Column" />
+        <Setter Property="Css.Grow" Value="1" />
+        <Setter Property="Css.Shrink" Value="1" />
+        <Setter Property="Css.Basis" Value="auto" />
+        <Setter Property="Css.MinHeight" Value="0" />
+        <Setter Property="Css.Overflow" Value="Auto" />
+    </Style>
+
+    <Style Selector="Box.server-bar--side :is(Control).server-toolbar__searchbar">
+        <Setter Property="Css.Direction" Value="Column" />
+        <Setter Property="Css.Align" Value="Stretch" />
+    </Style>
+
+    <Style Selector="Box.server-bar--side :is(Control).server-toolbar__searchbar-left">
+        <Setter Property="Css.Direction" Value="Column" />
+        <Setter Property="Css.Align" Value="Stretch" />
+    </Style>
+
+    <Style Selector="Box.server-bar--side :is(Control).server-toolbar__search, Box.server-bar--side :is(Control).server-toolbar__sort">
+        <Setter Property="Css.MinWidth" Value="0" />
+        <Setter Property="Css.MaxWidth" Value="auto" />
+        <Setter Property="Css.Width" Value="100%" />
+        <Setter Property="Css.Grow" Value="1" />
+        <Setter Property="Css.Shrink" Value="1" />
+        <Setter Property="Css.Basis" Value="auto" />
+    </Style>
+
+    <Style Selector="Box.server-bar--side :is(Control).server-toolbar__searchbar-right">
+        <Setter Property="Css.Justify" Value="End" />
+    </Style>
+
+    <Style Selector="Box.sl-splash">
+        <Setter Property="Css.Position" Value="Absolute" />
+        <Setter Property="Css.Left" Value="0" />
+        <Setter Property="Css.Top" Value="0" />
+        <Setter Property="Css.Right" Value="0" />
+        <Setter Property="Css.Bottom" Value="0" />
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Direction" Value="Column" />
+        <Setter Property="Css.Align" Value="Center" />
+        <Setter Property="Css.Justify" Value="Center" />
+        <Setter Property="Css.RowGap" Value="24" />
+        <Setter Property="Css.ColumnGap" Value="24" />
+        <Setter Property="Background" Value="{Paint 'bg'}" />
+        <Setter Property="ZIndex" Value="9999" />
+        <Setter Property="Css.Transition" Value="Opacity 0.3s ease" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-splash__brand">
+        <Setter Property="TextElement.FontFamily" Value="{StaticResource Heading}" />
+        <Setter Property="TextElement.FontWeight" Value="SemiBold" />
+        <Setter Property="TextElement.FontSize" Value="38.4" />
+        <Setter Property="Css.LetterSpacing" Value="0.03" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'primary'}" />
+    </Style>
+
+    <Style Selector="Box.sl-splash__spinner">
+        <Setter Property="Css.Width" Value="42" />
+        <Setter Property="Css.Height" Value="42" />
+        <Setter Property="CornerRadius" Value="999" />
+        <Setter Property="BorderThickness" Value="3" />
+        <Setter Property="BorderBrush" Value="{Paint 'primary'}" />
+        <Setter Property="Css.Animation" Value="spin" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-splash__text">
+        <Setter Property="TextElement.FontFamily" Value="{StaticResource Body}" />
+        <Setter Property="TextElement.FontSize" Value="13.6" />
+        <Setter Property="Css.LetterSpacing" Value="0.08" />
+        <Setter Property="Css.TextCase" Value="Upper" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'text/65'}" />
+        <Setter Property="Css.Animation" Value="pulse" />
+    </Style>
+
+    <Style Selector="Box.settings-tabs-panels &gt; Box.sl-tab-panel">
+        <Setter Property="Css.PaddingTop" Value="20" />
+    </Style>
+
+    <Style Selector="Box.sl-tabs.settings-tabs">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+
+    <Style Selector="Box.sl-option-card">
+        <Setter Property="CornerRadius" Value="14" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="{Paint 'primary/12'}" />
+        <Setter Property="Background" Value="{Paint 'bg+3/55'}" />
+        <Setter Property="Css.BackdropBlur" Value="14" />
+        <Setter Property="Css.Transition" Value="BorderBrush 160ms ease, Background 160ms ease, RenderTransform 160ms ease" />
+        <Setter Property="Css.MarginTop" Value="6" />
+    </Style>
+
+    <Style Selector="Box.sl-option-card:pointerover">
+        <Setter Property="BorderBrush" Value="{Paint 'primary/28'}" />
+        <Setter Property="Background" Value="{Paint 'bg+5/68'}" />
+        <Setter Property="RenderTransform" Value="translateY(-1px)" />
+    </Style>
+
+    <Style Selector="Box.sl-option-icon">
+        <Setter Property="Css.Display" Value="InlineFlex" />
+        <Setter Property="Css.Align" Value="Center" />
+        <Setter Property="Css.Justify" Value="Center" />
+        <Setter Property="Css.Width" Value="40" />
+        <Setter Property="Css.Height" Value="40" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Background" Value="{Paint 'primary/12'}" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'primary'}" />
+        <Setter Property="Css.Shrink" Value="0" />
+    </Style>
+
+    <Style Selector="Box.sl-option-card--danger">
+        <Setter Property="BorderBrush" Value="{Paint 'error/18'}" />
+    </Style>
+
+    <Style Selector="Box.sl-option-card--danger:pointerover">
+        <Setter Property="BorderBrush" Value="{Paint 'error/35'}" />
+    </Style>
+
+    <Style Selector="Box.sl-option-card--danger Box.sl-option-icon">
+        <Setter Property="Background" Value="{Paint 'error/12'}" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'error'}" />
+    </Style>
+
+    <Style Selector="Box.sl-option-action">
+        <Setter Property="Css.Shrink" Value="0" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Css.WhiteSpace" Value="NoWrap" />
+    </Style>
+
+    <Style Selector="Box.sl-storage-row">
+        <Setter Property="Padding" Value="10,6,10,8" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Background" Value="{Paint 'action-default-hover'}" />
+        <Setter Property="Css.Overflow" Value="Hidden" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-storage-row__icon">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'text-disabled'}" />
+        <Setter Property="Css.Shrink" Value="0" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-storage-row__info">
+        <Setter Property="Css.MinWidth" Value="0" />
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Direction" Value="Column" />
+        <Setter Property="Css.RowGap" Value="1" />
+        <Setter Property="Css.ColumnGap" Value="1" />
+    </Style>
+
+    <Style Selector="Box.sl-storage-row__info :is(Control).sl-typography-body2">
+        <Setter Property="Css.WhiteSpace" Value="NoWrap" />
+        <Setter Property="Css.Overflow" Value="Hidden" />
+        <Setter Property="Css.Ellipsis" Value="True" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-storage-row__size">
+        <Setter Property="Css.Shrink" Value="0" />
+        <Setter Property="Css.Tabular" Value="True" />
+    </Style>
+
+    <Style Selector="Box.sl-storage-row__bar">
+        <Setter Property="Css.Position" Value="Absolute" />
+        <Setter Property="Css.Left" Value="0" />
+        <Setter Property="Css.Bottom" Value="0" />
+        <Setter Property="Css.Height" Value="3" />
+        <Setter Property="CornerRadius" Value="0,3,3,0" />
+        <Setter Property="Background" Value="{Paint 'primary/55'}" />
+    </Style>
+
+    <Style Selector="Box.sl-ignored-server-row">
+        <Setter Property="Padding" Value="10,8" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Background" Value="{Paint 'action-default-hover'}" />
+        <Setter Property="Css.Transition" Value="Background 120ms ease" />
+    </Style>
+
+    <Style Selector="Box.sl-ignored-server-row:pointerover">
+        <Setter Property="Background" Value="{Paint 'action-selected'}" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-ignored-server-row__icon">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'text-disabled'}" />
+        <Setter Property="Css.Shrink" Value="0" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-ignored-server-row__info">
+        <Setter Property="Css.MinWidth" Value="0" />
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Direction" Value="Column" />
+        <Setter Property="Css.RowGap" Value="1" />
+        <Setter Property="Css.ColumnGap" Value="1" />
+    </Style>
+
+    <Style Selector="Box.sl-ignored-server-row__info :is(Control).sl-typography-body2">
+        <Setter Property="Css.WhiteSpace" Value="NoWrap" />
+        <Setter Property="Css.Overflow" Value="Hidden" />
+        <Setter Property="Css.Ellipsis" Value="True" />
+    </Style>
+
+    <Style Selector="Box.cta-btn-primary">
+        <Setter Property="Background" Value="{Paint 'linear(90,secondary,tertiary)'}" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'white'}" />
+        <Setter Property="BoxShadow" Value="{Shadow '0 6 20 -8 secondary/60'}" />
+        <Setter Property="Css.Transition" Value="BoxShadow 0.2s ease, RenderTransform 0.15s ease" />
+    </Style>
+
+    <Style Selector="Box.cta-btn-primary:pointerover:not(.sl-disabled)">
+        <Setter Property="BoxShadow" Value="{Shadow '0 10 26 -8 tertiary/55'}" />
+        <Setter Property="RenderTransform" Value="translateY(-1px)" />
+    </Style>
+
+    <Style Selector="Box.cta-btn-warning">
+        <Setter Property="Background" Value="{Paint 'linear(90,warning,mix(warning,white,55))'}" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'mix(warning,black,18)'}" />
+        <Setter Property="BoxShadow" Value="{Shadow '0 6 20 -8 warning/55'}" />
+        <Setter Property="Css.Transition" Value="BoxShadow 0.2s ease, RenderTransform 0.15s ease" />
+    </Style>
+
+    <Style Selector="Box.cta-btn-warning:pointerover:not(.sl-disabled)">
+        <Setter Property="BoxShadow" Value="{Shadow '0 10 26 -8 warning/70'}" />
+        <Setter Property="RenderTransform" Value="translateY(-1px)" />
+    </Style>
+
+    <Style Selector="Box.cta-btn-primary.sl-disabled, Box.cta-btn-warning.sl-disabled">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'action-disabled'}" />
+    </Style>
+
+    <Style Selector="Box.active-chip">
+        <Setter Property="Background" Value="{Paint 'linear(90,secondary,tertiary)'}" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'white'}" />
+        <Setter Property="BoxShadow" Value="{Shadow '0 0 10 -2 secondary/60'}" />
+    </Style>
+
+    <Style Selector="Box.auth-field Box.sl-input-outlined-border">
+        <Setter Property="BorderBrush" Value="{Paint 'lines-inputs'}" />
+        <Setter Property="Css.Transition" Value="BorderBrush 0.15s ease, BoxShadow 0.15s ease" />
+    </Style>
+
+    <Style Selector="Box.auth-field Box.sl-input-outlined:pointerover Box.sl-input-outlined-border">
+        <Setter Property="BorderBrush" Value="{Paint 'secondary/45'}" />
+    </Style>
+
+    <Style Selector="Box.auth-field Box.sl-input:focus-within Box.sl-input-outlined-border">
+        <Setter Property="BorderBrush" Value="{Paint 'secondary'}" />
+        <Setter Property="BoxShadow" Value="{Shadow '0 0 0 3 secondary/15'}" />
+    </Style>
+
+    <Style Selector="Box.auth-field :is(Control).sl-input-label.sl-input-label-inputcontrol">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'tertiary'}" />
+    </Style>
+
+    <Style Selector="Box.icon-btn-ghost:pointerover">
+        <Setter Property="Background" Value="{Paint 'secondary/12'}" />
+    </Style>
+
+    <Style Selector=":is(Control).auth-link-btn">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'text-secondary'}" />
+        <Setter Property="Css.Transition" Value="Foreground 0.15s ease" />
+    </Style>
+
+    <Style Selector=":is(Control).auth-link-btn:pointerover:not(.sl-disabled)">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'tertiary'}" />
+    </Style>
+
+    <Style Selector="Box.error-alert, Box.success-alert">
+        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="Css.BackdropBlur" Value="6" />
+    </Style>
+
+    <Style Selector="Box.error-alert">
+        <Setter Property="Background" Value="{Paint 'error/10'}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="{Paint 'error/35'}" />
+        <Setter Property="BoxShadow" Value="{Shadow '0 0 20 -8 error/35'}" />
+    </Style>
+
+    <Style Selector="Box.success-alert">
+        <Setter Property="Background" Value="{Paint 'success/10'}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="{Paint 'success/35'}" />
+        <Setter Property="BoxShadow" Value="{Shadow '0 0 20 -8 success/35'}" />
+    </Style>
+
+    <Style Selector="Box.starlight-divider">
+        <Setter Property="Opacity" Value="0.6" />
+        <Setter Property="Css.Height" Value="1" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Background" Value="{Paint 'linear(90,transparent,secondary/50,tertiary/50,transparent)'}" />
+    </Style>
+
+    <!-- DotnetToolsPanel -->
+
+    <Style Selector=":is(Control).tool-field">
+        <Setter Property="Css.MaxWidth" Value="160" />
+    </Style>
+
+    <Style Selector=":is(Control).tool-field-wide">
+        <Setter Property="Css.MaxWidth" Value="260" />
+    </Style>
+
+    <Style Selector=":is(Control).tool-field-narrow">
+        <Setter Property="Css.MaxWidth" Value="120" />
+    </Style>
+
+    <Style Selector="Box.tool-output">
+        <Setter Property="Margin" Value="0,8,0,0" />
+        <Setter Property="Css.MaxHeight" Value="260" />
+        <Setter Property="Css.Overflow" Value="Auto" />
+        <Setter Property="Padding" Value="12,8" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Background" Value="{Paint '#0d0f12'}" />
+        <Setter Property="TextElement.Foreground" Value="{Paint '#d7dbe0'}" />
+        <Setter Property="TextElement.FontFamily" Value="{StaticResource Mono}" />
+        <Setter Property="TextElement.FontSize" Value="12" />
+        <Setter Property="Css.LineHeight" Value="1.5" />
+        <Setter Property="Css.WhiteSpace" Value="PreWrap" />
+    </Style>
+
+    <!-- GameConsole -->
+
+    <Style Selector="Box.game-console-toolbar">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Align" Value="Center" />
+        <Setter Property="Css.RowGap" Value="8" />
+        <Setter Property="Css.ColumnGap" Value="8" />
+        <Setter Property="Padding" Value="8,4" />
+        <Setter Property="Css.BorderBottom" Value="1" />
+        <Setter Property="BorderBrush" Value="{Paint 'lines-default'}" />
+    </Style>
+
+    <Style Selector=":is(Control).game-console-filter">
+        <Setter Property="Css.MaxWidth" Value="280" />
+    </Style>
+
+    <Style Selector="Box.game-console-log">
+        <Setter Property="Css.Height" Value="calc(100vh - 300)" />
+        <Setter Property="Css.MinHeight" Value="240" />
+        <Setter Property="Css.Overflow" Value="Auto" />
+        <Setter Property="Padding" Value="12,8" />
+        <Setter Property="Background" Value="{Paint '#0d0f12'}" />
+        <Setter Property="TextElement.Foreground" Value="{Paint '#d7dbe0'}" />
+        <Setter Property="TextElement.FontFamily" Value="{StaticResource Mono}" />
+        <Setter Property="TextElement.FontSize" Value="12" />
+        <Setter Property="Css.LineHeight" Value="1.5" />
+    </Style>
+
+    <Style Selector=":is(Control).log-line">
+        <Setter Property="Css.WhiteSpace" Value="PreWrap" />
+    </Style>
+
+    <Style Selector=":is(Control).log-line-error">
+        <Setter Property="TextElement.Foreground" Value="{Paint '#ff6b6b'}" />
+    </Style>
+
+    <Style Selector=":is(Control).log-empty">
+        <Setter Property="TextElement.Foreground" Value="{Paint '#7a8189'}" />
+        <Setter Property="TextElement.FontStyle" Value="Italic" />
+    </Style>
+
+    <Style Selector=":is(Control).log-time">
+        <Setter Property="TextElement.Foreground" Value="{Paint '#7a8189'}" />
+        <Setter Property="Css.MarginRight" Value="6" />
+    </Style>
+
+    <!-- ActivityHeatmap -->
+
+    <Style Selector=":is(Control).heatmap">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Direction" Value="Column" />
+        <Setter Property="Css.RowGap" Value="6" />
+        <Setter Property="Css.ColumnGap" Value="6" />
+        <Setter Property="Css.MarginTop" Value="12" />
+        <Setter Property="Cursor" Value="Arrow" />
+    </Style>
+
+    <Style Selector=":is(Control).heatmap__header">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Align" Value="Baseline" />
+        <Setter Property="Css.RowGap" Value="10" />
+        <Setter Property="Css.ColumnGap" Value="10" />
+        <Setter Property="Css.Wrap" Value="True" />
+    </Style>
+
+    <Style Selector=":is(Control).heatmap__title">
+        <Setter Property="TextElement.FontSize" Value="12" />
+        <Setter Property="TextElement.FontWeight" Value="SemiBold" />
+        <Setter Property="Css.TextCase" Value="Upper" />
+        <Setter Property="Css.LetterSpacing" Value="0.04" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'text-secondary'}" />
+    </Style>
+
+    <Style Selector=":is(Control).heatmap__peak">
+        <Setter Property="TextElement.FontSize" Value="12" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'primary'}" />
+    </Style>
+
+    <Style Selector=":is(Control).heatmap__grid">
+        <Setter Property="Css.Display" Value="Grid" />
+        <Setter Property="Css.Columns" Value="28 repeat(24,minmax(8,1fr))" />
+        <Setter Property="Css.RowGap" Value="2" />
+        <Setter Property="Css.ColumnGap" Value="2" />
+        <Setter Property="Css.MaxWidth" Value="560" />
+    </Style>
+
+    <Style Selector=":is(Control).heatmap__hour, :is(Control).heatmap__day">
+        <Setter Property="TextElement.FontSize" Value="10" />
+        <Setter Property="Css.LineHeight" Value="1.2" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'text-disabled'}" />
+        <Setter Property="Css.WhiteSpace" Value="NoWrap" />
+    </Style>
+
+    <Style Selector="Box.heatmap__cell">
+        <Setter Property="Css.Square" Value="True" />
+        <Setter Property="CornerRadius" Value="2" />
+        <Setter Property="Background" Value="{Paint 'primary'}" />
+    </Style>
+
+    <Style Selector="Box.heatmap__cell--empty">
+        <Setter Property="Background" Value="{Paint 'action-default-hover'}" />
+        <Setter Property="Opacity" Value="1" />
+    </Style>
+
+    <Style Selector=":is(Control).heatmap__hint">
+        <Setter Property="TextElement.FontSize" Value="10" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'text-disabled'}" />
+    </Style>
+
+    <!-- ServerNoteEditor -->
+
+    <Style Selector=":is(Control).note-editor">
+        <Setter Property="Css.MarginTop" Value="12" />
+        <Setter Property="Css.MaxWidth" Value="560" />
+        <Setter Property="Cursor" Value="Arrow" />
+    </Style>
+
+    <Style Selector=":is(Control).note-editor__header">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Align" Value="Center" />
+        <Setter Property="Css.RowGap" Value="8" />
+        <Setter Property="Css.ColumnGap" Value="8" />
+        <Setter Property="Css.MarginBottom" Value="4" />
+    </Style>
+
+    <Style Selector=":is(Control).note-editor__title">
+        <Setter Property="TextElement.FontSize" Value="12" />
+        <Setter Property="TextElement.FontWeight" Value="SemiBold" />
+        <Setter Property="Css.TextCase" Value="Upper" />
+        <Setter Property="Css.LetterSpacing" Value="0.04" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'text-secondary'}" />
+    </Style>
+
+    <!-- Development -->
+
+    <Style Selector=":is(Control).development-page">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Direction" Value="Column" />
+        <Setter Property="Css.Grow" Value="1" />
+        <Setter Property="Css.Shrink" Value="1" />
+        <Setter Property="Css.Basis" Value="auto" />
+        <Setter Property="Css.MinHeight" Value="0" />
+    </Style>
+
+    <!-- Friends -->
+
+    <Style Selector="Box.friends-page">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Direction" Value="Column" />
+        <Setter Property="Css.Height" Value="100%" />
+        <Setter Property="Css.MinHeight" Value="0" />
+        <Setter Property="Padding" Value="24" />
+        <Setter Property="Css.RowGap" Value="16" />
+        <Setter Property="Css.ColumnGap" Value="16" />
+    </Style>
+
+    <Style Selector="Box.friends-header">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Align" Value="Center" />
+        <Setter Property="Css.RowGap" Value="16" />
+        <Setter Property="Css.ColumnGap" Value="16" />
+        <Setter Property="Padding" Value="20,16" />
+        <Setter Property="CornerRadius" Value="16" />
+        <Setter Property="Background" Value="{Paint 'surface'}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="{Paint 'lines-default'}" />
+        <Setter Property="Css.Grow" Value="0" />
+        <Setter Property="Css.Shrink" Value="0" />
+        <Setter Property="Css.Basis" Value="auto" />
+    </Style>
+
+    <Style Selector="Box.friends-header__icon">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Align" Value="Center" />
+        <Setter Property="Css.Justify" Value="Center" />
+        <Setter Property="Css.Width" Value="52" />
+        <Setter Property="Css.Height" Value="52" />
+        <Setter Property="CornerRadius" Value="14" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'primary'}" />
+        <Setter Property="Background" Value="{Paint 'primary/14'}" />
+        <Setter Property="Css.Shrink" Value="0" />
+    </Style>
+
+    <Style Selector=":is(Control).friends-header__title">
+        <Setter Property="TextElement.FontWeight" Value="SemiBold" />
+        <Setter Property="Css.LineHeight" Value="1.2" />
+    </Style>
+
+    <Style Selector=":is(Control).friends-body">
+        <Setter Property="Css.Grow" Value="1" />
+        <Setter Property="Css.Shrink" Value="1" />
+        <Setter Property="Css.Basis" Value="auto" />
+        <Setter Property="Css.MinHeight" Value="0" />
+        <Setter Property="Css.Overflow" Value="Auto" />
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Direction" Value="Column" />
+        <Setter Property="Css.RowGap" Value="8" />
+        <Setter Property="Css.ColumnGap" Value="8" />
+        <Setter Property="Css.MaxWidth" Value="760" />
+        <Setter Property="Css.Width" Value="100%" />
+    </Style>
+
+    <Style Selector="Box.friends-empty">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Direction" Value="Column" />
+        <Setter Property="Css.Align" Value="Center" />
+        <Setter Property="Css.Justify" Value="Center" />
+        <Setter Property="Css.RowGap" Value="10" />
+        <Setter Property="Css.ColumnGap" Value="10" />
+        <Setter Property="Padding" Value="16,48" />
+        <Setter Property="Css.TextAlign" Value="Center" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'text-disabled'}" />
+    </Style>
+
+    <Style Selector="Box.friends-card">
+        <Setter Property="Padding" Value="16,14" />
+        <Setter Property="CornerRadius" Value="14" />
+        <Setter Property="Background" Value="{Paint 'surface'}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="{Paint 'lines-default'}" />
+        <Setter Property="Css.MarginBottom" Value="8" />
+    </Style>
+
+    <Style Selector="Box.friends-card--list">
+        <Setter Property="Padding" Value="8,4" />
+    </Style>
+
+    <Style Selector=":is(Control).friends-add">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Align" Value="Center" />
+        <Setter Property="Css.RowGap" Value="10" />
+        <Setter Property="Css.ColumnGap" Value="10" />
+    </Style>
+
+    <Style Selector=":is(Control).friends-add__field">
+        <Setter Property="Css.Grow" Value="1" />
+        <Setter Property="Css.Shrink" Value="1" />
+        <Setter Property="Css.Basis" Value="auto" />
+    </Style>
+
+    <Style Selector=":is(Control).friends-share">
+        <Setter Property="Css.MarginTop" Value="8" />
+    </Style>
+
+    <Style Selector="Box.friend-row">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Align" Value="Center" />
+        <Setter Property="Css.RowGap" Value="12" />
+        <Setter Property="Css.ColumnGap" Value="12" />
+        <Setter Property="Padding" Value="8" />
+        <Setter Property="Css.BorderBottom" Value="1" />
+        <Setter Property="BorderBrush" Value="{Paint 'divider'}" />
+    </Style>
+
+    <Style Selector="Box.friend-row.last">
+        <Setter Property="Css.BorderBottom" Value="0" />
+    </Style>
+
+    <Style Selector=":is(Control).friend-row__info">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Direction" Value="Column" />
+        <Setter Property="Css.MinWidth" Value="0" />
+    </Style>
+
+    <Style Selector=":is(Control).friend-row__name">
+        <Setter Property="TextElement.FontWeight" Value="SemiBold" />
+        <Setter Property="TextElement.FontSize" Value="14.4" />
+        <Setter Property="Css.Overflow" Value="Hidden" />
+        <Setter Property="Css.Ellipsis" Value="True" />
+        <Setter Property="Css.WhiteSpace" Value="NoWrap" />
+    </Style>
+
+    <Style Selector=":is(Control).friend-row__presence">
+        <Setter Property="TextElement.FontSize" Value="12" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'success'}" />
+        <Setter Property="Css.Overflow" Value="Hidden" />
+        <Setter Property="Css.Ellipsis" Value="True" />
+        <Setter Property="Css.WhiteSpace" Value="NoWrap" />
+    </Style>
+
+    <Style Selector=":is(Control).friend-row__presence--offline">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'text-disabled'}" />
+    </Style>
+
+    <!-- Journal -->
+
+    <Style Selector="Box.journal-page">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Direction" Value="Column" />
+        <Setter Property="Css.Height" Value="100%" />
+        <Setter Property="Css.MinHeight" Value="0" />
+        <Setter Property="Padding" Value="24" />
+        <Setter Property="Css.RowGap" Value="16" />
+        <Setter Property="Css.ColumnGap" Value="16" />
+    </Style>
+
+    <Style Selector="Box.journal-header">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Align" Value="Center" />
+        <Setter Property="Css.RowGap" Value="16" />
+        <Setter Property="Css.ColumnGap" Value="16" />
+        <Setter Property="Padding" Value="20,16" />
+        <Setter Property="CornerRadius" Value="16" />
+        <Setter Property="Background" Value="{Paint 'surface'}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="{Paint 'lines-default'}" />
+        <Setter Property="Css.Grow" Value="0" />
+        <Setter Property="Css.Shrink" Value="0" />
+        <Setter Property="Css.Basis" Value="auto" />
+    </Style>
+
+    <Style Selector="Box.journal-header__icon">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Align" Value="Center" />
+        <Setter Property="Css.Justify" Value="Center" />
+        <Setter Property="Css.Width" Value="52" />
+        <Setter Property="Css.Height" Value="52" />
+        <Setter Property="CornerRadius" Value="14" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'primary'}" />
+        <Setter Property="Background" Value="{Paint 'primary/14'}" />
+        <Setter Property="Css.Shrink" Value="0" />
+    </Style>
+
+    <Style Selector=":is(Control).journal-header__text">
+        <Setter Property="Css.MinWidth" Value="0" />
+    </Style>
+
+    <Style Selector=":is(Control).journal-header__title">
+        <Setter Property="TextElement.FontWeight" Value="SemiBold" />
+        <Setter Property="Css.LineHeight" Value="1.2" />
+    </Style>
+
+    <Style Selector=":is(Control).journal-header__chips">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Wrap" Value="True" />
+        <Setter Property="Css.RowGap" Value="8" />
+        <Setter Property="Css.ColumnGap" Value="8" />
+        <Setter Property="Css.MarginTop" Value="8" />
+    </Style>
+
+    <Style Selector="Box.journal-chip">
+        <Setter Property="Css.Display" Value="InlineFlex" />
+        <Setter Property="Css.Align" Value="Center" />
+        <Setter Property="Css.RowGap" Value="4" />
+        <Setter Property="Css.ColumnGap" Value="4" />
+        <Setter Property="Padding" Value="10,2" />
+        <Setter Property="CornerRadius" Value="999" />
+        <Setter Property="TextElement.FontSize" Value="12.48" />
+        <Setter Property="Background" Value="{Paint 'action-default-hover'}" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'text-secondary'}" />
+    </Style>
+
+    <Style Selector="Box.journal-chip :is(Control).sl-icon-root">
+        <Setter Property="TextElement.FontSize" Value="15" />
+    </Style>
+
+    <Style Selector=":is(Control).journal-chip--live">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'success'}" />
+    </Style>
+
+    <Style Selector=":is(Control).journal-tabs">
+        <Setter Property="Css.Grow" Value="1" />
+        <Setter Property="Css.Shrink" Value="1" />
+        <Setter Property="Css.Basis" Value="auto" />
+        <Setter Property="Css.MinHeight" Value="0" />
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Direction" Value="Column" />
+    </Style>
+
+    <Style Selector="Box.journal-tabs :is(Control).sl-tabs-panels">
+        <Setter Property="Css.Grow" Value="1" />
+        <Setter Property="Css.Shrink" Value="1" />
+        <Setter Property="Css.Basis" Value="auto" />
+        <Setter Property="Css.MinHeight" Value="0" />
+        <Setter Property="Css.Overflow" Value="Auto" />
+    </Style>
+
+    <Style Selector="Box.journal-panel">
+        <Setter Property="Css.PaddingTop" Value="16" />
+    </Style>
+
+    <Style Selector="Box.journal-empty">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Direction" Value="Column" />
+        <Setter Property="Css.Align" Value="Center" />
+        <Setter Property="Css.Justify" Value="Center" />
+        <Setter Property="Css.RowGap" Value="8" />
+        <Setter Property="Css.ColumnGap" Value="8" />
+        <Setter Property="Padding" Value="16,48" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'text-disabled'}" />
+    </Style>
+
+    <Style Selector=":is(Control).journal-grid">
+        <Setter Property="Css.Display" Value="Grid" />
+        <Setter Property="Css.Columns" Value="fit(320)" />
+        <Setter Property="Css.RowGap" Value="16" />
+        <Setter Property="Css.ColumnGap" Value="16" />
+    </Style>
+
+    <Style Selector="Box.journal-card">
+        <Setter Property="Padding" Value="20,16" />
+        <Setter Property="CornerRadius" Value="16" />
+        <Setter Property="Background" Value="{Paint 'surface'}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="{Paint 'lines-default'}" />
+    </Style>
+
+    <Style Selector=":is(Control).journal-card--wide">
+        <Setter Property="Css.FullRow" Value="True" />
+    </Style>
+
+    <Style Selector="Box.journal-card--wrapped">
+        <Setter Property="Background" Value="{Paint 'linear(135,primary/18@0,surface@70)'}" />
+    </Style>
+
+    <Style Selector=":is(Control).journal-year">
+        <Setter Property="Css.Display" Value="Grid" />
+        <Setter Property="Css.Columns" Value="repeat(4,1fr)" />
+        <Setter Property="Css.RowGap" Value="8" />
+        <Setter Property="Css.ColumnGap" Value="8" />
+        <Setter Property="Margin" Value="0,8,0,12" />
+    </Style>
+
+    <Style Selector=":is(Control).journal-stat">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Direction" Value="Column" />
+    </Style>
+
+    <Style Selector=":is(Control).journal-stat__value">
+        <Setter Property="TextElement.FontSize" Value="25.6" />
+        <Setter Property="TextElement.FontWeight" Value="Bold" />
+        <Setter Property="Css.LineHeight" Value="1.1" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'primary'}" />
+        <Setter Property="Css.Tabular" Value="True" />
+    </Style>
+
+    <Style Selector=":is(Control).journal-stat__label">
+        <Setter Property="TextElement.FontSize" Value="11.52" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'text-secondary'}" />
+    </Style>
+
+    <Style Selector=":is(Control).journal-facts">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Direction" Value="Column" />
+        <Setter Property="Css.RowGap" Value="6" />
+        <Setter Property="Css.ColumnGap" Value="6" />
+    </Style>
+
+    <Style Selector=":is(Control).journal-fact">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Align" Value="Center" />
+        <Setter Property="Css.RowGap" Value="8" />
+        <Setter Property="Css.ColumnGap" Value="8" />
+        <Setter Property="TextElement.FontSize" Value="13.6" />
+    </Style>
+
+    <Style Selector="Box.journal-fact :is(Control).sl-icon-root">
+        <Setter Property="TextElement.FontSize" Value="18" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'primary'}" />
+    </Style>
+
+    <Style Selector=":is(Control).journal-days">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Align" Value="End" />
+        <Setter Property="Css.RowGap" Value="4" />
+        <Setter Property="Css.ColumnGap" Value="4" />
+        <Setter Property="Css.Height" Value="140" />
+        <Setter Property="Css.MarginTop" Value="8" />
+    </Style>
+
+    <Style Selector=":is(Control).journal-day">
+        <Setter Property="Css.Grow" Value="1" />
+        <Setter Property="Css.Shrink" Value="1" />
+        <Setter Property="Css.Basis" Value="0" />
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Direction" Value="Column" />
+        <Setter Property="Css.Align" Value="Center" />
+        <Setter Property="Css.RowGap" Value="4" />
+        <Setter Property="Css.ColumnGap" Value="4" />
+        <Setter Property="Css.Height" Value="100%" />
+    </Style>
+
+    <Style Selector=":is(Control).journal-day__bar-wrap">
+        <Setter Property="Css.Grow" Value="1" />
+        <Setter Property="Css.Shrink" Value="1" />
+        <Setter Property="Css.Basis" Value="auto" />
+        <Setter Property="Css.Width" Value="100%" />
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Align" Value="End" />
+    </Style>
+
+    <Style Selector="Box.journal-day__bar">
+        <Setter Property="Css.Width" Value="100%" />
+        <Setter Property="CornerRadius" Value="4,4,0,0" />
+        <Setter Property="Background" Value="{Paint 'primary'}" />
+        <Setter Property="Css.MinHeight" Value="0" />
+    </Style>
+
+    <Style Selector=":is(Control).journal-day__label">
+        <Setter Property="TextElement.FontSize" Value="10" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'text-disabled'}" />
+    </Style>
+
+    <Style Selector=":is(Control).journal-server">
+        <Setter Property="Css.MarginTop" Value="10" />
+    </Style>
+
+    <Style Selector=":is(Control).journal-server__head">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Justify" Value="SpaceBetween" />
+        <Setter Property="Css.RowGap" Value="12" />
+        <Setter Property="Css.ColumnGap" Value="12" />
+        <Setter Property="TextElement.FontSize" Value="13.6" />
+    </Style>
+
+    <Style Selector=":is(Control).journal-server__name">
+        <Setter Property="Css.Overflow" Value="Hidden" />
+        <Setter Property="Css.Ellipsis" Value="True" />
+        <Setter Property="Css.WhiteSpace" Value="NoWrap" />
+    </Style>
+
+    <Style Selector=":is(Control).journal-server__time">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'text-secondary'}" />
+        <Setter Property="Css.Tabular" Value="True" />
+        <Setter Property="Css.WhiteSpace" Value="NoWrap" />
+    </Style>
+
+    <Style Selector="Box.journal-server__track">
+        <Setter Property="Css.Height" Value="6" />
+        <Setter Property="CornerRadius" Value="3" />
+        <Setter Property="Css.MarginTop" Value="4" />
+        <Setter Property="Background" Value="{Paint 'action-default-hover'}" />
+        <Setter Property="Css.Overflow" Value="Hidden" />
+    </Style>
+
+    <Style Selector="Box.journal-server__fill">
+        <Setter Property="Css.Height" Value="100%" />
+        <Setter Property="CornerRadius" Value="3" />
+        <Setter Property="Background" Value="{Paint 'primary'}" />
+    </Style>
+
+    <Style Selector=":is(Control).journal-toolbar">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Align" Value="Center" />
+        <Setter Property="Css.RowGap" Value="12" />
+        <Setter Property="Css.ColumnGap" Value="12" />
+        <Setter Property="Css.MarginBottom" Value="12" />
+    </Style>
+
+    <Style Selector=":is(Control).journal-search">
+        <Setter Property="Css.MaxWidth" Value="360" />
+    </Style>
+
+    <Style Selector=":is(Control).journal-list">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Direction" Value="Column" />
+    </Style>
+
+    <Style Selector="Box.journal-session, Box.journal-replay">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Align" Value="Center" />
+        <Setter Property="Css.RowGap" Value="16" />
+        <Setter Property="Css.ColumnGap" Value="16" />
+        <Setter Property="Padding" Value="4,10" />
+        <Setter Property="Css.BorderBottom" Value="1" />
+        <Setter Property="BorderBrush" Value="{Paint 'divider'}" />
+    </Style>
+
+    <Style Selector=":is(Control).journal-session__main, :is(Control).journal-replay__main">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Direction" Value="Column" />
+        <Setter Property="Css.MinWidth" Value="0" />
+        <Setter Property="Css.Grow" Value="0" />
+        <Setter Property="Css.Shrink" Value="1" />
+        <Setter Property="Css.Basis" Value="320" />
+    </Style>
+
+    <Style Selector=":is(Control).journal-replay__main">
+        <Setter Property="Css.Grow" Value="1" />
+        <Setter Property="Css.Shrink" Value="1" />
+        <Setter Property="Css.Basis" Value="auto" />
+    </Style>
+
+    <Style Selector=":is(Control).journal-session__server, :is(Control).journal-replay__title">
+        <Setter Property="TextElement.FontWeight" Value="SemiBold" />
+        <Setter Property="TextElement.FontSize" Value="14.4" />
+        <Setter Property="Css.Overflow" Value="Hidden" />
+        <Setter Property="Css.Ellipsis" Value="True" />
+        <Setter Property="Css.WhiteSpace" Value="NoWrap" />
+    </Style>
+
+    <Style Selector=":is(Control).journal-session__meta, :is(Control).journal-replay__meta">
+        <Setter Property="TextElement.FontSize" Value="12" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'text-secondary'}" />
+    </Style>
+
+    <Style Selector=":is(Control).journal-session__live">
+        <Setter Property="Css.MarginLeft" Value="6" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'success'}" />
+        <Setter Property="TextElement.FontWeight" Value="SemiBold" />
+    </Style>
+
+    <Style Selector=":is(Control).journal-session__rounds">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Wrap" Value="True" />
+        <Setter Property="Css.RowGap" Value="6" />
+        <Setter Property="Css.ColumnGap" Value="6" />
+        <Setter Property="Css.Grow" Value="1" />
+        <Setter Property="Css.Shrink" Value="1" />
+        <Setter Property="Css.Basis" Value="auto" />
+        <Setter Property="Css.MinWidth" Value="0" />
+    </Style>
+
+    <Style Selector="Box.journal-round">
+        <Setter Property="Css.Display" Value="InlineFlex" />
+        <Setter Property="Css.Align" Value="Center" />
+        <Setter Property="Css.RowGap" Value="6" />
+        <Setter Property="Css.ColumnGap" Value="6" />
+        <Setter Property="Padding" Value="10,0,2,0" />
+        <Setter Property="Css.MinHeight" Value="28" />
+        <Setter Property="CornerRadius" Value="999" />
+        <Setter Property="Background" Value="{Paint 'action-default-hover'}" />
+        <Setter Property="TextElement.FontSize" Value="12.48" />
+    </Style>
+
+    <Style Selector=":is(Control).journal-round__id">
+        <Setter Property="TextElement.FontWeight" Value="SemiBold" />
+        <Setter Property="Css.Tabular" Value="True" />
+    </Style>
+
+    <Style Selector=":is(Control).journal-round__preset">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'text-secondary'}" />
+    </Style>
+
+    <Style Selector=":is(Control).journal-replay__server">
+        <Setter Property="Css.MarginLeft" Value="6" />
+        <Setter Property="TextElement.FontWeight" Value="Normal" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'text-secondary'}" />
+    </Style>
+
+    <Style Selector="Box.journal-replay__mine">
+        <Setter Property="Css.MarginLeft" Value="6" />
+        <Setter Property="TextElement.FontSize" Value="11.2" />
+        <Setter Property="Padding" Value="6,1" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'primary'}" />
+        <Setter Property="Background" Value="{Paint 'primary/14'}" />
+    </Style>
+
+    <Style Selector="Box.max-680 Box.journal-page">
+        <Setter Property="Padding" Value="12" />
+    </Style>
+
+    <Style Selector="Box.max-680 :is(Control).journal-session">
+        <Setter Property="Css.Direction" Value="Column" />
+        <Setter Property="Css.Align" Value="Start" />
+    </Style>
+
+    <Style Selector="Box.max-680 :is(Control).journal-year">
+        <Setter Property="Css.Columns" Value="repeat(2,1fr)" />
+    </Style>
+
+    <!-- LocalServer -->
+
+    <Style Selector=":is(Control).local-server-page">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Direction" Value="Column" />
+        <Setter Property="Css.Height" Value="100%" />
+        <Setter Property="Css.MinHeight" Value="0" />
+        <Setter Property="Css.Overflow" Value="Hidden" />
+    </Style>
+
+    <Style Selector=":is(Control).local-server-scroll">
+        <Setter Property="Css.Grow" Value="1" />
+        <Setter Property="Css.Shrink" Value="1" />
+        <Setter Property="Css.Basis" Value="auto" />
+        <Setter Property="Css.MinHeight" Value="0" />
+        <Setter Property="Css.Overflow" Value="Auto" />
+    </Style>
+
+    <Style Selector="Box.local-server-console-toolbar">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Align" Value="Center" />
+        <Setter Property="Padding" Value="8,4" />
+        <Setter Property="Css.BorderBottom" Value="1" />
+        <Setter Property="BorderBrush" Value="{Paint 'lines-default'}" />
+    </Style>
+
+    <Style Selector="Box.local-server-console-log">
+        <Setter Property="Css.Height" Value="320" />
+        <Setter Property="Css.Overflow" Value="Auto" />
+        <Setter Property="Padding" Value="12,8" />
+        <Setter Property="Background" Value="{Paint '#0d0f12'}" />
+        <Setter Property="TextElement.Foreground" Value="{Paint '#d7dbe0'}" />
+        <Setter Property="TextElement.FontFamily" Value="{StaticResource Mono}" />
+        <Setter Property="TextElement.FontSize" Value="12" />
+        <Setter Property="Css.LineHeight" Value="1.5" />
+    </Style>
+
+    <Style Selector=":is(Control).log-line">
+        <Setter Property="Css.WhiteSpace" Value="PreWrap" />
+    </Style>
+
+    <Style Selector=":is(Control).log-line-error">
+        <Setter Property="TextElement.Foreground" Value="{Paint '#ff6b6b'}" />
+    </Style>
+
+    <Style Selector=":is(Control).log-empty">
+        <Setter Property="TextElement.Foreground" Value="{Paint '#7a8189'}" />
+        <Setter Property="TextElement.FontStyle" Value="Italic" />
+    </Style>
+
+    <Style Selector=":is(Control).log-time">
+        <Setter Property="TextElement.Foreground" Value="{Paint '#7a8189'}" />
+        <Setter Property="Css.MarginRight" Value="6" />
+    </Style>
+
+    <Style Selector="Box.local-server-console-input">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Align" Value="Center" />
+        <Setter Property="Css.RowGap" Value="4" />
+        <Setter Property="Css.ColumnGap" Value="4" />
+        <Setter Property="Padding" Value="8,6" />
+        <Setter Property="Css.BorderTop" Value="1" />
+        <Setter Property="BorderBrush" Value="{Paint 'lines-default'}" />
+    </Style>
+
+    <!-- NullLinkHub -->
+
+    <Style Selector="Box.hub-toolbar">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Wrap" Value="True" />
+        <Setter Property="Css.Align" Value="Center" />
+        <Setter Property="Css.RowGap" Value="8" />
+        <Setter Property="Css.ColumnGap" Value="12" />
+    </Style>
+
+    <Style Selector="Box.hub-skeletons">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Direction" Value="Column" />
+        <Setter Property="Css.RowGap" Value="8" />
+        <Setter Property="Padding" Value="8" />
+    </Style>
+
+    <!-- Settings -->
+
+    <Style Selector=":is(Control).settings-page">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Direction" Value="Column" />
+        <Setter Property="Css.Grow" Value="1" />
+        <Setter Property="Css.Shrink" Value="1" />
+        <Setter Property="Css.Basis" Value="auto" />
+        <Setter Property="Css.MinHeight" Value="0" />
+    </Style>
+
+    <Style Selector="Box.settings-page Box.sl-tabs-toolbar">
+        <Setter Property="Css.Wrap" Value="True" />
+        <Setter Property="Css.Shrink" Value="0" />
+    </Style>
+
+    <Style Selector="Box.settings-page Box.sl-tab">
+        <Setter Property="Css.MinWidth" Value="0" />
+    </Style>
+
+    <Style Selector="Box.settings-reset-button">
+        <Setter Property="Css.Position" Value="Absolute" />
+        <Setter Property="Css.Right" Value="36" />
+        <Setter Property="Css.Bottom" Value="32" />
+        <Setter Property="ZIndex" Value="100" />
+        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="Background" Value="{Paint 'error/10'}" />
+        <Setter Property="Css.BackdropBlur" Value="14" />
+        <Setter Property="BorderBrush" Value="{Paint 'error/35'}" />
+    </Style>
+
+    <Style Selector="Box.settings-reset-button:pointerover">
+        <Setter Property="Background" Value="{Paint 'error/18'}" />
+    </Style>
+
+    <Style Selector="Box.sl-main-content.has-bottom-nav :is(Control).settings-reset-button">
+        <Setter Property="Css.Bottom" Value="calc(32 + 64)" />
+    </Style>
+</Styles>

@@ -1,0 +1,195 @@
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Style Selector=":is(Control).sl-input-control">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Direction" Value="Column" />
+        <Setter Property="Css.Grow" Value="1" />
+        <Setter Property="Css.Shrink" Value="1" />
+        <Setter Property="Css.Basis" Value="auto" />
+        <Setter Property="Css.MinWidth" Value="0" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-input-control.sl-input-dense">
+        <Setter Property="Margin" Value="0,4" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-input-control.sl-input-labeled">
+        <Setter Property="Margin" Value="0,8,0,4" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-select">
+        <Setter Property="Css.Grow" Value="1" />
+        <Setter Property="Css.Shrink" Value="1" />
+        <Setter Property="Css.Basis" Value="auto" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+
+    <Style Selector="Box.sl-input">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Align" Value="Center" />
+        <Setter Property="Css.MinHeight" Value="56" />
+        <Setter Property="Padding" Value="14,0" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'text-primary'}" />
+        <Setter Property="TextElement.FontSize" Value="16" />
+        <Setter Property="TextElement.FontWeight" Value="Medium" />
+        <Setter Property="Css.LineHeight" Value="1.1876" />
+        <Setter Property="Css.LetterSpacing" Value="0" />
+        <Setter Property="Cursor" Value="Ibeam" />
+    </Style>
+
+    <Style Selector="Box.sl-select :is(Control).sl-input">
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+
+    <Style Selector="Box.sl-input-multiline Box.sl-input">
+        <Setter Property="Css.Align" Value="Start" />
+        <Setter Property="Padding" Value="14,18.5" />
+    </Style>
+
+    <Style Selector="Box.sl-input-dense :is(Control).sl-input">
+        <Setter Property="Css.MinHeight" Value="40" />
+    </Style>
+
+    <Style Selector="Box.sl-input-outlined-border">
+        <Setter Property="Css.Position" Value="Absolute" />
+        <Setter Property="Css.Left" Value="0" />
+        <Setter Property="Css.Top" Value="0" />
+        <Setter Property="Css.Right" Value="0" />
+        <Setter Property="Css.Bottom" Value="0" />
+        <Setter Property="Css.PassThrough" Value="True" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="{Paint 'lines-inputs'}" />
+        <Setter Property="Css.Transition" Value="BorderBrush 150ms ease" />
+    </Style>
+
+    <Style Selector="Box.sl-input:pointerover &gt; Box.sl-input-outlined-border">
+        <Setter Property="BorderBrush" Value="{Paint 'action-default'}" />
+    </Style>
+
+    <Style Selector="Box.sl-input:focus-within &gt; Box.sl-input-outlined-border">
+        <Setter Property="BorderBrush" Value="{Paint 'primary'}" />
+        <Setter Property="BorderThickness" Value="2" />
+    </Style>
+
+    <Style Selector="Box.sl-select:focus-visible Box.sl-input-outlined-border">
+        <Setter Property="BorderBrush" Value="{Paint 'primary'}" />
+        <Setter Property="BorderThickness" Value="2" />
+    </Style>
+
+    <Style Selector="Box.sl-focused Box.sl-input:pointerover Box.sl-input-outlined-border">
+        <Setter Property="BorderBrush" Value="{Paint 'primary'}" />
+        <Setter Property="BorderThickness" Value="2" />
+    </Style>
+
+    <Style Selector="Box.sl-input-error Box.sl-input Box.sl-input-outlined-border">
+        <Setter Property="BorderBrush" Value="{Paint 'error'}" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-input-slot">
+        <Setter Property="Css.Grow" Value="1" />
+        <Setter Property="Css.Shrink" Value="1" />
+        <Setter Property="Css.Basis" Value="221" />
+        <Setter Property="Css.MinWidth" Value="0" />
+    </Style>
+
+    <Style Selector="Box.sl-select :is(Control).sl-select-text">
+        <Setter Property="Css.Grow" Value="1" />
+        <Setter Property="Css.Shrink" Value="1" />
+        <Setter Property="Css.Basis" Value="auto" />
+        <Setter Property="Css.MinHeight" Value="20" />
+        <Setter Property="Css.WhiteSpace" Value="NoWrap" />
+        <Setter Property="Css.Overflow" Value="Hidden" />
+        <Setter Property="Css.Ellipsis" Value="True" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-input-label">
+        <Setter Property="Css.Position" Value="Absolute" />
+        <Setter Property="Css.Left" Value="19" />
+        <Setter Property="Css.Top" Value="20" />
+        <Setter Property="Css.MaxWidth" Value="100%" />
+        <Setter Property="Css.WhiteSpace" Value="NoWrap" />
+        <Setter Property="TextElement.FontWeight" Value="Normal" />
+        <Setter Property="Css.LineHeight" Value="1.15" />
+        <Setter Property="Css.LetterSpacing" Value="0.0094" />
+        <Setter Property="RenderTransformOrigin" Value="0,0" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'text-secondary'}" />
+        <Setter Property="Css.PassThrough" Value="True" />
+        <Setter Property="RenderTransform" Value="scale(1) translate(0px, 0px)" />
+        <Setter Property="Css.Transition" Value="RenderTransform 200ms 0;0;0.2;1, Foreground 200ms 0;0;0.2;1" />
+    </Style>
+
+    <Style Selector="Box.sl-input-dense :is(Control).sl-input-label">
+        <Setter Property="Css.Top" Value="12" />
+    </Style>
+
+    <Style Selector="Box.sl-shrink &gt; :is(Control).sl-input-label">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'text-primary'}" />
+        <Setter Property="RenderTransform" Value="scale(.75) translate(-1px, -26px)" />
+    </Style>
+
+    <Style Selector="Box.sl-input-dense Box.sl-shrink &gt; :is(Control).sl-input-label">
+        <Setter Property="RenderTransform" Value="scale(.75) translate(-1px, -18px)" />
+    </Style>
+
+    <Style Selector="Box.sl-input:focus-within &gt; :is(Control).sl-input-label">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'primary'}" />
+    </Style>
+
+    <Style Selector="Box.sl-focused Box.sl-input:pointerover :is(Control).sl-input-label">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'primary'}" />
+    </Style>
+
+    <Style Selector="Box.sl-input-error Box.sl-input :is(Control).sl-input-label">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'error'}" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-input-adornment">
+        <Setter Property="TextElement.FontSize" Value="24" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'text-secondary'}" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-input-adornment-start">
+        <Setter Property="Css.MarginRight" Value="8" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-icon-button.sl-input-adornment-end">
+        <Setter Property="Css.MarginRight" Value="-12" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-input-clear">
+        <Setter Property="Css.MarginLeft" Value="4" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-input-spin">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Direction" Value="Column" />
+        <Setter Property="Css.MarginRight" Value="-10" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-input-spin-button">
+        <Setter Property="TextElement.FontSize" Value="18" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'text-secondary'}" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-input-spin-button:pointerover">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'text-primary'}" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-input-helper-text">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Margin" Value="8,0" />
+        <Setter Property="TextElement.FontSize" Value="12" />
+        <Setter Property="Css.LineHeight" Value="1.66" />
+        <Setter Property="Css.LetterSpacing" Value="0.0333" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'text-secondary'}" />
+    </Style>
+
+    <Style Selector="Box.sl-input-error :is(Control).sl-input-helper-text">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'error'}" />
+    </Style>
+
+    <Style Selector=":is(Control).sl-input-control.sl-disabled">
+        <Setter Property="Opacity" Value="0.5" />
+    </Style>
+</Styles>

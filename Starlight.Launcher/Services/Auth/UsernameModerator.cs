@@ -15,7 +15,7 @@ public enum UsernameModerationOutcome
 public readonly record struct UsernameModerationResult(
     UsernameModerationOutcome Outcome,
     string Username,
-    string? Reason)
+    string? ReasonKey)
 {
     public bool IsUsable => Outcome != UsernameModerationOutcome.Rejected;
 }
@@ -30,13 +30,13 @@ public static class UsernameModerator
     public static UsernameModerationResult Moderate(string? raw)
     {
         if (string.IsNullOrWhiteSpace(raw))
-            return Reject("The username is empty.");
+            return Reject("auth-menu-username-empty-error");
 
         var normalized = TryNormalize(raw);
         var cleaned = Clean(normalized);
 
         if (cleaned.Length == 0)
-            return Reject("The username has no usable characters.");
+            return Reject("auth-menu-username-unusable-error");
 
         Measure(cleaned, out var runeCount, out var nonAscii, out var asciiLetters);
 
@@ -57,12 +57,12 @@ public static class UsernameModerator
         }
 
         return Reject(runeCount < MinLength
-            ? $"The username is too short - it needs at least {MinLength} characters."
-            : "The username doesn't contain enough Latin letters to use.");
+            ? "auth-menu-username-short-error"
+            : "auth-menu-username-latin-error");
     }
 
-    private static UsernameModerationResult Reject(string reason)
-        => new(UsernameModerationOutcome.Rejected, string.Empty, reason);
+    private static UsernameModerationResult Reject(string reasonKey)
+        => new(UsernameModerationOutcome.Rejected, string.Empty, reasonKey);
 
     private static string TryNormalize(string s)
     {

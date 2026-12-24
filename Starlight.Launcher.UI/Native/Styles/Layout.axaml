@@ -1,0 +1,50 @@
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Styles.Resources>
+        <FontFamily x:Key="Heading">avares://Starlight.Launcher.UI/Assets/Fonts#Cormorant Garamond</FontFamily>
+        <FontFamily x:Key="Body">avares://Starlight.Launcher.UI/Assets/Fonts#Inter 18pt</FontFamily>
+        <FontFamily x:Key="Mono">Cascadia Code, Cascadia Mono, Consolas, DejaVu Sans Mono, monospace</FontFamily>
+    </Styles.Resources>
+
+    <!-- MainLayout -->
+
+    <!-- HorizontalNavBar -->
+
+    <Style Selector="Box.bottom-nav">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Justify" Value="SpaceBetween" />
+        <Setter Property="Css.Align" Value="Center" />
+        <Setter Property="Css.Width" Value="100%" />
+        <Setter Property="Css.MaxWidth" Value="900" />
+        <Setter Property="Css.Height" Value="100%" />
+        <Setter Property="Css.AutoRight" Value="True" />
+        <Setter Property="Css.AutoLeft" Value="True" />
+        <Setter Property="Margin" Value="0" />
+        <Setter Property="Padding" Value="8,0" />
+    </Style>
+
+    <Style Selector="Box.bottom-nav-item:pointerover :is(Control).tag-span">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'text-primary'}" />
+    </Style>
+
+    <Style Selector="Box.bottom-nav-item.active :is(Control).tag-span">
+        <Setter Property="TextElement.Foreground" Value="{Paint 'primary'}" />
+    </Style>
+
+    <Style Selector=":is(Control).nav-inner">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Direction" Value="Row" />
+        <Setter Property="Css.Align" Value="Center" />
+        <Setter Property="Css.Justify" Value="Center" />
+        <Setter Property="Css.Height" Value="100%" />
+        <Setter Property="Css.RowGap" Value="8" />
+        <Setter Property="Css.ColumnGap" Value="8" />
+    </Style>
+
+    <Style Selector="Box.bottom-nav-item :is(Control).tag-span">
+        <Setter Property="TextElement.FontSize" Value="14.4" />
+        <Setter Property="TextElement.FontWeight" Value="Medium" />
+        <Setter Property="Css.LineHeight" Value="1" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'text-secondary'}" />
+        <Setter Property="Css.Transition" Value="Foreground 150ms ease" />
+    </Style>
+</Styles>

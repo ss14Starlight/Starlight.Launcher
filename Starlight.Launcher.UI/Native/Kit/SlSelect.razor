@@ -1,0 +1,110 @@
+@typeparam T
+@inherits SlContainerComponent
+
+<div class="@Classes("sl-select")" style="@Style" tabindex="@(Disabled ? null : "0")" @onclick="Toggle" @onkeydown="OnKeyAsync" @onkeydown:stopPropagation="_open">
+    <SlInputFrame Label="@Label" Helper="@HelperText" Raised="@(_open || _shownText.Length > 0)" Dense="Margin == Margin.Dense" Disabled="Disabled" Class="@(_open ? "sl-focused" : null)">
+        <div class="sl-input-slot sl-select-text">@(_shownText.Length > 0 || Label is not null ? _shownText : Placeholder)</div>
+        @if (Clearable && _shownText.Length > 0 && !Disabled)
+        {
+            <SlIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small" Class="sl-input-clear" OnClick="ClearAsync" />
+        }
+        <sl-icon icon="@(_open ? Icons.Material.Filled.ArrowDropUp : Icons.Material.Filled.ArrowDropDown)" class="sl-input-adornment sl-input-adornment-end" />
+    </SlInputFrame>
+    <sl-popup open="@_open" match-width="true" @ondismiss="Close" @onclick:stopPropagation="true">
+        <div class="@(Dense ? "sl-popover sl-list sl-select-list sl-dense" : "sl-popover sl-list sl-select-list")">
+            @foreach (var item in _items)
+            {
+                <div @key="item" class="@(IsSelected(item.Value) ? "sl-list-item sl-clickable sl-selected-item" : "sl-list-item sl-clickable")" tabindex="0" @onclick="() => PickAsync(item.Value)">
+                    @if (MultiSelection)
+                    {
+                        <sl-icon icon="@(IsSelected(item.Value) ? Icons.Material.Filled.CheckBox : Icons.Material.Filled.CheckBoxOutlineBlank)" class="sl-list-item-icon sl-icon-medium" />
+                    }
+                    @(item.ChildContent ?? (@<text>@Name(item.Value)</text>))
+                </div>
+            }
+        </div>
+    </sl-popup>
+</div>
+
+<CascadingValue Value="this" IsFixed="true">@ChildContent</CascadingValue>
+
+@code {
+    private readonly List<SlSelectItem<T>> _items = [];
+    private bool _open;
+    private string _shownText = "";
+
+    [Parameter] public T? Value { get; set; }
+    [Parameter] public EventCallback<T> ValueChanged { get; set; }
+    [Parameter] public bool MultiSelection { get; set; }
+    [Parameter] public IReadOnlyCollection<T> SelectedValues { get; set; } = [];
+    [Parameter] public EventCallback<IReadOnlyCollection<T>> SelectedValuesChanged { get; set; }
+
+    /// <summary>Text of a value, needed when the items have content of their own.</summary>
+    [Parameter] public Func<T?, string?>? ToStringFunc { get; set; }
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public string? Placeholder { get; set; }
+    [Parameter] public string? HelperText { get; set; }
+    [Parameter] public Margin Margin { get; set; }
+    [Parameter] public bool Dense { get; set; }
+    [Parameter] public bool Clearable { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+
+    internal void Add(SlSelectItem<T> item)
+    {
+        _items.Add(item);
+        Refresh();
+    }
+
+    internal void Remove(SlSelectItem<T> item)
+    {
+        _ = _items.Remove(item);
+        Refresh();
+    }
+
+    internal void Refresh()
+    {
+        UpdateText();
+        StateHasChanged();
+    }
+
+    protected override void OnParametersSet() => UpdateText();
+
+    private void UpdateText()
+        => _shownText = MultiSelection ? string.Join(", ", SelectedValues.Select(Name)) : Name(Value) ?? "";
+
+    private string? Name(T? value)
+        => ToStringFunc is not null ? ToStringFunc(value) : _items.Find(i => Same(i.Value, value))?.PlainText ?? value?.ToString();
+
+    private static bool Same(T? a, T? b) => EqualityComparer<T>.Default.Equals(a, b);
+
+    private bool IsSelected(T? value) => MultiSelection ? SelectedValues.Contains(value!) : Same(value, Value);
+
+    private void Toggle() => _open = !_open && !Disabled;
+
+    private void Close() => _open = false;
+
+    private async Task PickAsync(T? value)
+    {
+        if (MultiSelection)
+        {
+            await SelectedValuesChanged.InvokeAsync(IsSelected(value) ? [.. SelectedValues.Where(v => !Same(v, value))] : [.. SelectedValues, value!]);
+            return;
+        }
+
+        _open = false;
+        if (!Same(value, Value))
+            await ValueChanged.InvokeAsync(value);
+    }
+
+    private Task ClearAsync() => MultiSelection ? SelectedValuesChanged.InvokeAsync([]) : ValueChanged.InvokeAsync(default);
+
+    private Task OnKeyAsync(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+            _open = false;
+
+        var step = e.Key switch { "ArrowDown" => 1, "ArrowUp" => -1, _ => 0 };
+        var next = _items.FindIndex(i => Same(i.Value, Value)) + step;
+        return step == 0 || MultiSelection || Disabled || next < 0 || next >= _items.Count ? Task.CompletedTask : ValueChanged.InvokeAsync(_items[next].Value);
+    }
+}
