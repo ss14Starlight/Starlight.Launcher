@@ -10,7 +10,7 @@ public sealed class LauncherTakeOverTests
 {
     private static readonly LauncherActivationMessage[] _connect = [LauncherActivationMessage.Connect(new Uri("ss14://localhost"))];
 
-    private readonly string _suffix = "-test-" + Guid.NewGuid().ToString("N");
+    private readonly string _suffix = "-" + Guid.NewGuid().ToString("N")[..8];
     private readonly Logger _logger = new LoggerConfiguration().CreateLogger();
 
     [Theory]
