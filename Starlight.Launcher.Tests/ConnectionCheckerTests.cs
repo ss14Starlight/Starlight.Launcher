@@ -52,7 +52,7 @@ public sealed class ConnectionCheckerTests
             ConnectToProxy = connect ?? ((_, _) => Task.CompletedTask),
             IsNetworkAvailable = () => network,
         };
-        return await checker.CheckAsync(_targets, TestContext.Current.CancellationToken);
+        return await checker.CheckAsync(() => _targets, TestContext.Current.CancellationToken);
     }
 
     private static ConnectionCheckItem Item(ConnectionReport report, ConnectionCheckKind kind) => report.Items.Single(i => i.Kind == kind);
@@ -152,7 +152,7 @@ public sealed class ConnectionCheckerTests
             Resolve = (_, token) => Task.Delay(Timeout.Infinite, token),
         };
 
-        var check = checker.CheckAsync(_targets, cts.Token);
+        var check = checker.CheckAsync(() => _targets, cts.Token);
         await cts.CancelAsync();
 
         _ = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => check);
