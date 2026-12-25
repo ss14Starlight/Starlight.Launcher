@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using Starlight.Launcher.Services.GameLaunch;
 using Starlight.Launcher.Services.Network;
@@ -8,6 +9,9 @@ namespace Starlight.Launcher.Tests;
 
 public sealed class PreloadConditionsTests
 {
+    // REGDB_E_CLASSNOTREG
+    private const int ClassNotRegistered = unchecked((int)0x80040154);
+
     private static TimeOnly Time(string text) => TimeOnly.ParseExact(text, "HH:mm", CultureInfo.InvariantCulture);
 
     [Theory]
@@ -50,8 +54,16 @@ public sealed class PreloadConditionsTests
     {
         Assert.SkipUnless(OperatingSystem.IsWindows(), "Windows only");
 
-        if (OperatingSystem.IsWindows())
-            _ = await Task.Run(MeteredConnection.GetWindowsCost, TestContext.Current.CancellationToken);
+        try
+        {
+            if (OperatingSystem.IsWindows())
+                _ = await Task.Run(MeteredConnection.GetWindowsCost, TestContext.Current.CancellationToken);
+        }
+        catch (COMException e) when (e.HResult == ClassNotRegistered)
+        {
+            // Windows Server images, including GitHub runners, may lack Network List Manager.
+            Assert.Skip("Network List Manager is not available");
+        }
     }
 
     [Fact]
