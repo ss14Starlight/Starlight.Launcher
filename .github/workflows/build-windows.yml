@@ -1,0 +1,65 @@
+name: build-windows
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: Version without the "v" prefix
+        required: true
+        type: string
+permissions:
+  contents: read
+env:
+  DOTNET_VERSION: '11.0.x'
+  MAIN_PROJECT: 'Starlight.Launcher/Starlight.Launcher.csproj'
+  LOADER_PROJECT: 'Robust.Loader/Robust.Loader.csproj'
+  TEST_PROJECT: 'Starlight.Launcher.Tests/Starlight.Launcher.Tests.csproj'
+  EXE_NAME: 'Starlight.Launcher.exe'
+  APP_NAME: 'Starlight.Launcher'
+
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          submodules: recursive
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+      - name: Run tests
+        shell: bash
+        run: dotnet test ${{ env.TEST_PROJECT }} -c Release
+
+  windows:
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          submodules: recursive
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+      - name: Publish (win-x64, self-contained)
+        shell: pwsh
+        run: |
+          dotnet publish ${{ env.MAIN_PROJECT }} -c Release -r win-x64 --self-contained true -p:FullRelease=true -p:Version=${{ inputs.version }} -o publish/win-x64
+          dotnet publish ${{ env.LOADER_PROJECT }} -c Release -r win-x64 --self-contained true -p:Version=${{ inputs.version }} -o publish/win-x64/loader
+      - name: Inspect output
+        shell: pwsh
+        run: Get-ChildItem publish/win-x64 -Recurse
+      - name: Install Inno Setup
+        run: choco install innosetup --no-progress -y
+      - name: Build installer
+        shell: pwsh
+        run: >
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          /DAppName=${{ env.APP_NAME }}
+          /DAppVersion=${{ inputs.version }}
+          /DExeName=${{ env.EXE_NAME }}
+          "/DSourceDir=${{ github.workspace }}\publish\win-x64"
+          installer\Starlight.iss
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: windows-installer
+          path: installer/Output/*.exe

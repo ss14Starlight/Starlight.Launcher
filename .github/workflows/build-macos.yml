@@ -1,0 +1,84 @@
+name: build-macos
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: Version without the "v" prefix
+        required: true
+        type: string
+permissions:
+  contents: read
+env:
+  DOTNET_VERSION: '11.0.x'
+  MAIN_PROJECT: 'Starlight.Launcher/Starlight.Launcher.csproj'
+  LOADER_PROJECT: 'Robust.Loader/Robust.Loader.csproj'
+  TEST_PROJECT: 'Starlight.Launcher.Tests/Starlight.Launcher.Tests.csproj'
+
+jobs:
+  test:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          submodules: recursive
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+      - name: Run tests
+        shell: bash
+        run: dotnet test ${{ env.TEST_PROJECT }} -c Release
+
+  macos:
+    needs: test
+    runs-on: macos-latest
+    strategy:
+      matrix:
+        rid: [osx-x64, osx-arm64]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          submodules: recursive
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+      - name: Publish (${{ matrix.rid }}, self-contained)
+        run: |
+          dotnet publish ${{ env.MAIN_PROJECT }} -c Release -r ${{ matrix.rid }} --self-contained true -p:FullRelease=true -p:Version=${{ inputs.version }} -o publish/${{ matrix.rid }}
+          dotnet publish ${{ env.LOADER_PROJECT }} -c Release -r ${{ matrix.rid }} --self-contained true -p:Version=${{ inputs.version }} -o publish/${{ matrix.rid }}/loader
+      - name: Assemble .app bundle
+        run: |
+          APP="Starlight Launcher.app"
+          mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+          cp -R publish/${{ matrix.rid }}/. "$APP/Contents/MacOS/"
+          chmod +x "$APP/Contents/MacOS/Starlight.Launcher"
+          chmod +x "$APP/Contents/MacOS/loader/Robust.Loader"
+          chmod 755 "$APP/Contents/MacOS/loader/createdump"
+          cp Starlight.Launcher/Resources/AppIcon/icon.icns "$APP/Contents/Resources/icon.icns" || true
+          cat > "$APP/Contents/Info.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>CFBundleExecutable</key><string>Starlight.Launcher</string>
+            <key>CFBundleIdentifier</key><string>com.starlight.launcher</string>
+            <key>CFBundleName</key><string>Starlight Launcher</string>
+            <key>CFBundleShortVersionString</key><string>${{ inputs.version }}</string>
+            <key>CFBundleIconFile</key><string>icon.icns</string>
+            <key>CFBundlePackageType</key><string>APPL</string>
+            <key>LSMinimumSystemVersion</key><string>12.0</string>
+            <key>CFBundleURLTypes</key>
+            <array>
+              <dict>
+                <key>CFBundleURLName</key><string>com.starlight.launcher.protocol</string>
+                <key>CFBundleURLSchemes</key><array><string>starlight</string><string>ss14</string><string>ss14s</string></array>
+              </dict>
+            </array>
+          </dict>
+          </plist>
+          PLIST
+      - name: Package
+        run: ditto -c -k --sequesterRsrc --keepParent "Starlight Launcher.app" Starlight.Launcher-${{ matrix.rid }}-${{ inputs.version }}.zip
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: macos-${{ matrix.rid }}-build
+          path: Starlight.Launcher-${{ matrix.rid }}-*.zip

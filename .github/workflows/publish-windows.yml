@@ -1,0 +1,27 @@
+# Builds Windows from the selected branch and replaces its files in the latest release.
+name: publish-windows
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  latest:
+    uses: ./.github/workflows/latest-release.yml
+
+  build:
+    needs: latest
+    uses: ./.github/workflows/build-windows.yml
+    with:
+      version: ${{ needs.latest.outputs.version }}
+
+  upload:
+    needs: [latest, build]
+    permissions:
+      contents: write
+    uses: ./.github/workflows/upload-release.yml
+    with:
+      tag: ${{ needs.latest.outputs.tag }}
+      artifacts: 'windows-*'
+    secrets:
+      MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}

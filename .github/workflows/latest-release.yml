@@ -1,0 +1,29 @@
+name: latest-release
+on:
+  workflow_call:
+    outputs:
+      tag:
+        value: ${{ jobs.latest.outputs.tag }}
+      version:
+        description: Tag without the "v" prefix
+        value: ${{ jobs.latest.outputs.version }}
+permissions:
+  contents: read
+
+jobs:
+  latest:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.latest.outputs.tag }}
+      version: ${{ steps.latest.outputs.version }}
+    steps:
+      - name: Find latest release
+        id: latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          tag="$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+          echo "Publishing to $tag from $GITHUB_REF_NAME" >> "$GITHUB_STEP_SUMMARY"
