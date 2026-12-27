@@ -110,9 +110,12 @@ public sealed class ClientDiagnostics : IDisposable
 
         try
         {
-            using var con = content.GetSqliteConnection();
-            foreach (var (pid, _) in ContentManager.GetRunningClients(con))
-                _ = pids.Add(pid);
+            if (!content.IsInitializing)
+            {
+                using var con = content.GetSqliteConnection();
+                foreach (var (pid, _) in ContentManager.GetRunningClients(con))
+                    _ = pids.Add(pid);
+            }
         }
         catch (Exception e)
         {

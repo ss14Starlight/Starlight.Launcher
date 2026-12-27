@@ -19,7 +19,7 @@ public sealed partial class ContentManager
     public async Task<ContentCompactionResult> Compact(CancellationToken cancel, bool retryConversion = false)
         => await Task.Run(() =>
             {
-                using var con = GetSqliteConnection();
+                using var con = GetSqliteConnection(cancel);
                 using var interrupt = cancel.Register(() =>
                 {
                     if (con.Handle is { } handle)

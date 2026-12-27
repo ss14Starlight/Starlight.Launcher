@@ -77,19 +77,7 @@ public class App : Application
 
             Services.GetRequiredService<HubServerFetcher>().RequestInitialUpdate();
             _ = Task.Run(Services.GetRequiredService<LoginManager>().InitializeAsync);
-            try
-            {
-                Services.GetRequiredService<ContentManager>().Initialize();
-            }
-            catch (Exception e) when (DataDirectoryAccess.IsAccessDenied(e))
-            {
-                // The UI warns about the unwritable data folder; updates will report the access error themselves.
-                Log.Error(e, "Can't initialize content DB: no access to the data folder");
-            }
-            catch (Exception e)
-            {
-                Log.Error(e, "Can't initialize content DB");
-            }
+            Services.GetRequiredService<ContentManager>().StartInitialization();
 
             Services.GetRequiredService<TrayCoordinator>().Initialize();
 

@@ -241,7 +241,7 @@ public sealed partial class Updater(IEngineManager engineManager, HttpClient htt
         // So use a Lazy<Task<T>> to avoid loading it twice.
         var moduleManifest = NewModuleManifest(cancel);
 
-        await using var con = _manager.GetSqliteConnection();
+        await using var con = await _manager.GetSqliteConnectionAsync(cancel);
         var versionRowId = await RetryTransientAsync(
             () => Task.Run(
                 () => TouchOrDownloadContentUpdateTransacted(buildInfo, con, moduleManifest, cancel),
@@ -282,7 +282,7 @@ public sealed partial class Updater(IEngineManager engineManager, HttpClient htt
 
         await EnsureEngineAllowedAsync(metadata.EngineVersion, EngineLaunchTrust.AskPlayer, true, cancel);
 
-        await using var con = _manager.GetSqliteConnection();
+        await using var con = await _manager.GetSqliteConnectionAsync(cancel);
 
         Status = UpdateStatus.LoadingContentBundle;
 

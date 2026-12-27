@@ -21,7 +21,7 @@ public sealed partial class ContentManager
     public async Task<ContentRepairResult> VerifyAndRepair(CancellationToken cancel = default)
         => await Task.Run(() =>
             {
-                var con = GetSqliteConnection();
+                var con = GetSqliteConnection(cancel);
                 var interrupt = cancel.Register(() =>
                 {
                     if (con.Handle is { } handle)
@@ -255,8 +255,10 @@ public sealed partial class ContentManager
     }
 
     public async Task<(long DbBytes, long ReclaimableBytes, List<ForkStorageUsage> Forks)> GetStorageUsage()
-        => await Task.Run(() =>
+        => await Task.Run(async () =>
             {
+                await _initialization;
+
                 var path = _settings.GetSettings().PathContentDb;
                 var dbBytes = FileSize(path) + FileSize(path + "-wal") + FileSize(path + DamagedSuffix);
 

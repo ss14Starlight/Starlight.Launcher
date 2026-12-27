@@ -20,10 +20,32 @@ public sealed partial class ContentManager(SettingsService settings)
     private const int SqliteCorrupt = 11;
     private const int SqliteNotADatabase = 26;
 
+    private Task _initialization = Task.CompletedTask;
+
+    public bool IsInitializing => !_initialization.IsCompleted;
+
+    public void StartInitialization()
+        => _initialization = Task.Run(() =>
+            {
+                try
+                {
+                    Initialize();
+                }
+                catch (Exception e) when (DataDirectoryAccess.IsAccessDenied(e))
+                {
+                    // UI warns about the unwritable data folder; updates will report the access error themselves.
+                    Log.Error(e, "Can't initialize content DB: no access to the data folder");
+                }
+                catch (Exception e)
+                {
+                    Log.Error(e, "Can't initialize content DB");
+                }
+            });
+
     /// <summary>
     /// Opens and migrates the content DB. A damaged one is set aside and replaced with an empty DB: everything in it can be downloaded again.
     /// </summary>
-    public void Initialize()
+    private void Initialize()
     {
         try
         {
@@ -55,7 +77,7 @@ public sealed partial class ContentManager(SettingsService settings)
 
     private void OpenAndMigrate()
     {
-        using var con = GetSqliteConnection();
+        using var con = OpenConnection();
 
         _ = con.Execute(EnableIncrementalVacuum);
 
@@ -160,7 +182,19 @@ public sealed partial class ContentManager(SettingsService settings)
         };
     }
 
-    public SqliteConnection GetSqliteConnection()
+    public SqliteConnection GetSqliteConnection(CancellationToken cancel = default)
+    {
+        _initialization.Wait(cancel);
+        return OpenConnection();
+    }
+
+    public async Task<SqliteConnection> GetSqliteConnectionAsync(CancellationToken cancel = default)
+    {
+        await _initialization.WaitAsync(cancel);
+        return OpenConnection();
+    }
+
+    private SqliteConnection OpenConnection()
     {
         // SQLite won't create missing folders, and a failure here gives a clearer access error than SQLITE_CANTOPEN.
         _ = Directory.CreateDirectory(_settings.GetSettings().DirLauncherData);
