@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using Microsoft.Extensions.Logging;
+using Starlight.Launcher.Helpers;
 using Starlight.Launcher.Services.Auth;
 using Starlight.Launcher.Services.Settings;
 
@@ -78,9 +79,7 @@ public sealed class DpapiKeyProvider(ILogger<DpapiKeyProvider> logger) : ILoginK
 
         var newKey = RandomNumberGenerator.GetBytes(32);
         var blob = ProtectedData.Protect(newKey, _entropy, DataProtectionScope.CurrentUser);
-        var tmp = keyPath + ".tmp";
-        await File.WriteAllBytesAsync(tmp, blob);
-        File.Move(tmp, keyPath, true);
+        await AtomicFile.WriteAsync(keyPath, blob);
         _logger.LogWarning("Generated NEW login key at {path} fp={fp}", keyPath, Fp(newKey));
         return newKey;
     }

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Serilog;
+using Starlight.Launcher.Helpers;
 
 namespace Starlight.Launcher.Services.Journal;
 
@@ -83,10 +84,7 @@ public sealed class JsonFileStore<T> where T : class, new()
                 _dirty = false;
             }
 
-            _ = Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
-            var temp = _path + ".tmp";
-            await File.WriteAllTextAsync(temp, json);
-            File.Move(temp, _path, true);
+            await AtomicFile.WriteAsync(_path, json);
         }
         catch (Exception e)
         {

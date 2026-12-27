@@ -1,6 +1,8 @@
 using Microsoft.Extensions.Logging;
+using Starlight.Launcher.Helpers;
 using Starlight.Launcher.Services.Settings;
 using System.Security.Cryptography;
+using System.Text;
 
 namespace Starlight.Launcher.Services.Auth;
 
@@ -53,28 +55,11 @@ public sealed class FileKeyProvider(ILogger<FileKeyProvider> logger) : ILoginKey
         return newKey;
     }
 
-    public static async Task StoreAsync(string keyPath, byte[] key)
-    {
-        _ = Directory.CreateDirectory(Path.GetDirectoryName(keyPath)!);
-
-        var tmp = keyPath + ".tmp";
-        var options = new FileStreamOptions
-        {
-            Mode = FileMode.CreateNew,
-            Access = FileAccess.Write,
-            Share = FileShare.None,
-        };
-
-        if (!OperatingSystem.IsWindows())
-            options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
-
-        File.Delete(tmp);
-
-        await using (var writer = new StreamWriter(tmp, options))
-            await writer.WriteAsync(Convert.ToBase64String(key));
-
-        File.Move(tmp, keyPath, true);
-    }
+    public static Task StoreAsync(string keyPath, byte[] key)
+        => AtomicFile.WriteAsync(
+            keyPath,
+            Encoding.ASCII.GetBytes(Convert.ToBase64String(key)),
+            UnixFileMode.UserRead | UnixFileMode.UserWrite);
 
     private void TryDelete(string path)
     {

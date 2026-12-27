@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Logging;
+using Starlight.Launcher.Helpers;
 using Starlight.Launcher.UI.Models.Settings;
 
 namespace Starlight.Launcher.Services.Settings;
@@ -125,10 +126,7 @@ public sealed partial class SettingsService
     {
         try
         {
-            var tmp = _defaultsBaselinePath + ".tmp";
-            _ = Directory.CreateDirectory(Path.GetDirectoryName(_defaultsBaselinePath)!);
-            File.WriteAllText(tmp, _defaultsBaseline.ToJsonString(_jsonOptions));
-            File.Move(tmp, _defaultsBaselinePath, true);
+            AtomicFile.Write(_defaultsBaselinePath, _defaultsBaseline.ToJsonString(_jsonOptions));
         }
         catch (Exception ex)
         {
@@ -142,7 +140,7 @@ public sealed partial class SettingsService
         await writeLock.WaitAsync();
         try
         {
-            await WriteFileSafeAsync(json, Path.GetDirectoryName(_defaultsBaselinePath)!, _defaultsBaselinePath);
+            await AtomicFile.WriteAsync(_defaultsBaselinePath, json);
         }
         catch (Exception ex)
         {

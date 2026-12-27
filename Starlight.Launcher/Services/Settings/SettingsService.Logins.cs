@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using Robust.Launcher.Api.Models.Data;
+using Starlight.Launcher.Helpers;
 
 namespace Starlight.Launcher.Services.Settings;
 
@@ -189,14 +190,6 @@ public sealed partial class SettingsService
         ScheduleSaveInternal(ref _loginsSaveCts, SaveLoginsEncryptedAsync, "logins");
     }
 
-    private static async Task WriteBytesSafeAsync(byte[] content, string dir, string filePath)
-    {
-        _ = Directory.CreateDirectory(dir);
-        var tempFile = filePath + ".tmp";
-        await File.WriteAllBytesAsync(tempFile, content);
-        File.Move(tempFile, filePath, true);
-    }
-
     private async Task SaveLoginsEncryptedAsync()
     {
         if (!_loginsLoaded)
@@ -217,7 +210,7 @@ public sealed partial class SettingsService
             var json = JsonSerializer.Serialize(_logins.Values, _jsonOptions);
             var encrypted = await EncryptAsync(Encoding.UTF8.GetBytes(json));
             _logger.LogInformation("Successfully encrypted {Number} logins!", _logins.Count);
-            await WriteBytesSafeAsync(encrypted, Path.GetDirectoryName(_loginsPath)!, _loginsPath);
+            await AtomicFile.WriteAsync(_loginsPath, encrypted);
         }
         finally
         {

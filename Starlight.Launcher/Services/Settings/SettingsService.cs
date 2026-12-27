@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using Robust.Launcher.Api.Models.Data;
+using Starlight.Launcher.Helpers;
 using Starlight.Launcher.UI.Models.Data;
 using Starlight.Launcher.UI.Models.ServerStatus;
 using Starlight.Launcher.UI.Models.Settings;
@@ -155,7 +156,7 @@ public sealed partial class SettingsService : IAsyncDisposable
                 _ = slim.Release();
             }
 
-            await WriteFileSafeAsync(json, Path.GetDirectoryName(path)!, path);
+            await AtomicFile.WriteAsync(path, json);
 #if DEBUG
             _logger.LogDebug("{path} saved", path);
 #endif
@@ -181,15 +182,6 @@ public sealed partial class SettingsService : IAsyncDisposable
             SaveJsonAsync(_modulesPath, _modulesLock, () => _engineModules)
         };
         await Task.WhenAll(tasks);
-    }
-
-    private static async Task WriteFileSafeAsync(string content, string dir, string filePath)
-    {
-        _ = Directory.CreateDirectory(dir);
-
-        var tempFile = filePath + ".tmp";
-        await File.WriteAllTextAsync(tempFile, content);
-        File.Move(tempFile, filePath, true);
     }
 
     #region Sync Methods
