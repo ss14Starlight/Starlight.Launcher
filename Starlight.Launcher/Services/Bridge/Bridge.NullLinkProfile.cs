@@ -45,5 +45,6 @@ public sealed partial class Bridge : IBridge
             .OfType<LoginToken>()
             .Where(x => !string.IsNullOrWhiteSpace(x.Token) && x.Token != rejected)
             .OrderBy(x => x.IsTimeExpired())
-            .FirstOrDefault()?.Token;
+            .FirstOrDefault()
+            ?.Token;
 }

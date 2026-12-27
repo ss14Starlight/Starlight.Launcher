@@ -31,14 +31,11 @@ public sealed record LauncherActivationMessage(LauncherActivationKind Kind, stri
     public string ToLogString() => $"{Kind} payload={RedactPayload(Kind, Payload)} reason={Reason}";
 
     public static string? RedactPayload(LauncherActivationKind kind, string? payload)
-    {
-        if (payload is null || kind is not (LauncherActivationKind.DiscordAuth or LauncherActivationKind.SteamAuth))
-            return payload;
-
-        return Uri.TryCreate(payload, UriKind.Absolute, out var uri)
+        => payload is null || kind is not (LauncherActivationKind.DiscordAuth or LauncherActivationKind.SteamAuth)
+            ? payload
+            : Uri.TryCreate(payload, UriKind.Absolute, out var uri)
             ? uri.GetLeftPart(UriPartial.Path) + (string.IsNullOrEmpty(uri.Query) ? "" : "?<redacted>")
             : "<redacted>";
-    }
 }
 
 /// <summary>
@@ -52,7 +49,9 @@ public static class LauncherUriRouter
     {
         if (!uri.Scheme.Equals(ProtocolRegistration.Scheme, StringComparison.OrdinalIgnoreCase)
             || !uri.Host.Equals("auth", StringComparison.OrdinalIgnoreCase))
+        {
             return LauncherActivationMessage.Connect(uri);
+        }
 
         var provider = uri.Segments
             .Select(s => s.Trim('/'))

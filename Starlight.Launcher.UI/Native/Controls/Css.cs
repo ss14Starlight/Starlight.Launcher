@@ -145,8 +145,10 @@ public sealed class Css
     public static readonly AttachedProperty<TextCase> TextCaseProperty = Register("TextCase", TextCase.None, true);
     public static readonly AttachedProperty<bool> TabularProperty = Register("Tabular", false, true);
 
+#pragma warning disable AVP1001 // Called only from static field initializers above.
     private static AttachedProperty<T> Register<T>(string name, T defaultValue, bool inherits = false)
         => AvaloniaProperty.RegisterAttached<Css, Control, T>(name, defaultValue, inherits);
+#pragma warning restore AVP1001
 
     public static Display GetDisplay(Control c) => c.GetValue(DisplayProperty);
     public static void SetDisplay(Control c, Display v) => c.SetValue(DisplayProperty, v);

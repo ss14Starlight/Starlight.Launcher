@@ -18,7 +18,7 @@
 
     private Task ClickAsync(MouseEventArgs e)
     {
-        Menu.Close();
+        Menu.Close(rerender: true);
         return OnClick.InvokeAsync(e);
     }
 }

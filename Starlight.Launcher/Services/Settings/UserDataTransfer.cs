@@ -276,7 +276,8 @@ public static partial class UserDataTransfer
             {
                 var known = current.LocalServerSources.Find(c => c.Url == s.Url && c.Name == s.Name);
                 var lost = known?.CVarOverrides
-                    .Where(c => SecretName().IsMatch(c.Key) && s.CVarOverrides.All(i => i.Key != c.Key)) ?? [];
+                    .Where(c => SecretName().IsMatch(c.Key) && s.CVarOverrides.All(i => i.Key != c.Key))
+                    ?? [];
                 return s with { CVarOverrides = [.. s.CVarOverrides, .. lost] };
             })],
         };
@@ -301,19 +302,13 @@ public static partial class UserDataTransfer
         char[] separators = [';', '\n', '\r'];
         var names = imported.Split(separators).Select(GetEntryName).ToHashSet();
         var lost = current.Split(separators).Where(e => IsSecretEntry(e) && !names.Contains(GetEntryName(e))).ToList();
-        if (lost.Count == 0)
-            return imported;
-
-        return string.Join('\n', imported.Length == 0 ? lost : [imported, .. lost]);
+        return lost.Count == 0 ? imported : string.Join('\n', imported.Length == 0 ? lost : [imported, .. lost]);
     }
 
     private static string RemoveUrlCredentials(string value)
-    {
-        if (!Uri.TryCreate(value, UriKind.Absolute, out var uri) || uri.UserInfo.Length == 0)
-            return value;
-
-        return new UriBuilder(uri) { UserName = "", Password = "" }.Uri.AbsoluteUri;
-    }
+        => !Uri.TryCreate(value, UriKind.Absolute, out var uri) || uri.UserInfo.Length == 0
+            ? value
+            : new UriBuilder(uri) { UserName = "", Password = "" }.Uri.AbsoluteUri;
 
     #endregion Secrets
 

@@ -68,10 +68,8 @@ public interface IEngineManager
         var selectedVersion = moduleData.Versions
             .Select(kv => new { Version = Version.Parse(kv.Key), kv.Key, kv.Value })
             .Where(kv => engineVersionObj >= kv.Version)
-            .MaxBy(kv => kv.Version);
-
-        if (selectedVersion == null)
-            throw new UpdateException("Unable to find suitable module version in manifest!");
+            .MaxBy(kv => kv.Version)
+            ?? throw new UpdateException("Unable to find suitable module version in manifest!");
 
         // Redirect targets may be newer than the engine: the manifest vouches for them.
         var key = selectedVersion.Key;

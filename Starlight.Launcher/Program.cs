@@ -35,7 +35,8 @@ internal static class Program
 #endif
 
             var logger = new LoggerConfiguration()
-                .MinimumLevel.Is(MinimumLogLevel)
+                .MinimumLevel
+                .Is(MinimumLogLevel)
                 .WriteTo
                 .Sink(new NonBlockingSink(new LoggerConfiguration().MinimumLevel.Is(MinimumLogLevel).WriteTo.Console().CreateLogger()))
                 .WriteTo
@@ -154,26 +155,10 @@ internal static class Program
     }
 
     private static string GetOsName()
-    {
-        if (OperatingSystem.IsWindows())
-            return "win";
-
-        if (OperatingSystem.IsMacOS())
-            return "osx";
-
-        return "linux";
-    }
+        => OperatingSystem.IsWindows() ? "win" : OperatingSystem.IsMacOS() ? "osx" : "linux";
 
     private static string GetNativeLibraryExtension()
-    {
-        if (OperatingSystem.IsWindows())
-            return ".dll";
-
-        if (OperatingSystem.IsMacOS())
-            return ".dylib";
-
-        return ".so";
-    }
+        => OperatingSystem.IsWindows() ? ".dll" : OperatingSystem.IsMacOS() ? ".dylib" : ".so";
 
     private static string GetPortableRid()
     {

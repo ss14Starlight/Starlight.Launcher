@@ -137,7 +137,15 @@ public sealed class NetworkTimeoutTests
     {
         public ImmutableArray<RobustCdn> Cdns { get; } = [.. urls.Select((u, i) => new RobustCdn(u) { PublicKey = "", Important = i == 0 })];
 
-        public event Action? Changed { add { } remove { } }
+        public event Action? Changed
+        {
+            add
+            {
+            }
+            remove
+            {
+            }
+        }
     }
 
     private sealed class FakeCdnHandler : HttpMessageHandler
@@ -151,8 +159,8 @@ public sealed class NetworkTimeoutTests
             HttpContent content = host == "hang-body.example"
                 ? new StreamContent(new HangingStream())
                 : new StringContent(request.RequestUri.AbsolutePath == "/manifest.json"
-                    ? """{"1.0.0":{"insecure":false,"platforms":{}}}"""
-                    : """{"modules":{}}""");
+                    ? /*lang=json,strict*/ """{"1.0.0":{"insecure":false,"platforms":{}}}"""
+                    : /*lang=json,strict*/ """{"modules":{}}""");
 
             return new HttpResponseMessage(HttpStatusCode.OK) { Content = content };
         }

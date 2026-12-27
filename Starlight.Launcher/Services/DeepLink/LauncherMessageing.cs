@@ -327,7 +327,7 @@ public class LauncherMessaging
         {
             // fine, we're shutting down
         }
-        catch (Exception e) when (token.IsCancellationRequested && e is (IOException or InvalidOperationException))
+        catch (Exception e) when (token.IsCancellationRequested && e is IOException or InvalidOperationException)
         {
             // StopAndWait has disposed the pipe under us
         }

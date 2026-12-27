@@ -13,13 +13,13 @@
                    Color="@(Danger ? Color.Error : Color.Primary)"
                    Class="sl-option-action"
                    StartIcon="@(_running ? null : ButtonIcon)"
-                   Disabled="_running ? !CanCancel : Disabled"
+                   Disabled="_running ? !_canCancel : Disabled"
                    OnClick="RunAsync">
             @if (_running)
             {
                 <SlProgressCircular Size="Size.Small" Class="mr-2" Style="width: 16px; height: 16px;" />
             }
-            @(CanCancel ? CancelText ?? ButtonText : ButtonText)
+            @(_canCancel ? CancelText ?? ButtonText : ButtonText)
         </SlButton>
     </div>
 </SlPaper>

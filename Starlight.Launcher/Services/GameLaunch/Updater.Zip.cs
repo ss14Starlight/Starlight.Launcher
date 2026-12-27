@@ -207,6 +207,7 @@ public sealed partial class Updater
 
                 if (count % 100 == 0)
                     Progress = (count, zip.Entries.Count, ProgressUnit.None);
+
                 count++;
 
                 // Ignore directory entries.

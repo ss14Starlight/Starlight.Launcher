@@ -762,22 +762,17 @@ public class LauncherUpdater(SettingsService settings, HttpClient httpClient, IL
             return extractedDir;
 
         var children = Directory.GetFileSystemEntries(extractedDir);
-        if (children.Length == 1 && File.Exists(Path.Combine(children[0], LauncherExecutableName)))
-            return children[0];
-
-        throw new InvalidOperationException($"The downloaded archive has no {LauncherExecutableName} in it.");
+        return children.Length == 1 && File.Exists(Path.Combine(children[0], LauncherExecutableName))
+            ? children[0]
+            : throw new InvalidOperationException($"The downloaded archive has no {LauncherExecutableName} in it.");
     }
 
     private static IEnumerable<string> ReadLauncherFilesManifest(string installDir)
     {
         var path = Path.Combine(installDir, LauncherFilesManifest);
-        if (!File.Exists(path))
-            return [];
-
-        return File.ReadAllLines(path)
-            .Where(n => n.Length > 0 && n != "." && n != ".." && !n.Contains('/') && !n.Contains('\0'))
-            .Where(n => File.Exists(Path.Combine(installDir, n)) || Directory.Exists(Path.Combine(installDir, n)))
-            .ToList();
+        return !File.Exists(path)
+            ? []
+            : [.. File.ReadAllLines(path).Where(n => n.Length > 0 && n != "." && n != ".." && !n.Contains('/') && !n.Contains('\0') && (File.Exists(Path.Combine(installDir, n)) || Directory.Exists(Path.Combine(installDir, n))))];
     }
 
     private static void TryDeleteDirectory(string path)
@@ -800,7 +795,9 @@ public class LauncherUpdater(SettingsService settings, HttpClient httpClient, IL
         appBundlePath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(appBundlePath));
         if (!appBundlePath.EndsWith(".app", StringComparison.OrdinalIgnoreCase)
             || !File.Exists(Path.Combine(appBundlePath, "Contents", "MacOS", LauncherExecutableName)))
+        {
             throw new InvalidOperationException($"{appBundlePath} isn't the launcher's app bundle. Install the update manually: {zipPath}");
+        }
 
         // Next to the bundle, so swapping it is a rename within one filesystem.
         var stagingDir = Path.Combine(Path.GetDirectoryName(appBundlePath)!, $".starlight-update-{Guid.NewGuid():N}");

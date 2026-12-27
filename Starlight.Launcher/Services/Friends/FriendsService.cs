@@ -160,7 +160,8 @@ public sealed class FriendsService(
             .OfType<LoginToken>()
             .Where(x => !string.IsNullOrWhiteSpace(x.Token) && x.Token != rejected)
             .OrderBy(x => x.IsTimeExpired())
-            .FirstOrDefault()?.Token;
+            .FirstOrDefault()
+            ?.Token;
 
     private void OnActiveSessionChanged(PlaySession? session)
     {
@@ -280,7 +281,7 @@ public sealed class FriendsService(
         }
 
         _knownIncoming = incoming;
-        _knownIdle = list.Friends.Where(x => x.Presence is null).Select(x => x.UserId).ToHashSet();
+        _knownIdle = [.. list.Friends.Where(x => x.Presence is null).Select(x => x.UserId)];
         _knownFor = accountId;
     }
 

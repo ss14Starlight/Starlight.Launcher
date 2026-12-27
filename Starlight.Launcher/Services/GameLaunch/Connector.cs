@@ -316,7 +316,7 @@ public class Connector(Updater updater, IEngineManager engineManager, HttpClient
         try
         {
             await using var stream = await file.OpenReadAsync();
-            using var _ = new ZipArchive(stream, ZipArchiveMode.Read);
+            await using var _ = new ZipArchive(stream, ZipArchiveMode.Read);
             return file;
         }
         catch (InvalidDataException e)

@@ -79,16 +79,18 @@ internal static class ExecutableScanner
                 return Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
 
             var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-            if (OperatingSystem.IsMacOS())
-                return Path.Combine(home, "Library", "Application Support");
-
-            return Environment.GetEnvironmentVariable("XDG_DATA_HOME") is { Length: > 0 } xdg
+            return OperatingSystem.IsMacOS()
+                ? Path.Combine(home, "Library", "Application Support")
+                : Environment.GetEnvironmentVariable("XDG_DATA_HOME") is { Length: > 0 } xdg
                 ? xdg
                 : Path.Combine(home, ".local", "share");
         }
     }
 
-    /// <param name="clean">Files already found harmless. They are not opened again until their size or modification time changes.</param>
+    /// <summary>
+    ///     Files in <paramref name="clean"/> were already found harmless.
+    ///     They are not opened again until their size or modification time changes.
+    /// </summary>
     public static IEnumerable<SuspiciousFile> Scan(
         string root,
         ConcurrentDictionary<string, GameDataGuard.Stamp> clean,

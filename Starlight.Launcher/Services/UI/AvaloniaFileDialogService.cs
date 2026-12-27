@@ -92,7 +92,8 @@ public sealed class AvaloniaFileDialogService(ILogger<AvaloniaFileDialogService>
             };
             var results = await PickAsync<IStorageFile>(
                 topLevel,
-                async provider => await provider.SaveFilePickerAsync(options) is { } file ? [file] : []).WaitAsync(cancel);
+                async provider => await provider.SaveFilePickerAsync(options) is { } file ? [file] : [])
+                .WaitAsync(cancel);
 
             var path = results.Count > 0 ? results[0].TryGetLocalPath() : null;
             return path is null ? null : new FileResult(path);

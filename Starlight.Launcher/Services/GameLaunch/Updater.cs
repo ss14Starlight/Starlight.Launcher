@@ -1072,6 +1072,7 @@ public sealed partial class Updater(IEngineManager engineManager, HttpClient htt
     {
         if (total > 0)
             _presence.SetProgress(PresenceState.DownloadingContent, (int)((double)downloaded / total * 100));
+
         Dispatcher.UIThread.Post(() => Progress = (downloaded, total, ProgressUnit.Bytes));
     }
 

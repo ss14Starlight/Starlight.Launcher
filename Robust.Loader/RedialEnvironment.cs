@@ -1,6 +1,9 @@
+// File is also compiled into Starlight.Launcher.Tests, where implicit usings make these redundant.
+#pragma warning disable IDE0005
 using System;
 using System.Collections.Generic;
 using System.Linq;
+#pragma warning restore IDE0005
 
 namespace Robust.Loader;
 

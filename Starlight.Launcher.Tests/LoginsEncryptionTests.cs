@@ -9,7 +9,7 @@ namespace Starlight.Launcher.Tests;
 public sealed class LoginsEncryptionTests
 {
     private static readonly byte[] _key = RandomNumberGenerator.GetBytes(32);
-    private static readonly byte[] _plaintext = Encoding.UTF8.GetBytes("""[{"UserId":"00000000-0000-0000-0000-000000000001","Username":"user"}]""");
+    private static readonly byte[] _plaintext = Encoding.UTF8.GetBytes(/*lang=json,strict*/ """[{"UserId":"00000000-0000-0000-0000-000000000001","Username":"user"}]""");
 
     [Fact]
     public void RoundTrip_RestoresPlaintext()
@@ -26,7 +26,7 @@ public sealed class LoginsEncryptionTests
 
     [Theory]
     [InlineData("[]")]
-    [InlineData("""[{"UserId":"00000000-0000-0000-0000-000000000001"}]""")]
+    [InlineData(/*lang=json,strict*/ """[{"UserId":"00000000-0000-0000-0000-000000000001"}]""")]
     [InlineData("SLE1")] // magic alone, too short to hold nonce + tag
     public void LegacyOrTruncatedFiles_AreNotTreatedAsEncrypted(string content)
         => Assert.False(LoginsCipher.LooksEncrypted(Encoding.UTF8.GetBytes(content)));

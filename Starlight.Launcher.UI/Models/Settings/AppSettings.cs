@@ -102,7 +102,11 @@ public record AppSettings
     /// Proxy for all HTTP traffic of the launcher, a custom one is also passed to the game and the local server.
     /// </summary>
     [NotTrackedDefault]
-    public ProxySettings Proxy { get; init => field = value ?? new(); } = new();
+    public ProxySettings Proxy
+    {
+        get;
+        init => field = value ?? new();
+    } = new();
 
     #endregion General
 

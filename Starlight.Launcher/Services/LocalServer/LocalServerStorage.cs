@@ -127,7 +127,6 @@ internal sealed class LocalServerStorage(string launcherDataDir)
     private static DateTime? GetLastWriteTime(string dir)
         => Directory.Exists(dir)
             ? Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories)
-                .Select(f => (DateTime?)File.GetLastWriteTimeUtc(f))
-                .Max()
+                .Max(f => (DateTime?)File.GetLastWriteTimeUtc(f))
             : null;
 }

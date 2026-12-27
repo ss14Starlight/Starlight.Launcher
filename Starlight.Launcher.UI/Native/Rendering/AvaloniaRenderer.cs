@@ -55,24 +55,27 @@ internal sealed class AvaloniaRenderer(IServiceProvider services, ILoggerFactory
         }
     }
 
+    // Callers would get BL0006 for DisposeAsync, it is declared in the base class.
+    public ValueTask CloseAsync() => DisposeAsync();
+
     protected override void HandleException(Exception exception)
         => _logger.LogError(exception, "Unhandled exception in the interface");
 
-    protected override Task UpdateDisplayAsync(in RenderBatch batch)
+    protected override Task UpdateDisplayAsync(in RenderBatch renderBatch)
     {
         host.BeginBatch();
         try
         {
-            var frames = batch.ReferenceFrames.Array;
-            for (var i = 0; i < batch.UpdatedComponents.Count; i++)
+            var frames = renderBatch.ReferenceFrames.Array;
+            for (var i = 0; i < renderBatch.UpdatedComponents.Count; i++)
             {
-                ref var diff = ref batch.UpdatedComponents.Array[i];
+                ref var diff = ref renderBatch.UpdatedComponents.Array[i];
                 if (diff.Edits.Count > 0 && _components.TryGetValue(diff.ComponentId, out var component))
                     ApplyEdits(component, diff.Edits, frames);
             }
 
-            for (var i = 0; i < batch.DisposedComponentIDs.Count; i++)
-                _ = _components.Remove(batch.DisposedComponentIDs.Array[i]);
+            for (var i = 0; i < renderBatch.DisposedComponentIDs.Count; i++)
+                _ = _components.Remove(renderBatch.DisposedComponentIDs.Array[i]);
 
             foreach (var element in _dirty)
                 element.Rebuild();

@@ -46,6 +46,7 @@ public sealed class LocalServerStorageTests : IDisposable
     {
         foreach (var name in new[] { "AA", "bb", "not-a-build" })
             Write(Path.Combine(_storage.GetBuildDirectory(Source, name), "file"), "");
+
         Write(Path.Combine(_storage.GetBuildDirectory("other", "bb"), "file"), "");
 
         _storage.DeleteOldBuilds(Source, "aa");

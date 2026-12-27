@@ -4,8 +4,8 @@ namespace Starlight.Launcher.Tests;
 
 public sealed class FavoriteEditorTests
 {
-    private static List<FavoriteServer> Favorites() =>
-    [
+    private static List<FavoriteServer> Favorites()
+        => [
         new("First", "ss14://first.example.com", "https://hub.example/"),
         new("Second", "ss14://second.example.com", "https://hub.example/"),
     ];

@@ -211,15 +211,15 @@ internal sealed class AnimatedBackground : Control, INativeElement
     {
         var phase = _time / 90 % 1 * 3;
         ReadOnlySpan<(double X, double Y, double Scale)> path = [(0, 0, 1), (-0.03, 0.02, 1.04), (0.02, -0.02, 1.08), (0, 0, 1)];
-        var from = path[(int)phase];
-        var to = path[(int)phase + 1];
+        var (x, y, scale) = path[(int)phase];
+        var (targetX, targetY, targetScale) = path[(int)phase + 1];
         var t = phase % 1;
 
-        var scale = 1.2 * (from.Scale + ((to.Scale - from.Scale) * t));
-        var size = new Size(area.Width * scale, area.Height * scale);
+        var calculatedScale = 1.2 * (scale + ((targetScale - scale) * t));
+        var size = new Size(area.Width * calculatedScale, area.Height * calculatedScale);
         var origin = new Point(
-            ((area.Width - size.Width) / 2) + ((from.X + ((to.X - from.X) * t)) * size.Width),
-            ((area.Height - size.Height) / 2) + ((from.Y + ((to.Y - from.Y) * t)) * size.Height));
+            ((area.Width - size.Width) / 2) + ((x + ((targetX - x) * t)) * size.Width),
+            ((area.Height - size.Height) / 2) + ((y + ((targetY - y) * t)) * size.Height));
 
         Spot(0.2, 0.2, 1000, 700, "primary+10/12");
         Spot(0.8, 0.8, 900, 600, "secondary+12/10");

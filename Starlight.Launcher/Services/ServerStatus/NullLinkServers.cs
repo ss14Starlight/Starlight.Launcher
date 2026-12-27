@@ -1,4 +1,3 @@
-using System.Net.Http.Json;
 using System.Text.Json;
 using Robust.Launcher.Api.Utility;
 using Serilog;
@@ -22,15 +21,12 @@ public sealed class NullLinkServers(HttpClient http, SettingsService settings)
 
     internal TimeSpan FailureCacheTime { get; init; } = TimeSpan.FromMinutes(1);
 
-    private string CachePath => Path.Combine(settings.GetSettings().DirLauncherData, "nulllink-servers.json");
+    private string _cachePath => Path.Combine(settings.GetSettings().DirLauncherData, "nulllink-servers.json");
 
     public async Task<EngineLaunchTrust> GetTrustAsync(string address, CancellationToken cancel = default)
-    {
-        if (IsLocal(address))
-            return EngineLaunchTrust.AskPlayer;
-
-        return await ContainsAsync(address, cancel) ? EngineLaunchTrust.NullLink : EngineLaunchTrust.Untrusted;
-    }
+        => IsLocal(address)
+            ? EngineLaunchTrust.AskPlayer
+            : await ContainsAsync(address, cancel) ? EngineLaunchTrust.NullLink : EngineLaunchTrust.Untrusted;
 
     internal static bool IsLocal(string address)
         => UriHelper.TryParseSs14Uri(address, out var uri) && UriHelper.GetServerApiAddress(uri).IsLoopback;
@@ -86,8 +82,8 @@ public sealed class NullLinkServers(HttpClient http, SettingsService settings)
     {
         try
         {
-            return File.Exists(CachePath)
-                ? BuildKeys(JsonSerializer.Deserialize<List<string>>(File.ReadAllText(CachePath)) ?? [])
+            return File.Exists(_cachePath)
+                ? BuildKeys(JsonSerializer.Deserialize<List<string>>(File.ReadAllText(_cachePath)) ?? [])
                 : null;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
@@ -101,9 +97,9 @@ public sealed class NullLinkServers(HttpClient http, SettingsService settings)
     {
         try
         {
-            var temp = CachePath + ".tmp";
+            var temp = _cachePath + ".tmp";
             File.WriteAllText(temp, JsonSerializer.Serialize(addresses));
-            File.Move(temp, CachePath, overwrite: true);
+            File.Move(temp, _cachePath, overwrite: true);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {

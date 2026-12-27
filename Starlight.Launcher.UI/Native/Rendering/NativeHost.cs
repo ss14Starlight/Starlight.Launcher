@@ -71,7 +71,7 @@ public sealed class NativeHost : Decorator
     public async Task CloseAsync()
     {
         LauncherTheme.Changed -= OnThemeChanged;
-        await _renderer.DisposeAsync();
+        await _renderer.CloseAsync();
     }
 
     private void OnThemeChanged()

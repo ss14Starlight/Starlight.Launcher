@@ -35,26 +35,26 @@ public sealed class HubServerMergeTests
     [Fact]
     public void SavedServersReplaceOnlyUnavailableHubs()
     {
-        const string ok = "https://ok.example/";
-        const string failed = "https://failed.example/";
-        const string removed = "https://removed.example/";
+        const string Ok = "https://ok.example/";
+        const string Failed = "https://failed.example/";
+        const string Removed = "https://removed.example/";
 
         var status = new ServerApi.ServerStatus(null, 0, 0, null, null, null);
         HubServerListEntry[] saved =
         [
-            new("ss14://both", failed, status),
-            new("ss14://kept", failed, status),
-            new("ss14://gone", ok, status),
-            new("ss14://removed", removed, status),
+            new("ss14://both", Failed, status),
+            new("ss14://kept", Failed, status),
+            new("ss14://gone", Ok, status),
+            new("ss14://removed", Removed, status),
         ];
 
         var merged = HubServerFetcher.MergeWithSaved(
-            [null, [new("ss14://both", ok, status)]],
+            [null, [new("ss14://both", Ok, status)]],
             saved,
-            [new Hub { HubUri = new Uri(failed), Priority = 0 }]);
+            [new Hub { HubUri = new Uri(Failed), Priority = 0 }]);
 
         Assert.Equal(2, merged.Count);
-        Assert.Equal(ok, merged["ss14://both"].HubAddress);
-        Assert.Equal(failed, merged["ss14://kept"].HubAddress);
+        Assert.Equal(Ok, merged["ss14://both"].HubAddress);
+        Assert.Equal(Failed, merged["ss14://kept"].HubAddress);
     }
 }

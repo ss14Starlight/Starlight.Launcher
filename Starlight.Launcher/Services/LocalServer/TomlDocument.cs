@@ -183,6 +183,7 @@ internal sealed class TomlDocument
                     i = SkipString(text, i);
                     if (i < 0)
                         return -1;
+
                     break;
                 default:
                     i++;

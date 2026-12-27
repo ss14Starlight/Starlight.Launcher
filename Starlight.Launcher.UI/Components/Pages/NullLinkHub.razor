@@ -12,11 +12,11 @@
             @if (_servers is not null)
             {
                 <SlChip Size="Size.Small" Variant="Variant.Text" Icon="@Icons.Material.Filled.Storage">
-                    @L.GetString("hub-menu-server-count", ("count", VisibleServers.Count()))
+                    @L.GetString("hub-menu-server-count", ("count", _visibleServers.Count()))
                 </SlChip>
 
                 <SlChip Size="Size.Small" Variant="Variant.Text" Color="Color.Success" Icon="@Icons.Material.Filled.Circle">
-                    @L.GetString("hub-menu-server-online", ("count", VisibleServers.Count(s => s.Status is ServerStatus.Lobby or ServerStatus.Round or ServerStatus.RoundEnding)))
+                    @L.GetString("hub-menu-server-online", ("count", _visibleServers.Count(s => s.Status is ServerStatus.Lobby or ServerStatus.Round or ServerStatus.RoundEnding)))
                 </SlChip>
 
                 <SlChip Size="Size.Small" Variant="Variant.Text" Icon="@Icons.Material.Filled.Schedule" Class="sl-text-secondary">
@@ -57,7 +57,7 @@
                 }
             </div>
         }
-        else if (!VisibleServers.Any())
+        else if (!_visibleServers.Any())
         {
             <div class="server-page__state">
                 <SlIcon Icon="@Icons.Material.Filled.CloudOff" Color="Color.Default" />
@@ -67,7 +67,7 @@
         else
         {
             <div class="server-page__list">
-                @foreach (var server in VisibleServers)
+                @foreach (var server in _visibleServers)
                 {
                     <HubServerItem @key="server.Id" Server="server" IsInFavorites="IsFavorite(server)"
                                    OnConnect="Connect" OnFavorite="ToggleFavorite" />

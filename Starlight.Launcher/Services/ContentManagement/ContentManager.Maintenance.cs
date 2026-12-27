@@ -265,7 +265,7 @@ public sealed partial class ContentManager
                 if (!File.Exists(path))
                     return (dbBytes, 0L, new List<ForkStorageUsage>());
 
-                using var con = GetSqliteConnection();
+                await using var con = GetSqliteConnection();
 
                 return (dbBytes, GetReclaimableBytes(con), QueryForkUsage(con));
             });
@@ -288,14 +288,13 @@ public sealed partial class ContentManager
             CollectionsMarshal.GetValueRefOrAddDefault(sizes, forkId ?? "", out _) += blobSizes.GetValueOrDefault(contentId);
         }
 
-        return versions
+        return [.. versions
             .Select(v => new ForkStorageUsage(
                 v.ForkId,
                 v.Versions,
                 sizes.GetValueOrDefault(v.ForkId ?? ""),
                 ParseDbDate(v.LastUsed)))
-            .OrderByDescending(f => f.Bytes)
-            .ToList();
+            .OrderByDescending(f => f.Bytes)];
     }
 
     private static DateTime ParseDbDate(string? value)

@@ -14,7 +14,7 @@ using Starlight.Launcher.UI.Native.Rendering;
 
 namespace Starlight.Launcher.Tests;
 
-[Collection(StartupDialogTests.HeadlessCollection)]
+[Collection(HeadlessCollection)]
 public sealed class StartupDialogTests
 {
     // Avalonia keeps its services in statics, so only one headless session may run at a time.
@@ -49,9 +49,18 @@ public sealed class StartupDialogTests
 
     private sealed class Keys : ILocalizationManager
     {
-        public event Action? Changed { add { } remove { } }
+        public event Action? Changed
+        {
+            add
+            {
+            }
+            remove
+            {
+            }
+        }
 
         public string this[string key] => key;
+
         public string GetString(string key) => key;
         public string GetString(string key, params (string, object?)[] args) => key;
         public Task SwitchLanguageAsync(string cultureName) => Task.CompletedTask;

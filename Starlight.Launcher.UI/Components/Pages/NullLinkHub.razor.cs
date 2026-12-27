@@ -30,7 +30,7 @@ public sealed partial class NullLinkHub : LocalizedComponentBase, IAsyncDisposab
 
     private bool _hideAdult = true;
 
-    private IEnumerable<ServerListItem> VisibleServers
+    private IEnumerable<ServerListItem> _visibleServers
         => _servers is null ? [] : _hideAdult ? _servers.Where(s => !s.IsAdultOnly) : _servers;
 
     private void ToggleHideAdult()

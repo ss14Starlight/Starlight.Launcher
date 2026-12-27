@@ -293,20 +293,17 @@ public sealed class LoginManager : ObservableObject, IAsyncDisposable
     }
 
     internal static bool IsCheckDue(ActiveLoginData data)
-    {
+        =>
         // Never checked: always due. This is the state that used to get stuck.
-        if (data.LastCheckUtc is not { } last)
-            return true;
-
-        return data.Status switch
-        {
-            // Expired accounts need the user, not us. Re-check occasionally in case the
-            // server un-revoked the session, but do not hammer it.
-            AccountLoginStatus.Expired => DateTime.UtcNow - last >= _revalidateInterval,
-            AccountLoginStatus.Unreachable => DateTime.UtcNow - last >= _retryAfterUnreachable,
-            _ => NeedsRenewal(data) || DateTime.UtcNow - last >= _revalidateInterval,
-        };
-    }
+        data.LastCheckUtc is not { } last
+            || data.Status switch
+            {
+                // Expired accounts need the user, not us. Re-check occasionally in case the
+                // server un-revoked the session, but do not hammer it.
+                AccountLoginStatus.Expired => DateTime.UtcNow - last >= _revalidateInterval,
+                AccountLoginStatus.Unreachable => DateTime.UtcNow - last >= _retryAfterUnreachable,
+                _ => NeedsRenewal(data) || DateTime.UtcNow - last >= _revalidateInterval,
+            };
 
     private static bool NeedsRenewal(ActiveLoginData data)
     {
@@ -764,12 +761,7 @@ public sealed class LoginManager : ObservableObject, IAsyncDisposable
     }
 
     private static CredentialState GetCredentialState(LoginToken? token, LoginToken? freshToken, CredentialState state)
-    {
-        if (token != null)
-            return CredentialState.Valid;
-
-        return freshToken != null ? state : CredentialState.None;
-    }
+        => token != null ? CredentialState.Valid : freshToken != null ? state : CredentialState.None;
 
     /// <summary>
     ///     Merges a password-based SS14 login into an account that was created through Discord/Steam. The
@@ -789,13 +781,11 @@ public sealed class LoginManager : ObservableObject, IAsyncDisposable
             return _loc["auth-menu-link-not-found-error"];
 
         async Task<string?> LinkOne(LoginToken token)
-        {
+            =>
             // a challenge is single-use, so every login gets its own proof
-            if (await _starlightAuthApi.ProveSs14Async(authLogin, cancel) is not { } proof)
-                return _loc["auth-menu-link-verify-error"];
-
-            return await _starlightAuthApi.LinkSs14Async(token.Token, proof, cancel);
-        }
+            await _starlightAuthApi.ProveSs14Async(authLogin, cancel) is not { } proof
+                ? _loc["auth-menu-link-verify-error"]
+                : await _starlightAuthApi.LinkSs14Async(token.Token, proof, cancel);
 
         static bool HasToken(LoginToken? token) => token != null && !string.IsNullOrWhiteSpace(token.Token);
 
@@ -1139,7 +1129,7 @@ public sealed class LoginManager : ObservableObject, IAsyncDisposable
 
     #endregion Usernames
 
-    private void AddToView(IReadOnlyList<ActiveLoginData> added)
+    private void AddToView(List<ActiveLoginData> added)
     {
         if (added.Count == 0)
             return;

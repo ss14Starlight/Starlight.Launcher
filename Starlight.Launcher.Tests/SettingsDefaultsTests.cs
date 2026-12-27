@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json.Nodes;
 using Starlight.Launcher.Services.Settings;
 using Starlight.Launcher.UI.Models.LocalServer;
@@ -10,7 +11,7 @@ public sealed class SettingsDefaultsTests
     private static readonly Dictionary<string, JsonNode?[]> _noLegacy = [];
     private static readonly string[] _cdnHubAuth = ["Hubs", "AuthServerUrls", "RobustCdns"];
 
-    private static JsonObject Obj(string json) => JsonNode.Parse(json)!.AsObject();
+    private static JsonObject Obj([StringSyntax(StringSyntaxAttribute.Json)] string json) => JsonNode.Parse(json)!.AsObject();
 
     [Fact]
     public void UnchangedDefault_NothingToDo()

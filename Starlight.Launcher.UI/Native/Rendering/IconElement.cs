@@ -71,6 +71,7 @@ internal sealed class ImageElement : Control, INativeElement
         if (string.IsNullOrEmpty(source))
             return;
 
+#pragma warning disable RCS1075
         try
         {
             var data = await _http.GetByteArrayAsync(source);
@@ -84,6 +85,7 @@ internal sealed class ImageElement : Control, INativeElement
         {
             // Without the picture its place stays empty, as in a browser.
         }
+#pragma warning restore RCS1075
     }
 
     public override void Render(DrawingContext context)

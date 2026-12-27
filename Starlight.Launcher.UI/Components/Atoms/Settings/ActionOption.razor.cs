@@ -19,7 +19,7 @@ public partial class ActionOption : ComponentBase
     private bool _running;
     private CancellationTokenSource? _cts;
 
-    private bool CanCancel => _running && _cts is { IsCancellationRequested: false };
+    private bool _canCancel => _running && _cts is { IsCancellationRequested: false };
 
     private async Task RunAsync()
     {

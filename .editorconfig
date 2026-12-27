@@ -408,6 +408,9 @@ dotnet_diagnostic.RCS1141.severity = none # add param to doc comment
 dotnet_diagnostic.RCS1142.severity = none # add typeparam to doc comment
 dotnet_diagnostic.RCS1181.severity = none # convert comment to doc comment
 
+# RCS1238: Avoid nested ?: operators
+dotnet_diagnostic.RCS1238.severity = suggestion
+
 # Allocation-free logging (LoggerMessage) and its argument cost are not worth it here.
 dotnet_diagnostic.CA1848.severity = none
 dotnet_diagnostic.CA1873.severity = none
