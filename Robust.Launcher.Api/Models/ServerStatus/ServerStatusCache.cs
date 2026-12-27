@@ -5,7 +5,6 @@ using System.Diagnostics;
 using System.IO;
 using System.Net;
 using System.Net.Http;
-using System.Net.Http.Json;
 using System.Net.Sockets;
 using System.Text.Json;
 using System.Threading;
@@ -236,15 +235,7 @@ public sealed class ServerStatusCache(HttpClient http, IWebProxy proxy, ILogger<
             {
                 linkedToken.CancelAfter(TimeSpan.FromSeconds(5));
 
-                using var response = await http.GetAsync(
-                    statusAddr,
-                    HttpCompletionOption.ResponseHeadersRead,
-                    linkedToken.Token);
-
-                _ = response.EnsureSuccessStatusCode();
-
-                status = await response.Content
-                    .ReadFromJsonAsync<ServerApi.ServerStatus>(linkedToken.Token)
+                status = await ServerJson.GetAsync<ServerApi.ServerStatus>(http, statusAddr, linkedToken.Token)
                     ?? throw new InvalidDataException();
             }
 
@@ -410,8 +401,9 @@ public sealed class ServerStatusCache(HttpClient http, IWebProxy proxy, ILogger<
                     statusData.Address,
                     url);
 
-                var result = await _http.GetFromJsonAsync<ServerInfo>(
-                    url,
+                var result = await ServerJson.GetAsync<ServerInfo>(
+                    _http,
+                    uriBuilder.Uri,
                     cancel);
 
                 if (result is null)

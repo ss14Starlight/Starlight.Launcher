@@ -808,7 +808,7 @@ public class Connector(Updater updater, IEngineManager engineManager, HttpClient
 
         try
         {
-            return await http.GetFromJsonAsync<ServerInfo>(address, timeoutSource.Token);
+            return await ServerJson.GetAsync<ServerInfo>(http, address, timeoutSource.Token);
         }
         catch (OperationCanceledException e) when (!cancel.IsCancellationRequested)
         {

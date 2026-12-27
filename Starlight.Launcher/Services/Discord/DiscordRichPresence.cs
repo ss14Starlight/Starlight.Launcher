@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using DiscordRPC;
 using Microsoft.Extensions.Logging;
+using Robust.Launcher.Api.Utility;
 using Starlight.Launcher.Services.Settings;
 using Starlight.Launcher.UI.Models.DiscordRichPresence;
 
@@ -709,7 +710,7 @@ public sealed class DiscordRichPresence : IPresenceController, IDisposable
             {
                 try
                 {
-                    var status = await _http.GetFromJsonAsync<StatusDto>(_statusAddress, cancel);
+                    var status = await ServerJson.GetAsync<StatusDto>(_http, _statusAddress!, cancel);
 
                     if (status is not null)
                     {
