@@ -12,6 +12,7 @@ env:
   DOTNET_VERSION: '11.0.x'
   MAIN_PROJECT: 'Starlight.Launcher/Starlight.Launcher.csproj'
   LOADER_PROJECT: 'Robust.Loader/Robust.Loader.csproj'
+  DELTA_PACKER_PROJECT: 'Starlight.Launcher.DeltaPacker/Starlight.Launcher.DeltaPacker.csproj'
   TEST_PROJECT: 'Starlight.Launcher.Tests/Starlight.Launcher.Tests.csproj'
 
 jobs:
@@ -76,6 +77,14 @@ jobs:
           </dict>
           </plist>
           PLIST
+      - name: Create delta update pack
+        run: dotnet run --project ${{ env.DELTA_PACKER_PROJECT }} -c Release -- "Starlight Launcher.app" ${{ matrix.rid }} ${{ inputs.version }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: macos-${{ matrix.rid }}-delta
+          path: |
+            Starlight.Launcher-*.files.json
+            Starlight.Launcher-*.pack
       - name: Package
         run: ditto -c -k --sequesterRsrc --keepParent "Starlight Launcher.app" Starlight.Launcher-${{ matrix.rid }}-${{ inputs.version }}.zip
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

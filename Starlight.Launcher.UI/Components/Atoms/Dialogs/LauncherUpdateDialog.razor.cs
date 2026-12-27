@@ -85,18 +85,14 @@ public sealed partial class LauncherUpdateDialog : LocalizedComponentBase
         try
         {
             _presenceScope = _bridge.Presence.Activate(PresenceState.UpdatingLauncher);
-            var path = await _bridge.DownloadAsset(Asset, _cts.Token);
-
-            _phase = Phase.Done;
-            await InvokeAsync(StateHasChanged);
-
-            // Small pause so the user sees "complete" before we vanish.
-            await Task.Delay(800, _cts.Token);
-
-            _phase = Phase.Installing;
-            await InvokeAsync(StateHasChanged);
-
-            await _bridge.RunInstallerAndExit(path);
+            try
+            {
+                await DownloadAndInstallAsync();
+            }
+            catch (DeltaUpdateException)
+            {
+                await DownloadAndInstallAsync();
+            }
         }
         catch (OperationCanceledException) when (_cts.IsCancellationRequested)
         {
@@ -111,6 +107,23 @@ public sealed partial class LauncherUpdateDialog : LocalizedComponentBase
         {
             _presenceScope?.Dispose();
         }
+    }
+
+    private async Task DownloadAndInstallAsync()
+    {
+        _phase = Phase.Downloading;
+        var path = await _bridge.DownloadAsset(Asset, _cts.Token);
+
+        _phase = Phase.Done;
+        await InvokeAsync(StateHasChanged);
+
+        // Small pause so the user sees "complete" before we vanish.
+        await Task.Delay(800, _cts.Token);
+
+        _phase = Phase.Installing;
+        await InvokeAsync(StateHasChanged);
+
+        await _bridge.RunInstallerAndExit(path);
     }
 
     private void OnProgress((long downloaded, long total) p)

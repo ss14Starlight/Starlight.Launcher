@@ -15,7 +15,7 @@ using Starlight.Launcher.UI.Models.LauncherUpdater;
 
 namespace Starlight.Launcher.Services.Settings;
 
-public class LauncherUpdater(SettingsService settings, HttpClient httpClient, ILogger<LauncherUpdater> logger)
+public partial class LauncherUpdater(SettingsService settings, HttpClient httpClient, ILogger<LauncherUpdater> logger)
 {
     private const string UserAgent = "Starlight.Launcher";
 
@@ -76,6 +76,8 @@ public class LauncherUpdater(SettingsService settings, HttpClient httpClient, IL
         var isNewer = current is null || parsed > current;
 
         var asset = isNewer ? PickAssetForCurrentOs(release.Assets) : null;
+        if (asset is not null)
+            asset = asset with { Delta = PickDelta(release.Assets, latestVersion) };
 
         return new UpdateInfo(
             isNewer,
@@ -270,17 +272,24 @@ public class LauncherUpdater(SettingsService settings, HttpClient httpClient, IL
         return MinisignVerifier.ParsePublicKey(reader.ReadToEnd());
     });
 
+    private static MinisignVerifier.PublicKeyInfo GetReleasePublicKey()
+        => _releasePublicKey.Value
+            ?? throw new InvalidOperationException("This build has no release signing key, so updates can't be verified. Install the update manually.");
+
     /// <summary>
     /// Downloads the asset to the launcher data folder, checks its minisign signature and the SHA-256 digest
-    /// GitHub reported for it and returns the local path.
+    /// GitHub reported for it and returns the local path. If only changed files could be downloaded, it's a folder with
+    /// them, see <see cref="IsDelta"/>.
     /// </summary>
     public async Task<string> DownloadAsset(ReleaseAsset asset, CancellationToken ct = default)
     {
         if (asset.Sha256 is null)
             throw new InvalidOperationException($"GitHub did not provide a SHA-256 digest for {asset.Name}, refusing to install it.");
 
-        var publicKey = _releasePublicKey.Value
-            ?? throw new InvalidOperationException("This build has no release signing key, so updates can't be verified. Install the update manually.");
+        var publicKey = GetReleasePublicKey();
+
+        if (await TryDownloadDelta(asset, ct) is { } deltaDir)
+            return deltaDir;
 
         if (asset.SignatureUrl is null)
             throw new InvalidOperationException($"The release has no signature for {asset.Name}, refusing to install it.");
@@ -350,11 +359,14 @@ public class LauncherUpdater(SettingsService settings, HttpClient httpClient, IL
     }
 
     private static void VerifySignature(ReleaseAsset asset, MinisignVerifier.PublicKeyInfo publicKey, string signature, byte[] blake2b)
-    {
-        var comment = MinisignVerifier.ParseTrustedComment(MinisignVerifier.Verify(publicKey, signature, blake2b));
+        => VerifyTrustedComment(asset.Name, MinisignVerifier.Verify(publicKey, signature, blake2b));
 
-        if (!comment.TryGetValue("file", out var signedName) || !string.Equals(signedName, asset.Name, StringComparison.Ordinal))
-            throw new InvalidDataException($"The signature is for {signedName ?? "another file"}, not {asset.Name}.");
+    private static void VerifyTrustedComment(string fileName, string trustedComment)
+    {
+        var comment = MinisignVerifier.ParseTrustedComment(trustedComment);
+
+        if (!comment.TryGetValue("file", out var signedName) || !string.Equals(signedName, fileName, StringComparison.Ordinal))
+            throw new InvalidDataException($"The signature is for {signedName ?? "another file"}, not {fileName}.");
 
         var signedVersion = (comment.TryGetValue("version", out var v) ? ParseVersion(NormalizeVersion(v)) : null)
             ?? throw new InvalidDataException("The update signature does not name a version.");
@@ -364,7 +376,7 @@ public class LauncherUpdater(SettingsService settings, HttpClient httpClient, IL
             throw new InvalidDataException($"The signed update is version {signedVersion}, which is not newer than {current}.");
     }
 
-    internal async Task<byte[]> DownloadAndVerify(ReleaseAsset asset, string path, CancellationToken ct)
+    internal async Task<byte[]> DownloadAndVerify(ReleaseAsset asset, string path, CancellationToken ct, bool reportProgress = true)
     {
         using var request = CreateGetRequest(asset.DownloadUrl);
         using var response = await SendDownloadRequest(request, ct);
@@ -381,7 +393,8 @@ public class LauncherUpdater(SettingsService settings, HttpClient httpClient, IL
         var buffer = new byte[81920];
         long downloaded = 0;
         int read;
-        DownloadProgress?.Invoke((0, total));
+        if (reportProgress)
+            DownloadProgress?.Invoke((0, total));
 
         while ((read = await src.ReadAsync(buffer, ct)) > 0)
         {
@@ -389,7 +402,8 @@ public class LauncherUpdater(SettingsService settings, HttpClient httpClient, IL
             sha.AppendData(buffer, 0, read);
             _ = CryptoGenericHashBlake2B.Update(ref blake2b, buffer.AsSpan(0, read));
             downloaded += read;
-            DownloadProgress?.Invoke((downloaded, total));
+            if (reportProgress)
+                DownloadProgress?.Invoke((downloaded, total));
         }
 
         var actual = Convert.ToHexString(sha.GetHashAndReset());
@@ -426,6 +440,8 @@ public class LauncherUpdater(SettingsService settings, HttpClient httpClient, IL
     {
         try
         {
+            CleanupDeltaLeftovers();
+
             var dir = GetUpdateFolder();
             if (!Directory.Exists(dir))
                 return;

@@ -8,6 +8,7 @@ using Starlight.Launcher.Helpers;
 #endif
 using Starlight.Launcher.Services.DeepLink;
 using Starlight.Launcher.Services.Logging;
+using Starlight.Launcher.Services.Settings;
 
 namespace Starlight.Launcher;
 
@@ -25,6 +26,10 @@ internal static class Program
     public static int Main(string[] args)
     {
         PinBundledLibsodium();
+
+        if (args is [LauncherUpdater.ApplyDeltaArgument, var deltaDir])
+            return LauncherUpdater.RunApplyDelta(deltaDir);
+
         PinBundledSkia();
 
         try

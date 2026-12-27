@@ -20,6 +20,7 @@
 
 	<ItemGroup>
 		<Compile Include="..\Robust.Loader\RedialEnvironment.cs" Link="RedialEnvironment.cs" />
+		<Compile Include="..\Starlight.Launcher.DeltaPacker\DeltaPackWriter.cs" Link="DeltaPackWriter.cs" />
 	</ItemGroup>
 
 	<ItemGroup>
