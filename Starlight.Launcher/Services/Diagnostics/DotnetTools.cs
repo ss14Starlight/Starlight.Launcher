@@ -41,24 +41,29 @@ public sealed partial class DotnetTools
         _findClient = findClient;
     }
 
-    // dotnet-monitor is only published as a .NET tool package, the others as single-file executables.
-    private const string MonitorVersion = "10.0.5";
-    private const string MonitorUrl = $"https://api.nuget.org/v3-flatcontainer/dotnet-monitor/{MonitorVersion}/dotnet-monitor.{MonitorVersion}.nupkg";
+    private static readonly ToolPackage _trace = new("dotnet-trace", "11.0.756701",
+        "DF1CE642B1E7D6AFC3D34FA80AAAA2A34C6832A84E6E44E2197FE4AD439E7114AC38B1AA6DA6757DB4BAFFF7AF3261C84EB7B57A7723FB5376D9BF5924B84BB1");
 
-    private const string MonitorSha512 =
-        "C63F30E1C83C248A15F19B915CD7FFA421364084DA283CAEA096D84F9DD143A996B8FB04F8474858386D5B201BD5094F34E5AA7B1EFF2B650CCCCEE439E5DA92";
+    private static readonly ToolPackage _counters = new("dotnet-counters", "11.0.756701",
+        "60A6F9710EA1F80ED211387EF3187A36F02F3A16A0FFD7A661C1B946235410D3BE3D2896AB517D6A09C1272E5E41F2BB1E7ED1D65FB76CE33A9B1976EBA9831F");
+
+    private static readonly ToolPackage _gcDump = new("dotnet-gcdump", "11.0.756701",
+        "D6C6300612B3E38CA1240D3F471E18F3C8045627AEBDFBCAB59FF58EAAB305937A34F412C530713305804A4D98728CB3604E8A26DA1512BE68B3F151AB851C1A");
+
+    private static readonly ToolPackage _stack = new("dotnet-stack", "11.0.756701",
+        "7043733CEB41B62AD5F7CEC07D8279F5AA42B12BD6AAA3DA3F8D1D773901D046F38D6EE0717A7AC823353DFA544CF976E797011A975F76F6D27A0E38F1D67752");
+
+    private static readonly ToolPackage _monitor = new("dotnet-monitor", "10.0.5",
+        "C63F30E1C83C248A15F19B915CD7FFA421364084DA283CAEA096D84F9DD143A996B8FB04F8474858386D5B201BD5094F34E5AA7B1EFF2B650CCCCEE439E5DA92");
 
     public const string MonitorUrlBase = "http://127.0.0.1:52323";
     private const string MonitorMetricsUrl = "http://127.0.0.1:52325";
-
-    // aka.ms links always redirect to the latest release on Microsoft's download CDN, refuse anything else.
-    private const string ToolDownloadHost = "download.visualstudio.microsoft.com";
 
     private const int MaxOutputLines = 2000;
     private const int MaxRunsKept = 20;
 
     /// <summary>
-    /// dotnet-monitor 10 needs ASP.NET Core 10. The single-file tools roll forward onto it too, so one runtime serves all.
+    /// dotnet-monitor 10 needs ASP.NET Core 10. The other tools roll forward onto it too, so one runtime serves all.
     /// </summary>
     public static readonly DotnetRuntimeRequirements RuntimeRequirements = new(
     [
@@ -77,20 +82,10 @@ public sealed partial class DotnetTools
     /// </summary>
     public event Action? RunsChanged;
 
-    /// <summary>
-    /// Runtime identifier of the single-file tool builds, null where Microsoft publishes none.
-    /// </summary>
-    private static string? s_toolRid
-        => (OperatingSystem.IsWindows(), OperatingSystem.IsLinux(), RuntimeInformation.OSArchitecture) switch
-        {
-            (true, _, Architecture.X64) => "win-x64",
-            (true, _, Architecture.Arm64) => "win-arm64",
-            (_, true, Architecture.X64) => "linux-x64",
-            (_, true, Architecture.Arm64) => "linux-arm64",
-            _ => null,
-        };
-
-    public static bool IsSupported(DiagnosticTool tool) => tool == DiagnosticTool.Monitor || s_toolRid != null;
+    public static bool IsSupported(DiagnosticTool tool)
+        => tool == DiagnosticTool.Monitor
+            || ((OperatingSystem.IsWindows() || OperatingSystem.IsLinux())
+                && RuntimeInformation.OSArchitecture is Architecture.X64 or Architecture.Arm64);
 
     private string _toolsDir => Path.Combine(_getSettings().DirTools, "dotnet-diagnostics");
 
@@ -220,11 +215,11 @@ public sealed partial class DotnetTools
                 {
                     var output = Path.Combine(captures, $"trace-{pid}-{stamp}.nettrace");
                     run.OutputPath = output;
-                    var info = new ProcessStartInfo(await EnsureToolAsync("dotnet-trace", run))
+                    var info = new ProcessStartInfo(runtime.Muxer)
                     {
                         ArgumentList =
                         {
-                            "collect", "-p", pid, "-o", output, "--duration", duration,
+                            await EnsureToolAsync(_trace, run), "collect", "-p", pid, "-o", output, "--duration", duration,
                             "--profile", string.IsNullOrWhiteSpace(request.Profile) ? "dotnet-sampled-thread-time,dotnet-common" : request.Profile,
                         },
                     };
@@ -241,9 +236,9 @@ public sealed partial class DotnetTools
                 {
                     var output = Path.Combine(captures, $"counters-{pid}-{stamp}.csv");
                     run.OutputPath = output;
-                    return new ProcessStartInfo(await EnsureToolAsync("dotnet-counters", run))
+                    return new ProcessStartInfo(runtime.Muxer)
                     {
-                        ArgumentList = { "collect", "-p", pid, "-o", output, "--format", "csv", "--refresh-interval", "1", "--duration", duration },
+                        ArgumentList = { await EnsureToolAsync(_counters, run), "collect", "-p", pid, "-o", output, "--format", "csv", "--refresh-interval", "1", "--duration", duration },
                     };
                 }
 
@@ -252,21 +247,21 @@ public sealed partial class DotnetTools
                     var output = Path.Combine(captures, $"gcdump-{pid}-{stamp}.gcdump");
                     run.OutputPath = output;
                     // Walking a big game heap takes a while, the default 30 s gives up too early.
-                    return new ProcessStartInfo(await EnsureToolAsync("dotnet-gcdump", run))
+                    return new ProcessStartInfo(runtime.Muxer)
                     {
-                        ArgumentList = { "collect", "-p", pid, "-o", output, "-t", "300" },
+                        ArgumentList = { await EnsureToolAsync(_gcDump, run), "collect", "-p", pid, "-o", output, "-t", "300" },
                     };
                 }
 
             case DiagnosticTool.Stack:
                 run.OutputPath = Path.Combine(captures, $"stacks-{pid}-{stamp}.txt");
-                return new ProcessStartInfo(await EnsureToolAsync("dotnet-stack", run))
+                return new ProcessStartInfo(runtime.Muxer)
                 {
-                    ArgumentList = { "report", "-p", pid },
+                    ArgumentList = { await EnsureToolAsync(_stack, run), "report", "-p", pid },
                 };
 
             case DiagnosticTool.Monitor:
-                var dll = await EnsureMonitorAsync(run);
+                var dll = await EnsureToolAsync(_monitor, run);
                 run.Url = MonitorUrlBase;
                 // Bound to loopback only, so going without auth exposes nothing beyond this machine.
                 return new ProcessStartInfo(runtime.Muxer)
@@ -278,48 +273,10 @@ public sealed partial class DotnetTools
         }
     }
 
-    private async Task<string> EnsureToolAsync(string name, ToolRun run)
+    private async Task<string> EnsureToolAsync(ToolPackage package, ToolRun run)
     {
-        var rid = s_toolRid ?? throw new PlatformNotSupportedException($"{name} has no build for this platform.");
-        var path = Path.Combine(_toolsDir, rid, OperatingSystem.IsWindows() ? $"{name}.exe" : name);
-
-        await _installLock.WaitAsync(run.Cancel);
-        try
-        {
-            if (File.Exists(path))
-                return path;
-
-            run.AddOutput($"Downloading {name}...");
-            _ = Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-
-            using var response = await _http.GetAsync($"https://aka.ms/{name}/{rid}", HttpCompletionOption.ResponseHeadersRead, run.Cancel);
-            _ = response.EnsureSuccessStatusCode();
-
-            var finalHost = response.RequestMessage?.RequestUri?.Host;
-            if (!string.Equals(finalHost, ToolDownloadHost, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidDataException($"{name} download redirected to unexpected host {finalHost}");
-
-            var tmp = path + ".tmp";
-            await using (var file = File.Create(tmp))
-                await response.Content.CopyToAsync(file, run.Cancel);
-
-            if (!OperatingSystem.IsWindows())
-                File.SetUnixFileMode(tmp, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-
-            File.Move(tmp, path, overwrite: true);
-            Log.Information("Installed {Tool} to {Path}", name, path);
-            return path;
-        }
-        finally
-        {
-            _ = _installLock.Release();
-        }
-    }
-
-    private async Task<string> EnsureMonitorAsync(ToolRun run)
-    {
-        var dir = Path.Combine(_toolsDir, $"dotnet-monitor-{MonitorVersion}");
-        var dll = Path.Combine(dir, "dotnet-monitor.dll");
+        var dir = Path.Combine(_toolsDir, $"{package.Name}-{package.Version}");
+        var dll = Path.Combine(dir, package.Dll);
 
         await _installLock.WaitAsync(run.Cancel);
         try
@@ -327,13 +284,13 @@ public sealed partial class DotnetTools
             if (File.Exists(dll))
                 return dll;
 
-            run.AddOutput($"Downloading dotnet-monitor {MonitorVersion}...");
+            run.AddOutput($"Downloading {package.Name} {package.Version}...");
             _ = Directory.CreateDirectory(_toolsDir);
 
-            var tmp = Path.Combine(_toolsDir, $".dotnet-monitor-{Guid.NewGuid():N}.nupkg");
+            var tmp = Path.Combine(_toolsDir, $".{package.Name}-{Guid.NewGuid():N}.nupkg");
             try
             {
-                using (var response = await _http.GetAsync(MonitorUrl, HttpCompletionOption.ResponseHeadersRead, run.Cancel))
+                using (var response = await _http.GetAsync(package.Url, HttpCompletionOption.ResponseHeadersRead, run.Cancel))
                 {
                     _ = response.EnsureSuccessStatusCode();
                     await using var file = File.Create(tmp);
@@ -344,14 +301,14 @@ public sealed partial class DotnetTools
                 await using (var file = File.OpenRead(tmp))
                     hash = Convert.ToHexString(await SHA512.HashDataAsync(file, run.Cancel));
 
-                if (!hash.Equals(MonitorSha512, StringComparison.OrdinalIgnoreCase))
-                    throw new InvalidDataException($"dotnet-monitor download hash mismatch: got {hash}");
+                if (!hash.Equals(package.Sha512, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidDataException($"{package.Name} download hash mismatch: got {hash}");
 
                 // The tool lives under tools/<tfm>/any/ in the package.
                 await using var zip = ZipFile.OpenRead(tmp);
                 var prefix = zip.Entries
                     .Select(e => e.FullName)
-                    .First(n => n.StartsWith("tools/", StringComparison.Ordinal) && n.EndsWith("/any/dotnet-monitor.dll", StringComparison.Ordinal))[..^"dotnet-monitor.dll".Length];
+                    .First(n => n.StartsWith("tools/", StringComparison.Ordinal) && n.EndsWith($"/any/{package.Dll}", StringComparison.Ordinal))[..^package.Dll.Length];
 
                 if (Directory.Exists(dir))
                     Directory.Delete(dir, recursive: true);
@@ -360,7 +317,7 @@ public sealed partial class DotnetTools
                 {
                     var target = Path.GetFullPath(Path.Combine(dir, entry.FullName[prefix.Length..]));
                     if (!target.StartsWith(Path.GetFullPath(dir) + Path.DirectorySeparatorChar, StringComparison.Ordinal))
-                        throw new InvalidDataException($"Unexpected path in dotnet-monitor package: {entry.FullName}");
+                        throw new InvalidDataException($"Unexpected path in {package.Name} package: {entry.FullName}");
 
                     _ = Directory.CreateDirectory(Path.GetDirectoryName(target)!);
                     entry.ExtractToFile(target, overwrite: true);
@@ -378,7 +335,7 @@ public sealed partial class DotnetTools
                 }
             }
 
-            Log.Information("Installed dotnet-monitor {Version} to {Dir}", MonitorVersion, dir);
+            Log.Information("Installed {Tool} {Version} to {Dir}", package.Name, package.Version, dir);
             return dll;
         }
         finally
@@ -411,6 +368,12 @@ public sealed partial class DotnetTools
     {
         foreach (var run in _runs.Values)
             run.Stop();
+    }
+
+    private sealed record ToolPackage(string Name, string Version, string Sha512)
+    {
+        public string Dll => $"{Name}.dll";
+        public string Url => $"https://api.nuget.org/v3-flatcontainer/{Name}/{Version}/{Name}.{Version}.nupkg";
     }
 
     private sealed class ToolRun(DiagnosticTool tool, int? pid)
