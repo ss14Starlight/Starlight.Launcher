@@ -15,6 +15,12 @@ internal static class Program
 {
     private const long SkiaCacheBytes = 256 * 1024 * 1024;
 
+#if DEBUG
+    private const Serilog.Events.LogEventLevel MinimumLogLevel = Serilog.Events.LogEventLevel.Debug;
+#else
+    private const Serilog.Events.LogEventLevel MinimumLogLevel = Serilog.Events.LogEventLevel.Information;
+#endif
+
     [STAThread]
     public static int Main(string[] args)
     {
@@ -29,10 +35,11 @@ internal static class Program
 #endif
 
             var logger = new LoggerConfiguration()
+                .MinimumLevel.Is(MinimumLogLevel)
                 .WriteTo
-                .Sink(new NonBlockingSink(new LoggerConfiguration().WriteTo.Console().CreateLogger()))
+                .Sink(new NonBlockingSink(new LoggerConfiguration().MinimumLevel.Is(MinimumLogLevel).WriteTo.Console().CreateLogger()))
                 .WriteTo
-                .File(Path.Combine(AppPaths.AppDataDirectory, "launcher-logs", "log-.log"), restrictedToMinimumLevel: Serilog.Events.LogEventLevel.Debug, rollingInterval: RollingInterval.Day)
+                .File(Path.Combine(AppPaths.AppDataDirectory, "launcher-logs", "log-.log"), rollingInterval: RollingInterval.Day)
                 .CreateLogger();
             Log.Logger = logger;
             GlobalExceptionHandlers.Install();
