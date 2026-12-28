@@ -176,10 +176,10 @@ public static class Helpers
         }
 
         const int BufferLength = 128 * 1024;
-        const int ProgressInterval = 80 * 1024;
 
         var totalRead = offset;
         var lastReported = offset;
+        var progressLimiter = new ProgressLimiter();
         var buffer = ArrayPool<byte>.Shared.Rent(BufferLength);
 
         try
@@ -190,12 +190,15 @@ public static class Helpers
                 await stream.WriteAsync(buffer.AsMemory(0, read), cancel);
 
                 totalRead += read;
-                if (totalLength.HasValue && totalRead - lastReported >= ProgressInterval)
+                if (totalLength.HasValue && progressLimiter.TryReport())
                 {
                     lastReported = totalRead;
                     progress?.Invoke(totalRead, totalLength.Value);
                 }
             }
+
+            if (totalLength.HasValue && lastReported != totalRead)
+                progress?.Invoke(totalRead, totalLength.Value);
         }
         finally
         {

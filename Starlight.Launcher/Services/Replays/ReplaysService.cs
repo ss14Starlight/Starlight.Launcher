@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using Robust.Launcher.Api.Utility;
 using Serilog;
 using Starlight.Launcher.Models.Helpers;
 using Starlight.Launcher.Services.Auth;
@@ -67,14 +68,18 @@ public sealed class ReplaysService(HttpClient http, StarlightAuthApi starlight, 
             await using (var target = File.Create(temp))
             {
                 var buffer = new byte[81920];
+                var progressLimiter = new ProgressLimiter();
                 int n;
                 while ((n = await source.ReadAsync(buffer, cancel)) > 0)
                 {
                     await target.WriteAsync(buffer.AsMemory(0, n), cancel);
                     read += n;
-                    if (total is > 0)
+                    if (total is > 0 && progressLimiter.TryReport())
                         progress?.Report(Math.Min(1, (double)read / total.Value));
                 }
+
+                if (total is > 0)
+                    progress?.Report(Math.Min(1, (double)read / total.Value));
             }
 
             if (response.Content.Headers.ContentLength is { } expected && read != expected)
