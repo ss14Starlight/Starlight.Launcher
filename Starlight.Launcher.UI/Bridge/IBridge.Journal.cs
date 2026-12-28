@@ -30,4 +30,15 @@ public partial interface IBridge
     List<PlaySession> GetPlaySessions();
     PlaySession? GetActivePlaySession();
     void ClearPlayHistory();
+
+    event Action? JournalSyncChanged;
+
+    JournalSyncState GetJournalSyncState();
+    Task<JournalSyncResult> EnableJournalSyncAsync();
+    void DisableJournalSync();
+    Task<JournalSyncResult> SyncJournalAsync();
+
+    Task<JournalSyncResult> ExportSyncedJournalAsync(string path);
+
+    Task<JournalSyncResult> DeleteSyncedJournalAsync();
 }

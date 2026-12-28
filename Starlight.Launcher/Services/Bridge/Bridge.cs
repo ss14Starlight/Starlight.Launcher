@@ -38,7 +38,8 @@ public sealed partial class Bridge(LauncherCommands commands, Connector connecto
     JournalService journal, ServerMonitor monitor, FriendsService friends, ReplaysService replays,
     ClientDiagnostics clientDiagnostics, DiagnosticsBundle diagnosticsBundle, ClientConsole clientConsole,
     DotnetTools dotnetTools, RenderDocInstaller renderDoc, GameDataGuard gameData,
-    LaunchProfileService launchProfiles, ProxyService proxy, ConnectionChecker connectionChecker) : IBridge
+    LaunchProfileService launchProfiles, ProxyService proxy, ConnectionChecker connectionChecker,
+    JournalSyncService journalSync) : IBridge
 {
     private readonly LauncherCommands _commands = commands;
     private readonly Connector _connector = connector;
@@ -71,6 +72,7 @@ public sealed partial class Bridge(LauncherCommands commands, Connector connecto
     private readonly LaunchProfileService _launchProfiles = launchProfiles;
     private readonly ProxyService _proxy = proxy;
     private readonly ConnectionChecker _connectionChecker = connectionChecker;
+    private readonly JournalSyncService _journalSync = journalSync;
     private Window? _window;
 
     public void OpenBrowser(string url)

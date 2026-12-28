@@ -1,0 +1,56 @@
+@using Starlight.Launcher.UI.Localization
+
+@implements IDisposable
+@inherits LocalizedComponentBase
+
+<SlPaper Elevation="0" Class="journal-card mb-2">
+    <SlSwitch Value="_state.Enabled" ValueChanged="OnToggleAsync" Color="Color.Primary"
+               Disabled="_busy || !_state.Linked" Label="@L["journal-sync-switch"]" />
+    <SlText Typo="Typo.caption" Class="sl-text-secondary d-block">@L["journal-sync-description"]</SlText>
+    <SlText Typo="Typo.caption" Class="sl-text-secondary d-block mt-1">@L["journal-sync-data"]</SlText>
+
+    @if (!_state.Linked)
+    {
+        <SlAlert Severity="Severity.Info" Dense="true" Class="mt-2">@L["journal-sync-not-linked"]</SlAlert>
+    }
+    else if (_state.Revoked)
+    {
+        <SlAlert Severity="Severity.Warning" Dense="true" Class="mt-2">@L["journal-sync-revoked"]</SlAlert>
+    }
+    else if (_state.Enabled)
+    {
+        @if (_state.Failed && !_state.Syncing)
+        {
+            <SlAlert Severity="Severity.Warning" Dense="true" Class="mt-2">@L["journal-sync-failed"]</SlAlert>
+        }
+        <div class="journal-toolbar mt-2">
+            <SlButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Refresh"
+                       Disabled="_busy || _state.Syncing" OnClick="SyncAsync">@L["journal-sync-now"]</SlButton>
+            @if (_state.Syncing)
+            {
+                <SlText Typo="Typo.caption" Class="sl-text-secondary">@L["journal-sync-running"]</SlText>
+            }
+            else if (_state.LastSyncUtc is { } last)
+            {
+                <SlText Typo="Typo.caption" Class="sl-text-secondary">@L.GetString("journal-sync-last", ("time", last.ToLocalTime().ToString("g")))</SlText>
+            }
+        </div>
+    }
+
+    <SlButton Variant="Variant.Text" Color="Color.Primary" StartIcon="@Icons.Material.Filled.OpenInNew"
+               OnClick="OpenPrivacyPolicy">@L["journal-sync-privacy"]</SlButton>
+</SlPaper>
+
+@if (_state.Linked)
+{
+    <SlPaper Elevation="0" Class="journal-card">
+        <SlText Typo="Typo.overline" Class="sl-text-secondary">@L["journal-sync-stored-title"]</SlText>
+        <SlText Typo="Typo.caption" Class="sl-text-secondary d-block mb-2">@L["journal-sync-stored-description"]</SlText>
+        <div class="journal-toolbar">
+            <SlButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Download"
+                       Disabled="_busy" OnClick="ExportAsync">@L["journal-sync-export"]</SlButton>
+            <SlButton Variant="Variant.Text" Color="Color.Error" StartIcon="@Icons.Material.Filled.Delete"
+                       Disabled="_busy" OnClick="DeleteAsync">@L["journal-sync-delete"]</SlButton>
+        </div>
+    </SlPaper>
+}

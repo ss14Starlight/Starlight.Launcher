@@ -1,6 +1,6 @@
 using Robust.Launcher.Api.Models;
 using Robust.Launcher.Api.Models.Data;
-using Starlight.Launcher.Services.Friends;
+using Starlight.Launcher.Services.Auth;
 
 namespace Starlight.Launcher.Tests;
 
@@ -24,7 +24,7 @@ public sealed class FriendsTokenTests
             SteamToken = Make("steam", steamHours),
         };
 
-        Assert.Equal(expected, FriendsService.PickToken(info, rejected));
+        Assert.Equal(expected, StarlightBackend.PickToken(info, rejected));
     }
 
     private static LoginToken? Make(string token, int? hours)

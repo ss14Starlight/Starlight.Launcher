@@ -72,7 +72,7 @@ Created by the **Starlight Team**, it focuses on:
 | 📈 **Server activity** | Heatmap of when people actually play on your favorite servers |
 | 🔕 **Server watches** | Notifications on lobby, new round, player count or a free slot, plus auto-connect |
 | 📝 **Notes and ratings** | Private notes and star ratings for servers, sortable in the list |
-| 📒 **Journal** | Play time per server and day, rounds you played with ids and maps, a yearly summary |
+| 📒 **Journal** | Play time per server and day, rounds you played with ids and maps, a yearly summary, optional sync between devices |
 | 🎬 **Replays** | Browse and watch Starlight replays in one click, linked to the rounds you played |
 | 🧑‍🤝‍🧑 **Friends** | Friend list through the Starlight account, with the server each friend is on |
 

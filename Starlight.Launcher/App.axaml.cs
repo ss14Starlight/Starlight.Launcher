@@ -83,6 +83,7 @@ public class App : Application
 
             Services.GetRequiredService<ServerMonitor>().Start();
             Services.GetRequiredService<FriendsService>().Start();
+            Services.GetRequiredService<JournalSyncService>().Start();
             Services.GetRequiredService<ContentPreloader>().Start();
             Services.GetRequiredService<GameDataGuard>().Start();
 
@@ -167,7 +168,9 @@ public class App : Application
                         Services.GetRequiredService<ServerMonitor>().Stop();
                         Services.GetRequiredService<FriendsService>().Stop();
                         Services.GetRequiredService<ContentPreloader>().Stop();
-                        return Services.GetRequiredService<JournalService>().FlushAsync();
+                        var sync = Services.GetRequiredService<JournalSyncService>();
+                        sync.Stop();
+                        return Task.WhenAll(Services.GetRequiredService<JournalService>().FlushAsync(), sync.FlushAsync());
                     }, TimeSpan.FromSeconds(5));
 
                     await Step("trusted files flush", Services.GetRequiredService<GameDataGuard>().FlushAsync, TimeSpan.FromSeconds(5));
@@ -319,6 +322,7 @@ public class App : Application
         _ = services.AddSingleton<Updater>();
         _ = services.AddSingleton<LoginManager>();
         _ = services.AddSingleton<StarlightAuthApi>();
+        _ = services.AddSingleton<StarlightBackend>();
         _ = services.AddSingleton<SteamAuthService>();
         _ = services.AddSingleton<DiscordAuthService>();
         _ = services.AddSingleton<ClientLogManager>();
@@ -333,6 +337,7 @@ public class App : Application
         _ = services.AddSingleton<RenderDocInstaller>();
         _ = services.AddSingleton<ServerMonitor>();
         _ = services.AddSingleton<FriendsService>();
+        _ = services.AddSingleton<JournalSyncService>();
         _ = services.AddSingleton<MeteredConnection>();
         _ = services.AddSingleton<ContentPreloader>();
         _ = services.AddSingleton<ReplaysService>();

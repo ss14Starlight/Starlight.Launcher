@@ -265,7 +265,7 @@ public partial class Journal : LocalizedComponentBase, IDisposable
     {
         var confirmed = await _dialogService.ShowMessageBoxAsync(
             L["journal-clear-history"],
-            L["journal-clear-history-confirm"],
+            L[_bridge.GetJournalSyncState().Enabled ? "journal-clear-history-confirm-synced" : "journal-clear-history-confirm"],
             yesText: L["journal-clear-history"],
             cancelText: L["general-cancel"]);
 

@@ -29,11 +29,15 @@ public sealed class JournalService
     public event Action<PlaySession?>? ActiveSessionChanged;
 
     public JournalService(SettingsService settings, ServerStatusCache statusCache, HttpClient http)
+        : this(GetDirectory(settings), statusCache, http)
+    {
+    }
+
+    internal JournalService(string dir, ServerStatusCache statusCache, HttpClient http)
     {
         _statusCache = statusCache;
         _http = http;
 
-        var dir = Path.Combine(settings.GetSettings().DirLauncherData, "journal");
         _notes = new JsonFileStore<NotesDocument>(Path.Combine(dir, "server-notes.json"));
         _watches = new JsonFileStore<WatchesDocument>(Path.Combine(dir, "server-watches.json"));
         _activity = new JsonFileStore<ActivityDocument>(Path.Combine(dir, "server-activity.json"));
@@ -46,6 +50,8 @@ public sealed class JournalService
                 s.EndUtc = s.Rounds.Count > 0 ? s.Rounds[^1].SeenUtc : s.StartUtc;
         });
     }
+
+    internal static string GetDirectory(SettingsService settings) => Path.Combine(settings.GetSettings().DirLauncherData, "journal");
 
     public Task FlushAsync() => Task.WhenAll(_notes.FlushAsync(), _watches.FlushAsync(), _activity.FlushAsync(), _history.FlushAsync());
 
@@ -142,14 +148,19 @@ public sealed class JournalService
 
     public void ClearHistory()
     {
-        _history.Update(doc => doc.Sessions.RemoveAll(s => s.EndUtc is not null));
+        _history.Update(doc =>
+        {
+            doc.ClearedUtc = DateTime.UtcNow;
+            _ = doc.Sessions.RemoveAll(s => s.EndUtc is not null);
+        });
         HistoryChanged?.Invoke();
     }
 
-    public IDisposable BeginSession(string address, string? serverName)
+    public IDisposable BeginSession(string address, string? serverName, Guid? accountId)
     {
         var session = new PlaySession
         {
+            AccountId = accountId ?? Guid.Empty,
             Address = address,
             ServerName = serverName,
             StartUtc = DateTime.UtcNow,
@@ -216,6 +227,8 @@ public sealed class JournalService
     private static PlaySession CloneSession(PlaySession s) => new()
     {
         Id = s.Id,
+        AccountId = s.AccountId,
+        Synced = s.Synced,
         Address = s.Address,
         ServerName = s.ServerName,
         StartUtc = s.StartUtc,
@@ -278,6 +291,77 @@ public sealed class JournalService
 
     #endregion History
 
+    #region Sync
+
+    internal List<PlaySession> GetUnsynced(Guid accountId)
+        => _history.Read(doc => doc.Sessions
+            .Where(s => s.AccountId == accountId && !s.Synced && s.EndUtc is not null)
+            .Select(CloneSession)
+            .ToList());
+
+    internal void MarkSynced(IEnumerable<Guid> ids)
+    {
+        var known = ids.ToHashSet();
+        _history.Update(doc =>
+        {
+            foreach (var session in doc.Sessions.Where(s => known.Contains(s.Id)))
+                session.Synced = true;
+        });
+    }
+
+    internal void PrepareSync(Guid accountId, bool claimUnknown)
+        => _history.Update(doc =>
+        {
+            doc.ClearedUtc = null;
+            foreach (var session in doc.Sessions)
+            {
+                if (claimUnknown)
+                    session.AccountId ??= accountId;
+
+                if (session.AccountId == accountId)
+                    session.Synced = false;
+            }
+        });
+
+    internal void AddSynced(Guid accountId, IEnumerable<PlaySession> sessions)
+    {
+        var changed = false;
+        _history.Update(doc =>
+        {
+            var known = doc.Sessions.Select(s => s.Id).ToHashSet();
+            foreach (var session in sessions)
+            {
+                if (session.EndUtc is null || session.StartUtc <= doc.ClearedUtc || !known.Add(session.Id))
+                    continue;
+
+                var added = CloneSession(session);
+                added.AccountId = accountId;
+                added.Synced = true;
+                doc.Sessions.Add(added);
+                changed = true;
+            }
+
+            if (!changed)
+                return;
+
+            doc.Sessions.Sort((a, b) => a.StartUtc.CompareTo(b.StartUtc));
+            if (doc.Sessions.Count > MaxSessions)
+                doc.Sessions.RemoveRange(0, doc.Sessions.Count - MaxSessions);
+        });
+
+        if (changed)
+            HistoryChanged?.Invoke();
+    }
+
+    internal void ReplaceAccount(Guid oldId, Guid newId)
+        => _history.Update(doc =>
+        {
+            foreach (var session in doc.Sessions.Where(s => s.AccountId == oldId))
+                session.AccountId = newId;
+        });
+
+    #endregion Sync
+
     private sealed class NotesDocument
     {
         public List<ServerNote> Notes { get; set; } = [];
@@ -295,6 +379,8 @@ public sealed class JournalService
 
     private sealed class HistoryDocument
     {
+        public DateTime? ClearedUtc { get; set; }
+
         public List<PlaySession> Sessions { get; set; } = [];
     }
 }

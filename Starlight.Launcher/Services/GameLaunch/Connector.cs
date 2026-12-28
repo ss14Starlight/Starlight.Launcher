@@ -447,7 +447,7 @@ public class Connector(Updater updater, IEngineManager engineManager, HttpClient
 
                 session?.SetState(PresenceState.InGame);
 
-                using (BeginJournalSession(launch, contentBundle))
+                using (BeginJournalSession(launch, contentBundle, account?.UserId))
                     await waitClient;
 
                 if (settings.UnCollapseFromTrayAfterEnd)
@@ -466,14 +466,14 @@ public class Connector(Updater updater, IEngineManager engineManager, HttpClient
         launch.Status = ConnectionStatus.ClientExited;
     }
 
-    private IDisposable? BeginJournalSession(LaunchState launch, bool contentBundle)
+    private IDisposable? BeginJournalSession(LaunchState launch, bool contentBundle, Guid? accountId)
     {
         if (contentBundle || launch.Target is not { } target || !_settings.GetSettings().RecordPlayHistory)
             return null;
 
         try
         {
-            return _journal.BeginSession(target.Address, target.Name);
+            return _journal.BeginSession(target.Address, target.Name, accountId);
         }
         catch (Exception e)
         {

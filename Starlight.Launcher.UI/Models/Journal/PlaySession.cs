@@ -4,6 +4,13 @@ public sealed class PlaySession
 {
     public Guid Id { get; set; } = Guid.NewGuid();
 
+    public Guid? AccountId { get; set; }
+
+    /// <summary>
+    /// Whether synced journal of the account has this session.
+    /// </summary>
+    public bool Synced { get; set; }
+
     public string Address { get; set; } = "";
 
     public string? ServerName { get; set; }

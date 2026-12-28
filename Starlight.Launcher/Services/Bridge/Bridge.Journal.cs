@@ -69,4 +69,22 @@ public sealed partial class Bridge : IBridge
     public PlaySession? GetActivePlaySession() => _journal.ActiveSession;
 
     public void ClearPlayHistory() => _journal.ClearHistory();
+
+    public event Action? JournalSyncChanged
+    {
+        add => _journalSync.Changed += value;
+        remove => _journalSync.Changed -= value;
+    }
+
+    public JournalSyncState GetJournalSyncState() => _journalSync.GetState();
+
+    public Task<JournalSyncResult> EnableJournalSyncAsync() => _journalSync.EnableAsync();
+
+    public void DisableJournalSync() => _journalSync.Disable();
+
+    public Task<JournalSyncResult> SyncJournalAsync() => _journalSync.SyncAsync();
+
+    public Task<JournalSyncResult> ExportSyncedJournalAsync(string path) => _journalSync.ExportAsync(path);
+
+    public Task<JournalSyncResult> DeleteSyncedJournalAsync() => _journalSync.DeleteAsync();
 }

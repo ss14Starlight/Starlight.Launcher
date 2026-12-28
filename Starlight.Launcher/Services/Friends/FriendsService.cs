@@ -1,7 +1,3 @@
-using System.Net;
-using System.Net.Http.Headers;
-using Robust.Launcher.Api.Models;
-using Robust.Launcher.Api.Models.Data;
 using Serilog;
 using Starlight.Launcher.Services.Auth;
 using Starlight.Launcher.Services.Journal;
@@ -12,14 +8,12 @@ using Starlight.Launcher.UI.Models.Journal;
 namespace Starlight.Launcher.Services.Friends;
 
 public sealed class FriendsService(
-    HttpClient http,
-    StarlightAuthApi starlight,
+    StarlightBackend backend,
     LoginManager logins,
     JournalService journal,
     ServerMonitor monitor,
     ILocalizationManager loc)
 {
-    private static readonly TimeSpan _requestTimeout = TimeSpan.FromSeconds(15);
     private static readonly TimeSpan _heartbeatInterval = TimeSpan.FromSeconds(60);
     private static readonly TimeSpan _friendsPollInterval = TimeSpan.FromMinutes(3);
 
@@ -120,66 +114,9 @@ public sealed class FriendsService(
     }
 
     private async Task<(FriendsStatus, HttpResponseMessage?)> SendAsync(HttpMethod method, string path, object? body, CancellationToken cancel)
-    {
-        if (logins.ActiveAccount is not { } account)
-            return (FriendsStatus.NotLinked, null);
-
-        string? rejected = null;
-        for (var attempt = 0; ; attempt++)
-        {
-            if (PickToken(account.LoginInfo, rejected) is not { } token)
-                return (attempt == 0 ? FriendsStatus.NotLinked : FriendsStatus.Unauthorized, null);
-
-            HttpResponseMessage response;
-            try
-            {
-                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancel);
-                timeout.CancelAfter(_requestTimeout);
-
-                using var request = new HttpRequestMessage(method, new Uri(starlight.ApiUrl, path));
-                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
-                if (body is not null)
-                    request.Content = JsonContent.Create(body);
-
-                response = await http.SendAsync(request, timeout.Token);
-            }
-            catch (OperationCanceledException) when (cancel.IsCancellationRequested)
-            {
-                throw;
-            }
-            catch (Exception e)
-            {
-                Log.Warning(e, "Can't reach the backend for {Path}", path);
-                return (FriendsStatus.Unavailable, null);
-            }
-
-            if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
-            {
-                response.Dispose();
-                if (attempt > 0)
-                    return (FriendsStatus.Unauthorized, null);
-
-                rejected = token;
-                _ = await logins.EnsureFreshAsync(account, cancel);
-                continue;
-            }
-
-            if (response.IsSuccessStatusCode || response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.BadRequest or HttpStatusCode.Conflict)
-                return (FriendsStatus.Loaded, response);
-
-            Log.Warning("Backend answered {Status} for {Path}", response.StatusCode, path);
-            response.Dispose();
-            return (FriendsStatus.Unavailable, null);
-        }
-    }
-
-    internal static string? PickToken(LoginInfo info, string? rejected = null)
-        => new[] { info.DiscordToken, info.SteamToken }
-            .OfType<LoginToken>()
-            .Where(x => !string.IsNullOrWhiteSpace(x.Token) && x.Token != rejected)
-            .OrderBy(x => x.IsTimeExpired())
-            .FirstOrDefault()
-            ?.Token;
+        => logins.ActiveAccount is { } account
+            ? await backend.SendAsync(account, method, path, body, cancel)
+            : (FriendsStatus.NotLinked, null);
 
     private void OnActiveSessionChanged(PlaySession? session)
     {
@@ -295,7 +232,7 @@ public sealed class FriendsService(
 
     private async Task CheckFriendsAsync(CancellationToken cancel)
     {
-        if (logins.ActiveAccount is not { } account || PickToken(account.LoginInfo) is null)
+        if (logins.ActiveAccount is not { } account || !StarlightBackend.HasToken(account.LoginInfo))
             return;
 
         var result = await GetAsync(cancel);
