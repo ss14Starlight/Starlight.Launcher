@@ -14,6 +14,8 @@ public sealed partial class EngineManagerDynamic
 
     internal TimeSpan ManifestTimeout { get; init; } = TimeSpan.FromSeconds(30);
 
+    private static readonly TimeSpan _failedManifestRetryDelay = TimeSpan.FromMinutes(1);
+
     private readonly SemaphoreSlim _manifestSemaphore = new(1);
     private readonly Stopwatch _manifestStopwatch = Stopwatch.StartNew();
 
@@ -161,8 +163,30 @@ public sealed partial class EngineManagerDynamic
         }
         catch (OperationCanceledException e) when (!cancel.IsCancellationRequested)
         {
+            await UseLastKnownManifest(cdn, cache);
             throw new TimeoutException($"CDN did not serve the engine manifest within {ManifestTimeout}", e);
         }
+        catch (Exception) when (!cancel.IsCancellationRequested)
+        {
+            await UseLastKnownManifest(cdn, cache);
+            throw;
+        }
+    }
+
+    private async Task UseLastKnownManifest(RobustCdn cdn, CdnManifestCache cache)
+    {
+        if (cache.Versions == null)
+        {
+            cache.Versions = await LoadManifestAsync<Dictionary<string, VersionInfo>>(GetSavedManifestPath(BuildsManifestKind, cdn.BaseUrl));
+            if (cache.Versions == null)
+                return;
+
+            Log.Information("Using saved engine manifest of CDN {Cdn}", cdn.Name);
+        }
+
+        var retryAt = _manifestStopwatch.Elapsed + _failedManifestRetryDelay;
+        if (cache.ValidUntil < retryAt)
+            cache.ValidUntil = retryAt;
     }
 
     private async Task UpdateBuildManifestCore(RobustCdn cdn, CdnManifestCache cache, CancellationToken cancel)
@@ -198,6 +222,9 @@ public sealed partial class EngineManagerDynamic
             cache.Versions = await response.Content.ReadFromJsonAsync<Dictionary<string, VersionInfo>>(cancel);
             cache.ETag = response.Headers.ETag;
             cache.LastModified = response.Content.Headers.LastModified;
+
+            if (cache.Versions != null)
+                await SaveManifestAsync(GetSavedManifestPath(BuildsManifestKind, cdn.BaseUrl), cache.Versions);
         }
 
         cache.ValidUntil = _manifestStopwatch.Elapsed + _settings.GetSettings().RobustManifestCacheTime;
@@ -242,7 +269,7 @@ public sealed partial class EngineManagerDynamic
 
     private CdnManifestCache GetOrCreateCache(RobustCdn cdn)
     {
-        var key = string.Join('|', cdn.BaseUrl.Urls);
+        var key = GetCdnKey(cdn.BaseUrl);
         if (!_manifestCaches.TryGetValue(key, out var cache))
             _manifestCaches[key] = cache = new CdnManifestCache();
 

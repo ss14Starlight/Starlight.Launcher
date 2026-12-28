@@ -200,7 +200,7 @@
             {
                 <div class="journal-empty"><SlProgressCircular Color="Color.Primary" /></div>
             }
-            else if (_replays is null || !_replaysOk)
+            else if (_replays is null || (!_replaysOk && _replays.Count == 0))
             {
                 <div class="journal-empty">
                     <SlIcon Icon="@Icons.Material.Outlined.CloudOff" />
@@ -216,13 +216,13 @@
             }
             else
             {
-                <SlText Typo="Typo.caption" Class="sl-text-secondary d-block mb-2">@L["journal-replays-hint"]</SlText>
+                <SlText Typo="Typo.caption" Class="sl-text-secondary d-block mb-2">@L[_replaysOk ? "journal-replays-hint" : "journal-replays-offline"]</SlText>
                 <div class="journal-list">
                     <SlVirtualize Items="_filteredReplays" Context="replay" ItemSize="56" OverscanCount="6">
                         <div class="journal-replay" @key="replay.FileName">
                             <div class="journal-replay__main">
                                 <span class="journal-replay__title">
-                                    @($"#{replay.Round}")
+                                    @(replay.Round > 0 ? $"#{replay.Round}" : replay.FileName)
                                     @if (replay.Server is { } server)
                                     {
                                         <span class="journal-replay__server">@server</span>

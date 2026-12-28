@@ -27,6 +27,7 @@ journal-round-copied = Id del round copiato
 journal-round-watch-replay = Guarda il replay di questo round
 journal-replays-search = Server, id del round o data
 journal-replays-unavailable = Impossibile caricare l'elenco dei replay. Controlla la connessione e riprova.
+journal-replays-offline = Elenco dei replay non raggiungibile, sono mostrati solo quelli scaricati.
 journal-replays-nothing-found = Nessun replay corrisponde alla ricerca.
 journal-replays-hint = Replay dei server Starlight, conservati per circa una settimana. I round in cui hai giocato sono segnati.
 journal-replay-played = hai giocato

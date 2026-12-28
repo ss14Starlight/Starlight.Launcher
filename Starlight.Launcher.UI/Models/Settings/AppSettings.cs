@@ -44,6 +44,7 @@ public record AppSettings
     public string DirPartialDownloads => Path.Combine(DirLauncherData, "partial-downloads");
     public string DirEngineInstallations => Path.Combine(DirLauncherData, "engines");
     public string DirModuleInstallations => Path.Combine(DirLauncherData, "modules");
+    public string DirEngineManifests => Path.Combine(DirLauncherData, "manifests");
 
     #endregion Paths
 

@@ -679,7 +679,10 @@ public sealed partial class EngineManagerDynamic : IEngineManager
                     .GetFromJsonAsync<EngineModuleManifest>(_http, timeout.Token);
 
                 if (manifest != null)
+                {
+                    await SaveManifestAsync(GetSavedManifestPath(ModulesManifestKind, cdn.BaseUrl), manifest);
                     return manifest;
+                }
             }
             catch (Exception e) when (!cancel.IsCancellationRequested)
             {
@@ -688,6 +691,12 @@ public sealed partial class EngineManagerDynamic : IEngineManager
                     : e;
                 Log.Warning(e, "Failed to load module manifest from a CDN, trying next one...");
             }
+        }
+
+        if (await LoadSavedModuleManifestAsync() is { } saved)
+        {
+            Log.Information("No CDN served the module manifest, using the saved one");
+            return saved;
         }
 
         throw new InvalidDataException("Unable to load module manifest from any CDN.", lastError);

@@ -11,9 +11,25 @@ using Starlight.Launcher.UI.Models.Settings;
 
 namespace Starlight.Launcher.Tests;
 
-public sealed class NetworkTimeoutTests
+public sealed class NetworkTimeoutTests : IAsyncLifetime
 {
     private static readonly TimeSpan _short = TimeSpan.FromMilliseconds(200);
+
+    private readonly DirectoryInfo _dir = Directory.CreateTempSubdirectory("network-timeout-");
+    private SettingsService _settings = null!;
+
+    public async ValueTask InitializeAsync()
+    {
+        var settingsPath = Path.Combine(_dir.FullName, "settings.json");
+        await File.WriteAllTextAsync(settingsPath, JsonSerializer.Serialize(new AppSettings { DirLauncherData = _dir.FullName }));
+        _settings = new SettingsService(NullLogger<SettingsService>.Instance, null!, settingsPath);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await _settings.DisposeAsync();
+        _dir.Delete(true);
+    }
 
     [Fact]
     public async Task HttpClientTimeout_IsTimeout()
@@ -80,29 +96,11 @@ public sealed class NetworkTimeoutTests
     [InlineData("https://hang-body.example/")]
     public async Task EngineManifest_Timeout_FallsBackToNextCdn(string broken)
     {
-        var dir = Directory.CreateTempSubdirectory("network-timeout-");
-        try
-        {
-            var settingsPath = Path.Combine(dir.FullName, "settings.json");
-            await File.WriteAllTextAsync(
-                settingsPath,
-                JsonSerializer.Serialize(new AppSettings { DirLauncherData = dir.FullName }),
-                TestContext.Current.CancellationToken);
+        using var http = new HttpClient(new FakeCdnHandler());
 
-            await using var settings = new SettingsService(NullLogger<SettingsService>.Instance, null!, settingsPath);
-            using var http = new HttpClient(new FakeCdnHandler());
-            var manager = new EngineManagerDynamic(http, settings, new FakeCdnRegistry([broken, "https://ok.example/"]), new EngineSourceGuard())
-            {
-                ManifestTimeout = _short,
-            };
-
-            // First CDN is the preferred one, so the engine counts as foreign only if the second CDN served it.
-            Assert.True(await manager.IsEngineFromForeignSourceAsync("1.0.0", TestContext.Current.CancellationToken));
-        }
-        finally
-        {
-            dir.Delete(true);
-        }
+        // First CDN is the preferred one, so the engine counts as foreign only if the second CDN served it.
+        Assert.True(await Manager(http, broken, "https://ok.example/")
+            .IsEngineFromForeignSourceAsync("1.0.0", TestContext.Current.CancellationToken));
     }
 
     [Theory]
@@ -128,10 +126,10 @@ public sealed class NetworkTimeoutTests
         _ = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => manager.IsEngineFromForeignSourceAsync("1.0.0", cts.Token));
     }
 
-    private static EngineManagerDynamic Manager(HttpClient http, params string[] cdns) => Manager(http, _short, cdns);
+    private EngineManagerDynamic Manager(HttpClient http, params string[] cdns) => Manager(http, _short, cdns);
 
-    private static EngineManagerDynamic Manager(HttpClient http, TimeSpan timeout, params string[] cdns)
-        => new(http, null!, new FakeCdnRegistry(cdns), new EngineSourceGuard()) { ManifestTimeout = timeout };
+    private EngineManagerDynamic Manager(HttpClient http, TimeSpan timeout, params string[] cdns)
+        => new(http, _settings, new FakeCdnRegistry(cdns), new EngineSourceGuard()) { ManifestTimeout = timeout };
 
     private sealed class FakeCdnRegistry(string[] urls) : ICdnRegistry
     {

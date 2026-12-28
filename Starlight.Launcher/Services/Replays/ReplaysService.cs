@@ -9,7 +9,7 @@ using Starlight.Launcher.UI.Models.Replays;
 
 namespace Starlight.Launcher.Services.Replays;
 
-public sealed class ReplaysService(HttpClient http, StarlightAuthApi starlight, SettingsService settings)
+public sealed partial class ReplaysService(HttpClient http, StarlightAuthApi starlight, SettingsService settings)
 {
     private const int KeepDownloaded = 10;
 
@@ -25,6 +25,7 @@ public sealed class ReplaysService(HttpClient http, StarlightAuthApi starlight, 
             timeout.CancelAfter(_listTimeout);
 
             var list = await http.GetFromJsonAsync<List<ReplayEntry>>(new Uri(starlight.ApiUrl, "api/replays"), timeout.Token);
+            await Task.Run(() => Remember(list ?? []), cancel);
             return new ReplaysResult(true, list ?? []);
         }
         catch (OperationCanceledException) when (cancel.IsCancellationRequested)
@@ -33,8 +34,8 @@ public sealed class ReplaysService(HttpClient http, StarlightAuthApi starlight, 
         }
         catch (Exception e)
         {
-            Log.Warning(e, "Can't load the replay list");
-            return new ReplaysResult(false, []);
+            Log.Warning(e, "Can't load the replay list, showing downloaded replays only");
+            return new ReplaysResult(false, await Task.Run(GetDownloaded, cancel));
         }
     }
 
@@ -48,13 +49,16 @@ public sealed class ReplaysService(HttpClient http, StarlightAuthApi starlight, 
             if (IsValidZip(path))
             {
                 File.SetLastWriteTimeUtc(path, DateTime.UtcNow);
+                Remember([replay]);
                 return new FileResult(path);
             }
 
+            ThrowIfNoDownloadPath(replay);
             Log.Warning("Cached replay {Path} is not a valid zip, downloading it again", path);
             File.Delete(path);
         }
 
+        ThrowIfNoDownloadPath(replay);
         _ = Directory.CreateDirectory(_cacheDir);
         var temp = path + ".part";
 
@@ -112,6 +116,7 @@ public sealed class ReplaysService(HttpClient http, StarlightAuthApi starlight, 
         }
 
         Prune();
+        Remember([replay]);
         return new FileResult(path);
     }
 

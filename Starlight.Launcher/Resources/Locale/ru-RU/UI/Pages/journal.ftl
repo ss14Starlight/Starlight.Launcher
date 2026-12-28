@@ -27,6 +27,7 @@ journal-round-copied = Номер раунда скопирован
 journal-round-watch-replay = Смотреть реплей этого раунда
 journal-replays-search = Сервер, номер раунда или дата
 journal-replays-unavailable = Не удалось загрузить список реплеев. Проверьте подключение и попробуйте ещё раз.
+journal-replays-offline = Список реплеев недоступен, показаны только скачанные.
 journal-replays-nothing-found = Под поиск не подходит ни один реплей.
 journal-replays-hint = Реплеи серверов Starlight, хранятся около недели. Раунды, в которых вы играли, отмечены.
 journal-replay-played = вы играли
