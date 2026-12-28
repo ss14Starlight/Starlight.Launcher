@@ -10,9 +10,21 @@ namespace Starlight.Launcher.Services.Settings;
 public sealed partial class SettingsService
 {
     private volatile bool _loginsLoaded;
+    private volatile bool _loginsLoadFailed;
+    private volatile bool _loginsUnsaved;
+    private readonly SemaphoreSlim _loginsLoadLock = new(1, 1);
+
+    private readonly HashSet<Guid> _removedBeforeLoad = [];
+
     private readonly TaskCompletionSource _loginsLoadedTcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     public event Action? LoginsUnrecoverable;
+
+    public event Action? LoginsUnsavedChanged;
+
+    public event Action? StoredLoginsRecovered;
+
+    public bool AreLoginsUnsaved => _loginsUnsaved;
 
     public Task WaitForLoginsLoadedAsync() => _loginsLoadedTcs.Task;
 
@@ -20,31 +32,97 @@ public sealed partial class SettingsService
     {
         try
         {
+            if (await TryLoadStoredLoginsAsync())
+                ScheduleSaveInternal(ref _loginsSaveCts, SaveLoginsEncryptedAsync, "logins");
+        }
+        finally
+        {
+            _ = _loginsLoadedTcs.TrySetResult();
+        }
+    }
+
+    private async Task<bool> TryLoadStoredLoginsAsync()
+    {
+        bool recovered;
+
+        await _loginsLoadLock.WaitAsync().ConfigureAwait(ConfigureAwaitOptions.ForceYielding);
+        try
+        {
+            if (_loginsLoaded)
+                return true;
+
             var loaded = await LoadLoginsAsync();
             await _loginsLock.WaitAsync().ConfigureAwait(false);
             try
             {
                 foreach (var (id, info) in loaded)
                 {
-                    if (!_logins.ContainsKey(id))
+                    if (_logins.TryGetValue(id, out var current))
+                        FillMissingCredentials(current, info);
+                    else if (!_removedBeforeLoad.Contains(id))
                         _logins[id] = info;
                 }
+
+                _removedBeforeLoad.Clear();
+                _loginsLoaded = true;
             }
             finally { _ = _loginsLock.Release(); }
 
-            _loginsLoaded = true;
-
-            ScheduleSaveInternal(ref _loginsSaveCts, SaveLoginsEncryptedAsync, "logins");
-            LoginsChanged?.Invoke();
+            recovered = _loginsLoadFailed;
+            _loginsLoadFailed = false;
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Failed to initialize logins");
+            _logger.LogError(ex, "Failed to load stored logins");
+            _loginsLoadFailed = true;
+            ReportLoginsUnsaved();
+            return false;
         }
         finally
         {
-            _ = _loginsLoadedTcs.TrySetResult();
+            _ = _loginsLoadLock.Release();
         }
+
+        LoginsChanged?.Invoke();
+        if (recovered)
+            StoredLoginsRecovered?.Invoke();
+
+        return true;
+    }
+
+    private static void FillMissingCredentials(LoginInfo target, LoginInfo stored)
+    {
+        if (target.Token == null)
+        {
+            target.Token = stored.Token;
+            target.AuthServerUrl = stored.AuthServerUrl ?? target.AuthServerUrl;
+        }
+
+        if (target.DiscordToken == null)
+        {
+            target.DiscordToken = stored.DiscordToken;
+            target.DiscordRefreshToken = stored.DiscordRefreshToken;
+            target.DiscordSessionId = stored.DiscordSessionId;
+        }
+
+        if (target.SteamToken == null)
+        {
+            target.SteamToken = stored.SteamToken;
+            target.SteamRefreshToken = stored.SteamRefreshToken;
+            target.SteamSessionId = stored.SteamSessionId;
+        }
+    }
+
+    private void ReportLoginsUnsaved()
+    {
+        _loginsUnsaved = true;
+        LoginsUnsavedChanged?.Invoke();
+    }
+
+    public async Task RetryLoginsAsync()
+    {
+        if (await TryLoadStoredLoginsAsync())
+            await SaveLoginsNowAsync();
     }
 
     public Dictionary<Guid, LoginInfo> GetLogins()
@@ -65,8 +143,29 @@ public sealed partial class SettingsService
         _loginsLock.Wait();
         try
         {
-            if (!_logins.TryAdd(login.UserId, login))
-                _logins[login.UserId] = login;
+            _logins[login.UserId] = login;
+            _ = _removedBeforeLoad.Remove(login.UserId);
+        }
+        finally
+        {
+            _ = _loginsLock.Release();
+        }
+
+        LoginsChanged?.Invoke();
+
+        ScheduleSaveInternal(ref _loginsSaveCts, SaveLoginsEncryptedAsync, "logins");
+    }
+
+    public void RemoveLogin(Guid userId)
+    {
+        _loginsLock.Wait();
+        try
+        {
+            if (!_loginsLoaded)
+                _ = _removedBeforeLoad.Add(userId);
+
+            if (!_logins.Remove(userId))
+                return;
         }
         finally
         {
@@ -194,21 +293,56 @@ public sealed partial class SettingsService
     {
         if (!_loginsLoaded)
         {
-            _logger.LogWarning("Skipped logins save before load completed");
+            if (!_loginsLoadFailed)
+            {
+                _logger.LogWarning("Skipped logins save before load completed");
+                return;
+            }
+
+            if (!await HasUnsavedLoginChangesAsync() || !await TryLoadStoredLoginsAsync())
+                return;
+        }
+
+        try
+        {
+            await WriteLoginsCoreAsync();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to save encrypted logins");
+            ReportLoginsUnsaved();
             return;
         }
 
-        try { await WriteLoginsCoreAsync(); }
-        catch (Exception ex) { _logger.LogError(ex, "Failed to save encrypted logins"); }
+        if (_loginsUnsaved)
+        {
+            _loginsUnsaved = false;
+            LoginsUnsavedChanged?.Invoke();
+        }
+    }
+
+    private async Task<bool> HasUnsavedLoginChangesAsync()
+    {
+        await _loginsLock.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            return _logins.Count > 0 || _removedBeforeLoad.Count > 0;
+        }
+        finally
+        {
+            _ = _loginsLock.Release();
+        }
     }
 
     private async Task WriteLoginsCoreAsync()
     {
+        var key = await GetLoginKeyAsync().ConfigureAwait(false);
+
         await _loginsLock.WaitAsync().ConfigureAwait(ConfigureAwaitOptions.ForceYielding);
         try
         {
             var json = JsonSerializer.Serialize(_logins.Values, _jsonOptions);
-            var encrypted = await EncryptAsync(Encoding.UTF8.GetBytes(json)).ConfigureAwait(false);
+            var encrypted = LoginsCipher.Encrypt(key, Encoding.UTF8.GetBytes(json));
             _logger.LogInformation("Successfully encrypted {Number} logins!", _logins.Count);
             await AtomicFile.WriteAsync(_loginsPath, encrypted).ConfigureAwait(false);
         }
@@ -227,9 +361,11 @@ public sealed partial class SettingsService
 
         if (LooksEncrypted(raw))
         {
+            var key = await GetLoginKeyAsync();
+
             try
             {
-                var json = Encoding.UTF8.GetString(await DecryptAsync(raw));
+                var json = Encoding.UTF8.GetString(LoginsCipher.Decrypt(key, raw));
                 var list = JsonSerializer.Deserialize<List<LoginInfo>>(json) ?? [];
 
                 _logger.LogInformation("Successfully loaded {Number} logins from file {File}!", list.Count, _loginsPath);
@@ -251,16 +387,10 @@ public sealed partial class SettingsService
         {
             var json = Encoding.UTF8.GetString(raw);
             var list = JsonSerializer.Deserialize<List<LoginInfo>>(json) ?? [];
-            await _loginsLock.WaitAsync().ConfigureAwait(false);
-
-            try { _logins = list.ToDictionary(x => x.UserId); }
-            finally { _ = _loginsLock.Release(); }
-
-            await WriteLoginsCoreAsync();
 
             _logger.LogInformation("Successfuly loaded logins from file {File}!", _loginsPath);
 
-            return _logins;
+            return list.ToDictionary(x => x.UserId);
         }
         catch (Exception ex)
         {

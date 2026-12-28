@@ -137,6 +137,7 @@ public sealed class LoginManager : ObservableObject, IAsyncDisposable
         Logins = new ReadOnlyObservableCollection<LoggedInAccount>(_loginsView);
 
         _settings.LoginsChanged += OnSettingsLoginsChanged;
+        _settings.StoredLoginsRecovered += OnStoredLoginsRecovered;
     }
 
     #region Lifetime
@@ -147,33 +148,7 @@ public sealed class LoginManager : ObservableObject, IAsyncDisposable
         {
             await _settings.WaitForLoginsLoadedAsync();
 
-            var stored = await _settings.GetLoginsAsync();
-            var added = new List<ActiveLoginData>(stored.Count);
-
-            lock (_loginsLock)
-            {
-                foreach (var (id, info) in stored)
-                {
-                    if (_logins.ContainsKey(id))
-                        continue;
-
-                    var data = new ActiveLoginData(info);
-                    _logins[id] = data;
-                    added.Add(data);
-                }
-            }
-
-            AddToView(added);
-
-            var selectedId = (await _settings.GetSettingsAsync()).SelectedLoginId;
-            if (selectedId.HasValue)
-            {
-                lock (_loginsLock)
-                {
-                    if (_logins.ContainsKey(selectedId.Value))
-                        _activeLoginId = selectedId;
-                }
-            }
+            await AddStoredLoginsAsync();
 
             FixStoredDiscordUsernames();
 
@@ -208,6 +183,59 @@ public sealed class LoginManager : ObservableObject, IAsyncDisposable
         }
     }
 
+    private async Task AddStoredLoginsAsync()
+    {
+        var stored = await _settings.GetLoginsAsync();
+        var added = new List<ActiveLoginData>(stored.Count);
+
+        lock (_loginsLock)
+        {
+            foreach (var (id, info) in stored)
+            {
+                if (_logins.ContainsKey(id))
+                    continue;
+
+                var data = new ActiveLoginData(info);
+                _logins[id] = data;
+                added.Add(data);
+            }
+        }
+
+        AddToView(added);
+
+        var selectedId = (await _settings.GetSettingsAsync()).SelectedLoginId;
+        if (selectedId.HasValue)
+        {
+            lock (_loginsLock)
+            {
+                if (_activeLoginId == null && _logins.ContainsKey(selectedId.Value))
+                    _activeLoginId = selectedId;
+            }
+        }
+    }
+
+    private async void OnStoredLoginsRecovered()
+    {
+        try
+        {
+            await AddStoredLoginsAsync();
+            FixStoredDiscordUsernames();
+
+            LoginsChanged?.Invoke();
+            OnPropertyChanged(nameof(ActiveAccount));
+
+            if (_cts is { } cts)
+                await RefreshAllAsync(cts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception e)
+        {
+            Log.Error(e, "Failed to pick up recovered logins");
+        }
+    }
+
     private async Task RunRefreshLoopAsync(CancellationToken cancel)
     {
         try
@@ -237,6 +265,7 @@ public sealed class LoginManager : ObservableObject, IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         _settings.LoginsChanged -= OnSettingsLoginsChanged;
+        _settings.StoredLoginsRecovered -= OnStoredLoginsRecovered;
 
         if (_cts != null)
         {
@@ -962,12 +991,7 @@ public sealed class LoginManager : ObservableObject, IAsyncDisposable
             _settings.UpdateSettings(s => s with { SelectedLoginId = null });
         }
 
-        WithSuppressedSync(() =>
-        {
-            var current = _settings.GetLogins();
-            if (current.Remove(userId))
-                _settings.WriteLogins(current);
-        });
+        WithSuppressedSync(() => _settings.RemoveLogin(userId));
 
         LoginsChanged?.Invoke();
         return removed;

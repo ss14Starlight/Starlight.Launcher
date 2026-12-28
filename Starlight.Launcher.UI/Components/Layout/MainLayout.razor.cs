@@ -44,6 +44,8 @@ public partial class MainLayout : LocalizedLayoutBase, IDisposable
 
     private bool _suspiciousFilesOpen;
 
+    private SnackbarMessage? _loginsUnsavedMessage;
+
     private string _scene => PathOf(_navigation.Uri) switch
     {
         "/servers" => "servers",
@@ -96,6 +98,10 @@ public partial class MainLayout : LocalizedLayoutBase, IDisposable
         _state.OnChange += AppCalledRepaint;
         _navigation.LocationChanged += OnLocationChanged;
         _bridge.LoginsUnrecoverable += OnLoginsUnrecover;
+        _bridge.LoginsUnsavedChanged += OnLoginsUnsavedChanged;
+        if (_bridge.AreLoginsUnsaved)
+            ShowLoginsUnsaved();
+
         _bridge.ConfirmForeignEngine += OnConfirmForeignEngine;
         _bridge.ConfirmInsecureEngine += OnConfirmInsecureEngine;
         _bridge.SuspiciousFilesChanged += OnSuspiciousFilesChanged;
@@ -211,6 +217,37 @@ public partial class MainLayout : LocalizedLayoutBase, IDisposable
                     return Task.CompletedTask;
                 };
             });
+
+    private void OnLoginsUnsavedChanged() => _ = InvokeAsync(() =>
+    {
+        if (_bridge.AreLoginsUnsaved)
+        {
+            ShowLoginsUnsaved();
+            return;
+        }
+
+        if (_loginsUnsavedMessage is { } shown)
+            _snackbar.Remove(shown);
+
+        _loginsUnsavedMessage = null;
+        _ = _snackbar.Add(L["main-layout-logins-saved"], Severity.Success);
+    });
+
+    private void ShowLoginsUnsaved()
+    {
+        var added = _snackbar.Add(
+            L["main-layout-logins-unsaved"],
+            Severity.Error,
+            config =>
+            {
+                config.RequireInteraction = true;
+                config.Action = L["main-layout-logins-unsaved-action"];
+                config.ActionColor = Color.Primary;
+                config.OnClick = __ => _bridge.RetryLoginsAsync();
+            });
+
+        _loginsUnsavedMessage = added ?? _loginsUnsavedMessage;
+    }
 
     // Raised from the updater thread while the connecting dialog is open; the answer decides whether the launch goes on.
     private Task<bool> OnConfirmForeignEngine(ForeignEngineWarning warning)
@@ -583,6 +620,7 @@ public partial class MainLayout : LocalizedLayoutBase, IDisposable
         _navigation.LocationChanged -= OnLocationChanged;
         _locationChangingRegistration?.Dispose();
         _bridge.LoginsUnrecoverable -= OnLoginsUnrecover;
+        _bridge.LoginsUnsavedChanged -= OnLoginsUnsavedChanged;
         _bridge.ConfirmForeignEngine -= OnConfirmForeignEngine;
         _bridge.ConfirmInsecureEngine -= OnConfirmInsecureEngine;
         _bridge.SuspiciousFilesChanged -= OnSuspiciousFilesChanged;

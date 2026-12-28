@@ -21,6 +21,16 @@ public sealed partial class Bridge : IBridge
         remove => _settings.LoginsUnrecoverable -= value;
     }
 
+    public event Action? LoginsUnsavedChanged
+    {
+        add => _settings.LoginsUnsavedChanged += value;
+        remove => _settings.LoginsUnsavedChanged -= value;
+    }
+
+    public bool AreLoginsUnsaved => _settings.AreLoginsUnsaved;
+
+    public Task RetryLoginsAsync() => _settings.RetryLoginsAsync();
+
     public IReadOnlySet<string> GetFavoriteAddressesSnapshot() => _settings.GetFavoriteAddressesSnapshot();
 
     public IReadOnlyList<string> GetUnreadableSettingsFiles() => _settings.GetUnreadableFiles();

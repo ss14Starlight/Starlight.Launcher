@@ -11,6 +11,12 @@ public partial interface IBridge
 
     event Action? LoginsUnrecoverable;
 
+    event Action? LoginsUnsavedChanged;
+
+    bool AreLoginsUnsaved { get; }
+
+    Task RetryLoginsAsync();
+
     IReadOnlySet<string> GetFavoriteAddressesSnapshot();
 
     IReadOnlyList<string> GetUnreadableSettingsFiles();

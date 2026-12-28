@@ -13,6 +13,9 @@ main-layout-data-folder-no-access = Il launcher non può scrivere nella cartella
 main-layout-data-folder-no-access-action = Impostazioni
 main-layout-settings-unreadable = Impossibile leggere { $files } (il file potrebbe essere bloccato da un altro programma). Le modifiche fatte ora non verranno salvate e andranno perse al riavvio. Chiudi il programma che blocca il file e riavvia il launcher.
 main-layout-settings-unreadable-action = Apri cartella
+main-layout-logins-unsaved = Impossibile accedere agli account salvati, l'archivio chiavi di sistema o il file degli account non è disponibile. Gli account aggiunti ora andranno persi alla chiusura del launcher. Sblocca l'archivio chiavi e riprova.
+main-layout-logins-unsaved-action = Riprova
+main-layout-logins-saved = Gli account sono stati salvati.
 main-layout-bug-report = Segnala un bug
 
 update-failed-title = L'aggiornamento non è stato applicato

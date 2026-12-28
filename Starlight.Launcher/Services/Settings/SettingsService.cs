@@ -302,6 +302,7 @@ public sealed partial class SettingsService : IAsyncDisposable
         _settingsLock.Dispose();
         _favoritesLock.Dispose();
         _loginsLock.Dispose();
+        _loginsLoadLock.Dispose();
         _enginesLock.Dispose();
         _modulesLock.Dispose();
         _keyLock.Dispose();
