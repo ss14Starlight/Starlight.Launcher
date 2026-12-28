@@ -674,7 +674,10 @@ public sealed partial class EngineManagerDynamic : IEngineManager
         throw new InvalidDataException("Unable to load module manifest from any CDN.", lastError);
     }
 
-    public async Task DoEngineCullMaybeAsync(SqliteConnection contenCon)
+    public async Task DoEngineCullMaybeAsync(
+        SqliteConnection contenCon,
+        IReadOnlyCollection<(string Module, string Version)> inUse,
+        CancellationToken cancel = default)
     {
         Log.Debug("Checking to cull engine dependencies");
 
@@ -687,7 +690,7 @@ public sealed partial class EngineManagerDynamic : IEngineManager
         // GOD DAMNIT more bodging everything together.
         // The code sucks.
         // My shitty hacks to do engine version redirection fall apart here as well.
-        var modulesUsed = new HashSet<(string, string)>();
+        var modulesUsed = new HashSet<(string, string)>(inUse);
         foreach (var (name, version) in origModulesUsed)
         {
             if (name == "Robust")
@@ -695,9 +698,9 @@ public sealed partial class EngineManagerDynamic : IEngineManager
                 FoundVersionInfo? redirect;
                 try
                 {
-                    redirect = await GetVersionInfo(version);
+                    redirect = await GetVersionInfo(version, cancel: cancel);
                 }
-                catch (Exception e)
+                catch (Exception e) when (!cancel.IsCancellationRequested)
                 {
                     Log.Warning(e, "Failed to resolve engine version {EngineVersion}, skipping engine cull", version);
                     return;
@@ -705,7 +708,7 @@ public sealed partial class EngineManagerDynamic : IEngineManager
 
                 _ = modulesUsed.Add(("Robust", redirect?.Version ?? version));
 
-                if (await GetOfficialPatchedEngineAsync(redirect?.Version ?? version, refresh: false, CancellationToken.None) is { } patched)
+                if (await GetOfficialPatchedEngineAsync(redirect?.Version ?? version, refresh: false, cancel) is { } patched)
                     _ = modulesUsed.Add(("Robust", patched.Version));
             }
             else
@@ -716,13 +719,15 @@ public sealed partial class EngineManagerDynamic : IEngineManager
 
         foreach (var installation in _settings.GetEngines().Values.Where(i => !modulesUsed.Contains(("Robust", i.Version))).ToArray())
         {
+            cancel.ThrowIfCancellationRequested();
+
             Log.Debug("Culling unused version {engineVersion}", installation.Version);
 
             var path = GetEnginePath(installation.Version);
 
             try
             {
-                await Task.Run(() => File.Delete(path));
+                await Task.Run(() => File.Delete(path), CancellationToken.None);
             }
             catch (Exception e)
             {
@@ -736,6 +741,8 @@ public sealed partial class EngineManagerDynamic : IEngineManager
         // Cull modules
         foreach (var module in _settings.GetModules().Where(m => !modulesUsed.Contains((m.Name, m.Version))).ToArray())
         {
+            cancel.ThrowIfCancellationRequested();
+
             Log.Debug("Culling unused module {EngineModule}", module);
 
             var path = GetEngineModule(module.Name, module.Version);
@@ -746,7 +753,7 @@ public sealed partial class EngineManagerDynamic : IEngineManager
                 {
                     if (Directory.Exists(path))
                         Directory.Delete(path, true);
-                });
+                }, CancellationToken.None);
             }
             catch (Exception e)
             {

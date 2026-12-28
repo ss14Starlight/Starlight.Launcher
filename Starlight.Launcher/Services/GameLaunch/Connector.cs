@@ -419,6 +419,8 @@ public class Connector(Updater updater, IEngineManager engineManager, HttpClient
             {
                 launch.Status = ConnectionStatus.ClientRunning;
 
+                _ = Task.Run(() => _updater.TryCullEnginesAsync(launchInfo.ModuleInfo), CancellationToken.None);
+
                 var settings = _settings.GetSettings();
                 if (settings.CollapseInTrayAfterRun)
                     Dispatcher.UIThread.Post(_tray.HideWindow);

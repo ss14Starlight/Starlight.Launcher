@@ -53,7 +53,11 @@ public interface IEngineManager
         bool interactive = true,
         CancellationToken cancel = default);
 
-    Task DoEngineCullMaybeAsync(SqliteConnection contenCon);
+    Task DoEngineCullMaybeAsync(
+        SqliteConnection contenCon,
+        IReadOnlyCollection<(string Module, string Version)> inUse,
+        CancellationToken cancel = default);
+
     void ClearAllEngines();
     string GetEngineModule(string moduleName, string moduleVersion);
 

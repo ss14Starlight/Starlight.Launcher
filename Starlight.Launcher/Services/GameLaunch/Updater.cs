@@ -92,7 +92,10 @@ public sealed partial class Updater(IEngineManager engineManager, HttpClient htt
             }
 
             using var background = DownloadThrottle.EnterBackground();
-            _ = await RunUpdate(buildInformation, trust, false, run.Cts.Token);
+            var installed = await RunUpdate(buildInformation, trust, false, run.Cts.Token);
+
+            Status = UpdateStatus.CullingEngine;
+            await CullEngineVersionsMaybe(installed.ModuleInfo, run.Cts.Token);
             return true;
         }
         catch (ForeignEngineSourceException e)
@@ -132,6 +135,31 @@ public sealed partial class Updater(IEngineManager engineManager, HttpClient htt
         try
         {
             await _manager.Compact(run.Cts.Token);
+        }
+        finally
+        {
+            _preload = null;
+            _ = _updateLock.Release();
+            run.Done.SetResult();
+            run.Cts.Dispose();
+        }
+    }
+
+    public async Task TryCullEnginesAsync(IReadOnlyCollection<(string Module, string Version)> inUse, CancellationToken cancel = default)
+    {
+        if (!_updateLock.Wait(0, cancel))
+            return;
+
+        var run = new YieldingRun(CancellationTokenSource.CreateLinkedTokenSource(cancel));
+        _preload = run;
+
+        try
+        {
+            await CullEngineVersionsMaybe(inUse, run.Cts.Token);
+        }
+        catch (OperationCanceledException) when (run.Cts.IsCancellationRequested)
+        {
+            Log.Debug("Engine culling gave way to another operation");
         }
         finally
         {
@@ -465,16 +493,6 @@ public sealed partial class Updater(IEngineManager engineManager, HttpClient htt
                         WHERE VersionId = @Version AND ModuleName = @ModName",
                     new { Version = versionRowId, ModName = name, ModVersion = version });
             }
-        }
-
-        Status = UpdateStatus.CullingEngine;
-        try
-        {
-            await CullEngineVersionsMaybe(con);
-        }
-        catch (Exception e)
-        {
-            Log.Warning(e, "Failed to cull engine versions");
         }
 
         Status = UpdateStatus.CommittingDownload;
@@ -1056,7 +1074,18 @@ public sealed partial class Updater(IEngineManager engineManager, HttpClient htt
         return Blake2B.HashStream(manifestStream, 32);
     }
 
-    private async Task CullEngineVersionsMaybe(SqliteConnection contentConnection) => await _engineManager.DoEngineCullMaybeAsync(contentConnection);
+    private async Task CullEngineVersionsMaybe(IReadOnlyCollection<(string Module, string Version)> inUse, CancellationToken cancel)
+    {
+        try
+        {
+            await using var con = await _manager.GetSqliteConnectionAsync(cancel);
+            await _engineManager.DoEngineCullMaybeAsync(con, inUse, cancel);
+        }
+        catch (Exception e) when (!cancel.IsCancellationRequested)
+        {
+            Log.Warning(e, "Failed to cull engine versions");
+        }
+    }
 
     private async Task<string> InstallEngineVersionIfMissing(string engineVer, EngineLaunchTrust trust, bool interactive, CancellationToken cancel)
     {
