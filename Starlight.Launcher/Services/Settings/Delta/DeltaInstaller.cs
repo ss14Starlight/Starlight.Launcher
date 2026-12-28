@@ -1,13 +1,16 @@
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
+using Starlight.Launcher.Helpers;
 
 namespace Starlight.Launcher.Services.Settings.Delta;
 
 internal static partial class DeltaInstaller
 {
-    private const string WorkDirPrefix = ".starlight-delta-";
+    public const string WorkDirPrefix = ".starlight-delta-";
     private const string OldDir = "old";
     private const string NewDir = "new";
+    private const string JournalFile = "journal.json";
+    private const string LockFile = "lock";
     private const string DoneMarker = "done";
 
     private const int MoveAttempts = 10;
@@ -58,52 +61,168 @@ internal static partial class DeltaInstaller
     /// </summary>
     public static void Apply(DeltaManifest manifest, string payloadDir, string installDir)
     {
+        _ = RollBackInterrupted(installDir);
         CleanupLeftovers(installDir);
 
         var changed = FindChanged(manifest, installDir);
-        var removed = FindRemoved(manifest, installDir);
+        var journal = new DeltaJournal([.. changed.Select(f => f.Path)], FindRemoved(manifest, installDir));
 
         var workDir = Path.Combine(installDir, $"{WorkDirPrefix}{Guid.NewGuid():N}");
-        var oldDir = Path.Combine(workDir, OldDir);
-        var newDir = Path.Combine(workDir, NewDir);
-
-        var undo = new Stack<Action>();
+        var finished = false;
         try
         {
-            _ = Directory.CreateDirectory(oldDir);
-            _ = Directory.CreateDirectory(newDir);
+            _ = Directory.CreateDirectory(Path.Combine(workDir, OldDir));
+            _ = Directory.CreateDirectory(Path.Combine(workDir, NewDir));
+
+            using var workLock = Lock(workDir);
 
             for (var i = 0; i < changed.Count; i++)
-                Stage(changed[i], Path.Combine(payloadDir, changed[i].Sha256), Path.Combine(newDir, $"{i}"));
+                Stage(changed[i], Path.Combine(payloadDir, changed[i].Sha256), GetStagedPath(workDir, i));
 
-            for (var i = 0; i < changed.Count; i++)
+            AtomicFile.Write(Path.Combine(workDir, JournalFile), journal.Serialize());
+
+            try
             {
-                var target = Path.Combine(installDir, changed[i].Path);
-                var staged = Path.Combine(newDir, $"{i}");
-
-                if (File.Exists(target))
-                    MoveWithUndo(target, Path.Combine(oldDir, $"{i}"), undo);
-                else
-                    _ = Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-
-                MoveWithUndo(staged, target, undo);
+                Swap(journal, workDir, installDir);
+            }
+            catch
+            {
+                finished = RollBack(journal, workDir, installDir) && TryMarkDone(workDir);
+                throw;
             }
 
-            for (var i = 0; i < removed.Count; i++)
-                MoveWithUndo(Path.Combine(installDir, removed[i]), Path.Combine(oldDir, $"r{i}"), undo);
+            finished = TryMarkDone(workDir);
         }
-        catch
+        finally
         {
-            while (undo.TryPop(out var step))
-                step();
+            if (finished || !IsInterrupted(workDir))
+                RemoveWorkDir(workDir);
+        }
+    }
 
-            TryDeleteDirectory(workDir);
-            throw;
+    private static void Swap(DeltaJournal journal, string workDir, string installDir)
+    {
+        for (var i = 0; i < journal.Changed.Count; i++)
+        {
+            var target = Path.Combine(installDir, journal.Changed[i]);
+
+            if (File.Exists(target))
+                Move(target, GetOldPath(workDir, i));
+            else
+                _ = Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+
+            Move(GetStagedPath(workDir, i), target);
         }
 
+        for (var i = 0; i < journal.Removed.Count; i++)
+            Move(Path.Combine(installDir, journal.Removed[i]), GetRemovedPath(workDir, i));
+    }
+
+    private static bool RollBack(DeltaJournal journal, string workDir, string installDir)
+    {
+        var clean = true;
+
+        for (var i = journal.Removed.Count - 1; i >= 0; i--)
+            clean &= TryRestore(GetRemovedPath(workDir, i), Path.Combine(installDir, journal.Removed[i]), staged: null);
+
+        for (var i = journal.Changed.Count - 1; i >= 0; i--)
+            clean &= TryRestore(GetOldPath(workDir, i), Path.Combine(installDir, journal.Changed[i]), GetStagedPath(workDir, i));
+
+        return clean;
+    }
+
+    private static bool TryRestore(string old, string target, string? staged)
+    {
+        try
+        {
+            // No staged file means it was already moved to its target.
+            if (staged is not null && !File.Exists(staged) && File.Exists(target))
+                Move(target, staged);
+
+            if (File.Exists(old))
+                Move(old, target);
+
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    public static bool HasInterrupted(string installDir) => FindInterrupted(installDir).Count > 0;
+
+    public static bool RollBackInterrupted(string installDir)
+    {
+        var any = false;
+        foreach (var workDir in FindInterrupted(installDir))
+        {
+            using (Lock(workDir))
+            {
+                if (!IsInterrupted(workDir))
+                    continue;
+
+                var journal = DeltaJournal.Parse(File.ReadAllBytes(Path.Combine(workDir, JournalFile)));
+                if (!RollBack(journal, workDir, installDir) || !TryMarkDone(workDir))
+                    throw new IOException($"Failed to put back files of an interrupted update from {workDir}.");
+            }
+
+            RemoveWorkDir(workDir);
+            any = true;
+        }
+
+        return any;
+    }
+
+    private static List<string> FindInterrupted(string installDir)
+        => [.. Directory.EnumerateDirectories(installDir, WorkDirPrefix + "*").Where(d => IsInterrupted(d) && !IsLocked(d))];
+
+    private static bool IsInterrupted(string workDir)
+        => File.Exists(Path.Combine(workDir, JournalFile)) && !File.Exists(Path.Combine(workDir, DoneMarker));
+
+    private static string GetStagedPath(string workDir, int index) => Path.Combine(workDir, NewDir, $"{index}");
+
+    private static string GetOldPath(string workDir, int index) => Path.Combine(workDir, OldDir, $"{index}");
+
+    private static string GetRemovedPath(string workDir, int index) => Path.Combine(workDir, OldDir, $"r{index}");
+
+    private static FileStream Lock(string workDir)
+        => new(Path.Combine(workDir, LockFile), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+
+    private static bool IsLocked(string workDir)
+    {
+        try
+        {
+            using var _ = new FileStream(Path.Combine(workDir, LockFile), FileMode.Open, FileAccess.Read, FileShare.None);
+            return false;
+        }
+        catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+        catch (IOException)
+        {
+            return true;
+        }
+    }
+
+    private static bool TryMarkDone(string workDir)
+    {
         try
         {
             File.WriteAllBytes(Path.Combine(workDir, DoneMarker), []);
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    private static void RemoveWorkDir(string workDir)
+    {
+        try
+        {
             if (!TryDeleteDirectory(workDir) && OperatingSystem.IsWindows())
                 DeleteOnReboot(workDir);
         }
@@ -152,12 +271,6 @@ internal static partial class DeltaInstaller
         }
     }
 
-    private static void MoveWithUndo(string from, string to, Stack<Action> undo)
-    {
-        Move(from, to);
-        undo.Push(() => Move(to, from));
-    }
-
     private static void Move(string from, string to)
     {
         for (var attempt = 1; ; attempt++)
@@ -188,7 +301,7 @@ internal static partial class DeltaInstaller
                     && Directory.Exists(oldDir)
                     && Directory.EnumerateFileSystemEntries(oldDir).Any();
 
-                if (!interrupted)
+                if (!interrupted && !IsInterrupted(dir) && !IsLocked(dir))
                     _ = TryDeleteDirectory(dir);
             }
         }

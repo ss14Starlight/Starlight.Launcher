@@ -11,6 +11,7 @@ using Robust.Launcher.Api.Models;
 using Robust.Launcher.Api.Utility;
 using SpaceWizards.Sodium;
 using Starlight.Launcher.Services.LocalServer.Dotnet;
+using Starlight.Launcher.Services.Settings.Delta;
 using Starlight.Launcher.UI.Models.LauncherUpdater;
 
 namespace Starlight.Launcher.Services.Settings;
@@ -761,7 +762,7 @@ public partial class LauncherUpdater(SettingsService settings, HttpClient httpCl
                 done
                 rmdir "$backup" 2>/dev/null
             else
-                rm -rf "$backup"
+                rm -rf "$backup" "$dir/{{DeltaInstaller.WorkDirPrefix}}"*
             fi
             rm -rf "$staging"
             chmod +x "$dir/{{LauncherExecutableName}}" "$dir/loader/Robust.Loader" "$dir/loader/createdump" 2>/dev/null

@@ -19,6 +19,9 @@ namespace Starlight.Launcher.Services.Settings;
 public partial class LauncherUpdater
 {
     internal const string ApplyDeltaArgument = "--apply-delta";
+    internal const string RecoverDeltaArgument = "--recover-delta";
+
+    internal const string UninstallKeyName = "{7168EE69-1ED3-458C-AE24-A189E255112D}}_is1";
 
     private const string DeltaFolderPrefix = "delta-";
     private const string DeltaManifestFile = "manifest.json";
@@ -60,6 +63,12 @@ public partial class LauncherUpdater
         if (OperatingSystem.IsWindows() && IsGameLoaderRunning())
         {
             _logger.LogInformation("A game client is running, downloading the full installer instead of the delta update.");
+            return null;
+        }
+
+        if (DeltaInstaller.HasInterrupted(GetInstallRoot()))
+        {
+            _logger.LogWarning("Previous delta update was interrupted and not undone, downloading the full package.");
             return null;
         }
 
@@ -224,7 +233,7 @@ public partial class LauncherUpdater
         try
         {
             if (OperatingSystem.IsWindows() && !DeltaInstaller.CanWrite(installDir))
-                await ApplyElevated(exePath, deltaDir);
+                await RunElevated(exePath, ApplyDeltaArgument, deltaDir);
             else
                 await Task.Run(() => InstallDelta(deltaDir, installDir));
         }
@@ -254,12 +263,10 @@ public partial class LauncherUpdater
 
     private const int ErrorCancelled = 1223;
 
-    private static async Task ApplyElevated(string exePath, string deltaDir)
+    private static async Task RunElevated(string exePath, params string[] arguments)
     {
-        using var process = Process.Start(new ProcessStartInfo
+        using var process = Process.Start(new ProcessStartInfo(exePath, arguments)
         {
-            FileName = exePath,
-            ArgumentList = { ApplyDeltaArgument, deltaDir },
             UseShellExecute = true,
             Verb = "runas",
         })
@@ -284,6 +291,49 @@ public partial class LauncherUpdater
         }
     }
 
+    internal static bool RecoverInterruptedDelta(string[] args)
+    {
+        try
+        {
+            var installDir = GetInstallRoot();
+            if (!DeltaInstaller.HasInterrupted(installDir))
+                return false;
+
+            var exePath = Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, LauncherExecutableName);
+            if (OperatingSystem.IsWindows() && !DeltaInstaller.CanWrite(installDir))
+                RunElevated(exePath, RecoverDeltaArgument).GetAwaiter().GetResult();
+            else
+                _ = DeltaInstaller.RollBackInterrupted(installDir);
+
+            if (DeltaInstaller.HasInterrupted(installDir))
+                return false;
+
+            using var process = Process.Start(OperatingSystem.IsMacOS()
+                ? new ProcessStartInfo("open", ["-n", Path.TrimEndingDirectorySeparator(installDir)])
+                : new ProcessStartInfo(exePath, args) { UseShellExecute = false });
+            return process is not null;
+        }
+        catch (Exception e)
+        {
+            Console.Error.WriteLine(e);
+            return false;
+        }
+    }
+
+    internal static int RunRecoverDelta()
+    {
+        try
+        {
+            _ = DeltaInstaller.RollBackInterrupted(GetInstallRoot());
+            return 0;
+        }
+        catch (Exception e)
+        {
+            Console.Error.WriteLine(e);
+            return e.HResult;
+        }
+    }
+
     private static void InstallDelta(string deltaDir, string installDir)
     {
         var manifest = ReadVerifiedManifest(deltaDir, GetReleasePublicKey());
@@ -296,7 +346,7 @@ public partial class LauncherUpdater
     [SupportedOSPlatform("windows")]
     private static void UpdateUninstallEntry(string version, string installDir)
     {
-        const string KeyPath = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{7168EE69-1ED3-458C-AE24-A189E255112D}_is1";
+        const string KeyPath = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\" + UninstallKeyName;
 
         try
         {
@@ -329,6 +379,9 @@ public partial class LauncherUpdater
                 TryDeleteDirectory(dir);
         }
 
-        DeltaInstaller.CleanupLeftovers(GetInstallRoot());
+        var installDir = GetInstallRoot();
+        DeltaInstaller.CleanupLeftovers(installDir);
+        if (DeltaInstaller.HasInterrupted(installDir))
+            _logger.LogError("A delta update was interrupted and could not be undone, launcher files may be from different versions.");
     }
 }

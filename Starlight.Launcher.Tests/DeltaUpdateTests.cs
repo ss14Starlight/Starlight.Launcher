@@ -193,6 +193,113 @@ public sealed class DeltaUpdateTests : IDisposable
     }
 
     [Fact]
+    public void InterruptedAtAnyPoint_IsRolledBack()
+    {
+        const int Moves = 6;
+
+        for (var stop = 0; stop <= Moves; stop++)
+        {
+            CreateInterrupted(stop);
+
+            Assert.True(DeltaInstaller.HasInterrupted(_install));
+            DeltaInstaller.CleanupLeftovers(_install);
+            Assert.True(DeltaInstaller.RollBackInterrupted(_install));
+
+            Assert.Equal(_beforeInterrupted, Snapshot(_install));
+            Assert.False(DeltaInstaller.HasInterrupted(_install));
+            Assert.Empty(Directory.EnumerateDirectories(_install, ".starlight-delta-*"));
+            Assert.False(DeltaInstaller.RollBackInterrupted(_install));
+        }
+    }
+
+    [Fact]
+    public void RunningUpdate_IsNotRolledBack()
+    {
+        var workDir = CreateInterrupted(stop: 3);
+        var before = Snapshot(_install);
+        var lockPath = Path.Combine(workDir, "lock");
+
+        using (new FileStream(lockPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None))
+        {
+            Assert.False(DeltaInstaller.HasInterrupted(_install));
+            Assert.False(DeltaInstaller.RollBackInterrupted(_install));
+            DeltaInstaller.CleanupLeftovers(_install);
+        }
+
+        File.Delete(lockPath);
+        Assert.Equal(before, Snapshot(_install));
+        Assert.True(DeltaInstaller.HasInterrupted(_install));
+    }
+
+    [Fact]
+    public void FailedRollback_RestoresTheRest_AndCanBeRepeated()
+    {
+        _ = CreateInterrupted(stop: 6);
+
+        // Folder in place of a removed file doesn't let it be put back.
+        var blocker = Path.Combine(_install, "dropped.dll");
+        _ = Directory.CreateDirectory(blocker);
+
+        _ = Assert.Throws<IOException>(() => DeltaInstaller.RollBackInterrupted(_install));
+        Assert.Equal("old app", File.ReadAllText(Path.Combine(_install, "app.dll")));
+        Assert.True(DeltaInstaller.HasInterrupted(_install));
+
+        Directory.Delete(blocker);
+        Assert.True(DeltaInstaller.RollBackInterrupted(_install));
+        Assert.Equal(_beforeInterrupted, Snapshot(_install));
+    }
+
+    private static readonly Dictionary<string, string> _beforeInterrupted = new()
+    {
+        ["app.dll"] = "old app",
+        ["dropped.dll"] = "dropped",
+        ["same.dll"] = "same",
+        ["z.dll"] = "old z",
+    };
+
+    private string CreateInterrupted(int stop)
+    {
+        foreach (var (path, text) in _beforeInterrupted)
+            Write(_install, path, text);
+
+        var workDir = Path.Combine(_install, ".starlight-delta-1");
+        _ = Directory.CreateDirectory(Path.Combine(workDir, "old"));
+        Write(workDir, "new/0", "added");
+        Write(workDir, "new/1", "new app");
+        Write(workDir, "new/2", "new z");
+        File.WriteAllBytes(Path.Combine(workDir, "journal.json"), new DeltaJournal(["added.dll", "app.dll", "z.dll"], ["dropped.dll"]).Serialize());
+
+        (string From, string To)[] moves =
+        [
+            (".starlight-delta-1/new/0", "added.dll"),
+            ("app.dll", ".starlight-delta-1/old/1"),
+            (".starlight-delta-1/new/1", "app.dll"),
+            ("z.dll", ".starlight-delta-1/old/2"),
+            (".starlight-delta-1/new/2", "z.dll"),
+            ("dropped.dll", ".starlight-delta-1/old/r0"),
+        ];
+        foreach (var (from, to) in moves.Take(stop))
+            File.Move(Path.Combine(_install, from), Path.Combine(_install, to));
+
+        return workDir;
+    }
+
+    [Fact]
+    public void UninstallKey_MatchesInstaller()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Starlight.Launcher.slnx")))
+            dir = dir.Parent;
+
+        var appId = File.ReadLines(Path.Combine(dir!.FullName, "installer", "Starlight.iss"))
+            .Single(l => l.StartsWith("AppId=", StringComparison.Ordinal))["AppId=".Length..]
+            .Trim();
+
+        // Inno Setup unescapes "{{" only.
+        Assert.Equal(LauncherUpdater.UninstallKeyName, appId.Replace("{{", "{") + "_is1");
+    }
+
+    [Fact]
     public void DistantFiles_AreSeparateRanges()
     {
         static DeltaFile File(long offset, int length) => new("f", 1, new string('0', 64), false, offset, length);

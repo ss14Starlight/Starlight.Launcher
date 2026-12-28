@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Logging;
@@ -24,6 +25,17 @@ internal static class Program
 
     [STAThread]
     public static int Main(string[] args)
+    {
+        if (args is [LauncherUpdater.RecoverDeltaArgument])
+            return LauncherUpdater.RunRecoverDelta();
+
+        return args is not [LauncherUpdater.ApplyDeltaArgument, _] && LauncherUpdater.RecoverInterruptedDelta(args)
+            ? 0
+            : Run(args);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static int Run(string[] args)
     {
         PinBundledLibsodium();
 
