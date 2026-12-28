@@ -59,6 +59,8 @@ public sealed class EngineRepairTests
             Assert.Equal(_engine, await File.ReadAllBytesAsync(path, cancel));
             Assert.True(File.Exists(manager.GetEnginePublicKeyPath(EngineVersion)));
 
+            Assert.False(manager.IsStarlightEngine(EngineVersion));
+
             EngineManagerDynamic Manager() => new(http, settings, registry, new EngineSourceGuard());
         }
         finally

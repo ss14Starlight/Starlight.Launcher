@@ -12,6 +12,7 @@ using Serilog;
 using Starlight.Launcher.Models.EngineManager;
 using Starlight.Launcher.Services.Settings;
 using Starlight.Launcher.UI.Models.Data;
+using Starlight.Launcher.UI.Models.Settings;
 using static Robust.Launcher.Api.Utility.Helpers;
 
 namespace Starlight.Launcher.Services.EngineManager;
@@ -575,6 +576,24 @@ public sealed partial class EngineManagerDynamic : IEngineManager
 #endif
 
         throw new UpdateException($"No configured CDN public key validates installed engine {engineVersion}!");
+    }
+
+    public bool IsStarlightEngine(string engineVersion)
+    {
+        var settings = _settings.GetSettings();
+
+#if DEVELOPMENT
+        if (settings.EngineOverrideEnabled)
+            return true;
+#endif
+
+        if (!_settings.GetEngines().TryGetValue(engineVersion, out var engine))
+            return false;
+
+        var path = Path.Combine(settings.DirEngineInstallations, $"{engineVersion}.zip");
+        return File.Exists(path)
+            && FindEngineKey(engineVersion, engine.Signature, path) is { } publicKey
+            && AppSettings.IsPrimaryCdnKey(publicKey);
     }
 
     private bool IsInstalledEngineIntact(InstalledEngineVersion engine, string path)

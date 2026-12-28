@@ -16,6 +16,11 @@ public interface IEngineManager
     string GetEngineSignature(string engineVersion);
     string GetEnginePublicKeyPath(string engineVersion);
 
+    /// <summary>
+    ///     True if the installed engine is signed with the Starlight key, no matter which CDN served it.
+    /// </summary>
+    bool IsStarlightEngine(string engineVersion);
+
     Task<EngineModuleManifest> GetEngineModuleManifest(CancellationToken cancel = default);
 
     /// <summary>

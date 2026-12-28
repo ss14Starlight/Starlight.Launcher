@@ -160,7 +160,7 @@ public class Connector(Updater updater, IEngineManager engineManager, HttpClient
 
         var connectAddress = GetConnectAddress(info, infoAddr);
 
-        await LaunchClientWrap(launch, session, installation, info, info.BuildInformation, connectAddress, parsedAddr, false, profile, cancel);
+        await LaunchClientWrap(launch, session, installation, info, info.BuildInformation, connectAddress, parsedAddr, false, profile, trust, cancel);
     }
 
     private async Task HandlePrivacyPolicyAsync(LaunchState launch, ServerInfo info, CancellationToken cancel)
@@ -304,7 +304,7 @@ public class Connector(Updater updater, IEngineManager engineManager, HttpClient
 
         // I originally wanted to pass through build info,
         // but then realized I'd need to pipe the entries in the SQLite DB ("AnonymousContentBundle") up and ehhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh.
-        await LaunchClientWrap(launch, null, installation, null, null, null, null, true, null, cancel);
+        await LaunchClientWrap(launch, null, installation, null, null, null, null, true, null, cancel: cancel);
     }
 
     /// <summary>
@@ -389,6 +389,7 @@ public class Connector(Updater updater, IEngineManager engineManager, HttpClient
         Uri? parsedAddr = null,
         bool contentBundle = false,
         LaunchProfile? profile = null,
+        EngineLaunchTrust trust = EngineLaunchTrust.Untrusted,
         CancellationToken cancel = default)
     {
         launch.Status = ConnectionStatus.StartingClient;
@@ -405,7 +406,7 @@ public class Connector(Updater updater, IEngineManager engineManager, HttpClient
 
         await using var gameDataWatch = await _gameData.BeginSessionAsync(launch.Target is { } server ? server.Name ?? server.Address : null);
 
-        var clientProc = await ConnectLaunchClient(launchInfo, info, buildInfo, connectAddress, parsedAddr, contentBundle, account, profile);
+        var clientProc = await ConnectLaunchClient(launchInfo, info, buildInfo, connectAddress, parsedAddr, contentBundle, account, profile, trust);
 
         if (clientProc != null)
         {
@@ -496,7 +497,8 @@ public class Connector(Updater updater, IEngineManager engineManager, HttpClient
         Uri? parsedAddr,
         bool contentBundle,
         LoggedInAccount? account,
-        LaunchProfile? profile)
+        LaunchProfile? profile,
+        EngineLaunchTrust trust)
     {
         var settings = _settings.GetSettings();
         var cVars = new List<(string, string)>();
@@ -506,13 +508,16 @@ public class Connector(Updater updater, IEngineManager engineManager, HttpClient
             if (account.LoginInfo.Token != null && !string.IsNullOrWhiteSpace(account.LoginInfo.Token.Token))
                 cVars.Add(("ROBUST_AUTH_TOKEN", account.LoginInfo.Token.Token));
 
-            // Older clients always pick the Steam token over the Discord one when both are present, so a
-            // dead Steam token would lock the player out even with a fresh Discord login. Don't hand those over.
-            if (account.LoginInfo.DiscordToken is { } discord && !string.IsNullOrWhiteSpace(discord.Token) && !discord.IsTimeExpired())
-                cVars.Add(("STARLIGHT_AUTH_DISCORDTOKEN", discord.Token));
+            if (await CanReceiveStarlightTokensAsync(launchInfo, trust))
+            {
+                // Older clients always pick the Steam token over the Discord one when both are present, so a
+                // dead Steam token would lock the player out even with a fresh Discord login. Don't hand those over.
+                if (account.LoginInfo.DiscordToken is { } discord && !string.IsNullOrWhiteSpace(discord.Token) && !discord.IsTimeExpired())
+                    cVars.Add(("STARLIGHT_AUTH_DISCORDTOKEN", discord.Token));
 
-            if (account.LoginInfo.SteamToken is { } steam && !string.IsNullOrWhiteSpace(steam.Token) && !steam.IsTimeExpired())
-                cVars.Add(("STARLIGHT_AUTH_STEAMTOKEN", steam.Token));
+                if (account.LoginInfo.SteamToken is { } steam && !string.IsNullOrWhiteSpace(steam.Token) && !steam.IsTimeExpired())
+                    cVars.Add(("STARLIGHT_AUTH_STEAMTOKEN", steam.Token));
+            }
 
             cVars.Add(("ROBUST_AUTH_USERID", account.LoginInfo.UserId.ToString()));
             cVars.Add(("ROBUST_AUTH_PUBKEY", info.AuthInformation.PublicKey));
@@ -628,6 +633,19 @@ public class Connector(Updater updater, IEngineManager engineManager, HttpClient
             Log.Error(e, "Exception while starting client");
             return null;
         }
+    }
+
+    private async Task<bool> CanReceiveStarlightTokensAsync(ContentLaunchInfo launchInfo, EngineLaunchTrust trust)
+    {
+        if (trust == EngineLaunchTrust.NullLink)
+            return true;
+
+        var engineVersion = launchInfo.ModuleInfo.Single(x => x.Module == "Robust").Version;
+        if (await Task.Run(() => _engineManager.IsStarlightEngine(engineVersion)))
+            return true;
+
+        Log.Information("Engine {Version} is not a Starlight one, launching without Discord and Steam tokens", engineVersion);
+        return false;
     }
 
     private async Task AddDevelopmentOptionsAsync(AppSettings settings, List<string> args, List<(string, string)> cVars)
