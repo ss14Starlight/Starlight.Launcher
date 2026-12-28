@@ -13,8 +13,12 @@ public static class HolidayThemes
     [
         new(y => new DateOnly(y, 1, 1), 2, 1, ["newyear"]),                               // Dec 30 – Jan 2
         new(y => new DateOnly(y, 2, 14), 2, 0, ["valentine"]),                            // Feb 12 – 14
+        new(y => EasterSunday(y).AddDays(-47), 4, 0, ["mardigras"]),                      // Fri - Fat Tuesday
         new(y => new DateOnly(y, 3, 17), 2, 0, ["shamrock"]),                             // Mar 15 – 17
+        new(y => new DateOnly(y, 4, 1), 0, 0, ["aprilfools"]),                            // Apr 1
         new(EasterSunday, 2, 1, ["easter"]),                                              // Good Friday – Easter Monday
+        new(y => NthWeekday(y, 6, DayOfWeek.Monday, 1).AddDays(-7), 0, 0, ["memorial"]),  // Last Monday of May
+        new(y => new DateOnly(y, 6, 19), 2, 0, ["juneteenth"]),                           // Jun 17 - 19
         new(y => new DateOnly(y, 7, 4), 3, 1, ["independence"]),                          // Jul 1 – 5
         new(y => new DateOnly(y, 8, 23), 0, 0, ["birthday"]),                             // Aug 23
         new(y => new DateOnly(y, 10, 31), 7, 0, ["pumpkin", "skeleton"]),                 // Oct 24 – 31
