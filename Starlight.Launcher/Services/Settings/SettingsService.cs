@@ -142,11 +142,11 @@ public sealed partial class SettingsService : IAsyncDisposable
         }
 
         var writeLock = _writeLocks.GetOrAdd(path, _ => new SemaphoreSlim(1, 1));
-        await writeLock.WaitAsync();
+        await writeLock.WaitAsync().ConfigureAwait(false);
         try
         {
             string json;
-            await slim.WaitAsync();
+            await slim.WaitAsync().ConfigureAwait(false);
             try
             {
                 json = JsonSerializer.Serialize(snapshot(), _jsonOptions);
@@ -156,7 +156,7 @@ public sealed partial class SettingsService : IAsyncDisposable
                 _ = slim.Release();
             }
 
-            await AtomicFile.WriteAsync(path, json);
+            await AtomicFile.WriteAsync(path, json).ConfigureAwait(false);
 #if DEBUG
             _logger.LogDebug("{path} saved", path);
 #endif

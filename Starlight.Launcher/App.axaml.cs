@@ -28,6 +28,7 @@ using Starlight.Launcher.UI.Bridge;
 using Starlight.Launcher.UI.Localization;
 using Starlight.Launcher.UI.Models.LocalServer;
 using Starlight.Launcher.UI.Services;
+using Starlight.Launcher.Platforms.Windows;
 using Starlight.Launcher.Platforms.Windows.Services.Settings;
 using Starlight.Launcher.Services.ContentManagement;
 using Starlight.Launcher.Services.DeepLink;
@@ -44,6 +45,8 @@ namespace Starlight.Launcher;
 
 public class App : Application
 {
+    private static readonly TimeSpan _sessionEndTimeout = TimeSpan.FromSeconds(4);
+
     internal static LauncherMessaging? PendingMessaging { get; set; }
 
     public static IServiceProvider Services { get; private set; } = default!;
@@ -109,6 +112,12 @@ public class App : Application
 
             desktop.ShutdownRequested += async (_, e) =>
             {
+                if (OperatingSystem.IsWindows() && WindowsSession.IsEndRequested())
+                {
+                    SaveBeforeSessionEnd();
+                    return;
+                }
+
                 // Keep cancelling while the flush below is running, otherwise repeated close requests
                 // tear the app down underneath it.
                 e.Cancel = true;
@@ -195,7 +204,7 @@ public class App : Application
 
             window.Closing += (_, e) =>
             {
-                if (settings.GetSettings().CollapseInTrayOnClose)
+                if (e.CloseReason == WindowCloseReason.WindowClosing && settings.GetSettings().CollapseInTrayOnClose)
                 {
                     e.Cancel = true;
                     Avalonia.Threading.Dispatcher.UIThread.Post(Services.GetRequiredService<INativeTray>().HideWindow);
@@ -229,6 +238,41 @@ public class App : Application
         }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    private static void SaveBeforeSessionEnd()
+    {
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        Log.Information("Session end: saving data");
+
+        (string Name, Func<Task> Action)[] steps =
+        [
+            ("local server stop", () => Services.GetRequiredService<LocalServerManager>().StopAndWaitAsync()),
+            ("settings", () => Services.GetRequiredService<SettingsService>().FlushPendingSavesAsync()),
+            ("journal", () => Services.GetRequiredService<JournalService>().FlushAsync()),
+            ("journal sync", () => Services.GetRequiredService<JournalSyncService>().FlushAsync()),
+            ("shared activity", () => Services.GetRequiredService<SharedActivityService>().FlushAsync()),
+            ("server ratings", () => Services.GetRequiredService<ServerRatingsService>().FlushAsync()),
+            ("trusted files", () => Services.GetRequiredService<GameDataGuard>().FlushAsync()),
+            ("launch profiles", () => Services.GetRequiredService<LaunchProfileService>().FlushAsync()),
+        ];
+
+        var tasks = Array.ConvertAll(steps, step => Task.Run(async () =>
+        {
+            try
+            {
+                await step.Action();
+            }
+            catch (Exception ex)
+            {
+                Log.Error(ex, "Session end: {Step} failed", step.Name);
+            }
+        }));
+
+        if (!Task.WaitAll(tasks, _sessionEndTimeout))
+            Log.Warning("Session end: not finished in time: {Steps}", steps.Where((_, i) => !tasks[i].IsCompleted).Select(s => s.Name));
+
+        Log.Information("Session end: done at {Elapsed}", sw.Elapsed);
     }
 
     private readonly Lock _uriActivationLock = new();

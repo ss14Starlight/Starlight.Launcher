@@ -44,7 +44,7 @@ public sealed class JsonFileStore<T> where T : class, new()
     public async Task FlushAsync()
     {
         Interlocked.Exchange(ref _saveCts, null)?.Cancel();
-        await SaveAsync();
+        await SaveAsync().ConfigureAwait(false);
     }
 
     private void ScheduleSave()
@@ -71,7 +71,7 @@ public sealed class JsonFileStore<T> where T : class, new()
         if (_readOnly)
             return;
 
-        await _writeLock.WaitAsync();
+        await _writeLock.WaitAsync().ConfigureAwait(false);
         try
         {
             string json;
@@ -84,7 +84,7 @@ public sealed class JsonFileStore<T> where T : class, new()
                 _dirty = false;
             }
 
-            await AtomicFile.WriteAsync(_path, json);
+            await AtomicFile.WriteAsync(_path, json).ConfigureAwait(false);
         }
         catch (Exception e)
         {

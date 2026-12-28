@@ -57,6 +57,6 @@ public sealed class TrayCoordinator(INativeTray tray, SettingsService settings, 
     private static void QuitApp()
     {
         if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
-            desktop.Shutdown();
+            desktop.TryShutdown();
     }
 }
