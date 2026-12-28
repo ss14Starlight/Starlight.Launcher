@@ -394,7 +394,11 @@ public sealed partial class SettingsService
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Failed to load logins; starting empty");
+            var backup = _loginsPath + $".corrupt-{DateTime.UtcNow:yyyyMMddHHmmss}.bak";
+            File.Move(_loginsPath, backup, true);
+
+            _logger.LogError(ex, "Failed to parse logins. Backed up to {backup}; re-auth required.", backup);
+            LoginsUnrecoverable?.Invoke();
             return [];
         }
     }
