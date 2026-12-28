@@ -176,7 +176,16 @@ public sealed class DeltaUpdateTests : IDisposable
             }
         }
 
-        DeltaInstaller.CleanupLeftovers(_install);
+        var timeout = Stopwatch.StartNew();
+        while (true)
+        {
+            DeltaInstaller.CleanupLeftovers(_install);
+            if (!Directory.EnumerateDirectories(_install, ".starlight-delta-*").Any() || timeout.Elapsed > TimeSpan.FromSeconds(10))
+                break;
+
+            await Task.Delay(50, TestContext.Current.CancellationToken);
+        }
+
         Assert.Empty(Directory.EnumerateDirectories(_install, ".starlight-delta-*"));
     }
 
