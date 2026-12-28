@@ -227,6 +227,8 @@ public class Connector(Updater updater, IEngineManager engineManager, HttpClient
 
             await using var zipFile = new ZipArchive(zipStream, ZipArchiveMode.Read);
 
+            CheckBundleSizes(zipFile);
+
             var metadataJson = zipFile.GetEntry("rt_content_bundle.json");
             if (metadataJson == null)
             {
@@ -305,6 +307,23 @@ public class Connector(Updater updater, IEngineManager engineManager, HttpClient
         // I originally wanted to pass through build info,
         // but then realized I'd need to pipe the entries in the SQLite DB ("AnonymousContentBundle") up and ehhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh.
         await LaunchClientWrap(launch, null, installation, null, null, null, null, true, null, cancel: cancel);
+    }
+
+    private static void CheckBundleSizes(ZipArchive archive)
+    {
+        try
+        {
+            Updater.CheckZipEntrySizes(archive);
+        }
+        catch (UpdateException e)
+        {
+            Log.Error(e, "Content bundle exceeds the unpacked size limits");
+            throw new ConnectException(ConnectionStatus.UpdateError, e);
+        }
+        catch (InvalidDataException e)
+        {
+            throw new ConnectException(ConnectionStatus.CorruptArchive, e);
+        }
     }
 
     /// <summary>
