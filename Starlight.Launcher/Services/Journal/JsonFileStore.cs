@@ -88,6 +88,9 @@ public sealed class JsonFileStore<T> where T : class, new()
         }
         catch (Exception e)
         {
+            lock (_gate)
+                _dirty = true;
+
             Log.Error(e, "Failed to save {Path}", _path);
         }
         finally
