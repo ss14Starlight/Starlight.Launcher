@@ -162,6 +162,8 @@ public sealed class AvaloniaTray : INativeTray
             Spread = -4,
             Color = Color.FromArgb(p.IsDark ? (byte)0x8C : (byte)0x40, 0, 0, 0),
         });
+
+        TrayPopupChrome.Apply(p);
     }
 
     private static Window? GetWindow()

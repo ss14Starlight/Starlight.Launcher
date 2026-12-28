@@ -10,8 +10,9 @@
             <Setter Property="MinWidth" Value="220" />
             <Setter Property="FontFamily" Value="fonts:Inter#Inter, $Default" />
             <Setter Property="FontSize" Value="13" />
-            <!-- Room for the drop shadow inside the transparent popup window. -->
-            <Setter Property="Margin" Value="10" />
+            <!-- Room for the drop shadow inside the transparent popup window. On Windows the popup is opaque, see TrayPopupChrome. -->
+            <Setter Property="Margin" Value="{OnPlatform Default=10, Windows=0, x:TypeArguments=Thickness}" />
+            <Setter Property="CornerRadius" Value="{OnPlatform Default=12, Windows=0, x:TypeArguments=CornerRadius}" />
         </Style>
         <Style Selector="MenuFlyoutPresenter /template/ Border#LayoutRoot">
             <Setter Property="BoxShadow" Value="{DynamicResource SlTrayShadow}" />
