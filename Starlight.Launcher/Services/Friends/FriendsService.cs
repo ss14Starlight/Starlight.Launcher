@@ -24,6 +24,7 @@ public sealed class FriendsService(
     private static readonly TimeSpan _friendsPollInterval = TimeSpan.FromMinutes(3);
 
     private readonly CancellationTokenSource _cts = new();
+    private readonly PresenceConsent _consent = new();
     private CancellationTokenSource? _heartbeatCts;
     private HashSet<Guid>? _knownIncoming;
     private HashSet<Guid> _knownIdle = [];
@@ -45,6 +46,9 @@ public sealed class FriendsService(
 
     public async Task<FriendsResult> GetAsync(CancellationToken cancel = default)
     {
+        var userId = logins.ActiveAccount?.LoginInfo.UserId;
+        var version = _consent.Version;
+
         var (status, response) = await SendAsync(HttpMethod.Get, "api/friends", null, cancel);
         if (status != FriendsStatus.Loaded || response is null)
             return new FriendsResult(status);
@@ -52,6 +56,10 @@ public sealed class FriendsService(
         using (response)
         {
             var list = await response.Content.ReadFromJsonAsync<FriendsList>(cancel);
+
+            if (list is not null && response.IsSuccessStatusCode && userId is { } id && logins.ActiveAccount?.LoginInfo.UserId == id)
+                _consent.SetFetched(id, list.SharePresence, version);
+
             return list is null ? new FriendsResult(FriendsStatus.Unavailable) : new FriendsResult(FriendsStatus.Loaded, list);
         }
     }
@@ -67,9 +75,19 @@ public sealed class FriendsService(
 
     public async Task<FriendActionResult> SetSharePresenceAsync(bool share, CancellationToken cancel = default)
     {
+        var userId = logins.ActiveAccount?.LoginInfo.UserId;
         var result = await ActionAsync(HttpMethod.Put, "api/friends/settings", new { sharePresence = share }, cancel, requireSuccess: true);
-        if (result.Status == FriendsStatus.Loaded && share && journal.ActiveSession is { } session)
+        if (result.Status != FriendsStatus.Loaded || userId is not { } id)
+            return result;
+
+        _consent.Set(id, share);
+
+        if (journal.ActiveSession is { } session)
+        {
             OnActiveSessionChanged(session);
+            if (!share)
+                _ = Task.Run(() => SendQuietlyAsync(HttpMethod.Delete, "api/friends/presence", null, CancellationToken.None), CancellationToken.None);
+        }
 
         return result;
     }
@@ -186,8 +204,11 @@ public sealed class FriendsService(
         using var timer = new PeriodicTimer(_heartbeatInterval);
         do
         {
-            var name = journal.ActiveSession?.ServerName;
-            await SendQuietlyAsync(HttpMethod.Post, "api/friends/presence", new { address, serverName = name }, cancel);
+            if (await CanSharePresenceAsync(cancel))
+            {
+                var name = journal.ActiveSession?.ServerName;
+                await SendQuietlyAsync(HttpMethod.Post, "api/friends/presence", new { address, serverName = name }, cancel);
+            }
 
             try
             {
@@ -199,6 +220,30 @@ public sealed class FriendsService(
                 return;
             }
         } while (true);
+    }
+
+    private async Task<bool> CanSharePresenceAsync(CancellationToken cancel)
+    {
+        if (logins.ActiveAccount is not { } account)
+            return false;
+
+        if (_consent.Get(account.LoginInfo.UserId) is { } known)
+            return known;
+
+        try
+        {
+            _ = await GetAsync(cancel);
+        }
+        catch (OperationCanceledException) when (cancel.IsCancellationRequested)
+        {
+            return false;
+        }
+        catch (Exception e)
+        {
+            Log.Debug(e, "Can't check whether presence is shared");
+        }
+
+        return logins.ActiveAccount is { } current && _consent.Get(current.LoginInfo.UserId) == true;
     }
 
     private async Task SendQuietlyAsync(HttpMethod method, string path, object? body, CancellationToken cancel)
