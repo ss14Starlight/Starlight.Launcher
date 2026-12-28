@@ -382,7 +382,7 @@ public record AppSettings
     #region Journal
 
     /// <summary>
-    /// Poll favorite servers in the background and remember their player counts for the activity heatmap.
+    /// Download shared server activity and poll favorite servers in the background for the activity heatmap.
     /// </summary>
     public bool TrackServerActivity { get; init; } = true;
 

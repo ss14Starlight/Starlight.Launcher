@@ -10,6 +10,7 @@ activity-heatmap-peak = Picco: { $day } { $hour }:00, ~{ $players } giocatori
 activity-heatmap-cell = { $day } { $hour }:00 - ~{ $players } giocatori
 activity-heatmap-cell-empty = { $day } { $hour }:00 - ancora nessun dato
 activity-heatmap-hint = Raccolto dal launcher mentre è aperto, per i server preferiti ({ $samples } campioni).
+activity-heatmap-hint-shared = Raccolto da Starlight dall'elenco pubblico dei server nelle ultime otto settimane ({ $samples } campioni).
 server-note-title = La mia nota
 server-note-placeholder = La vedi solo tu. Buon RP, admin tossici, il nome del tuo agente di sicurezza...
 server-note-rating-tooltip = La tua valutazione

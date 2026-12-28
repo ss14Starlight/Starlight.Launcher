@@ -26,8 +26,16 @@ public sealed partial class Bridge : IBridge
 
     public event Action? ServerActivityChanged
     {
-        add => _journal.ActivityChanged += value;
-        remove => _journal.ActivityChanged -= value;
+        add
+        {
+            _journal.ActivityChanged += value;
+            _sharedActivity.Changed += value;
+        }
+        remove
+        {
+            _journal.ActivityChanged -= value;
+            _sharedActivity.Changed -= value;
+        }
     }
 
     public event Action? PlayHistoryChanged
@@ -62,7 +70,7 @@ public sealed partial class Bridge : IBridge
 
     public void LeaveServerQueue(string address) => _ = _monitor.Queue.Leave(address);
 
-    public ServerActivity? GetServerActivity(string address) => _journal.GetActivity(address);
+    public ServerActivity? GetServerActivity(string address) => _sharedActivity.Choose(address, _journal.GetActivity(address));
 
     public List<PlaySession> GetPlaySessions() => _journal.GetSessions();
 

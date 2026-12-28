@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Starlight.Launcher.UI.Models.Journal;
 
 public sealed class ServerActivity
@@ -11,6 +13,9 @@ public sealed class ServerActivity
     public int[] Samples { get; set; } = new int[Buckets];
 
     public DateTime LastSampleUtc { get; set; }
+
+    [JsonIgnore]
+    public bool Shared { get; init; }
 
     public static int BucketOf(DayOfWeek day, int hour) => ((int)day * 24) + hour;
 
@@ -33,5 +38,9 @@ public sealed class ServerActivity
         return bucket < Samples.Length && Samples[bucket] > 0 ? PlayerSums[bucket] / Samples[bucket] : null;
     }
 
+    [JsonIgnore]
     public int TotalSamples => Samples.Sum();
+
+    [JsonIgnore]
+    public int KnownHours => Samples.Count(x => x > 0);
 }

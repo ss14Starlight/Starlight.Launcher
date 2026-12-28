@@ -10,6 +10,7 @@ activity-heatmap-peak = Busiest: { $day } { $hour }:00, ~{ $players } players
 activity-heatmap-cell = { $day } { $hour }:00 - ~{ $players } players
 activity-heatmap-cell-empty = { $day } { $hour }:00 - no data yet
 activity-heatmap-hint = Collected by the launcher while it runs, for favorite servers ({ $samples } samples).
+activity-heatmap-hint-shared = Collected by Starlight from the public server list over the last eight weeks ({ $samples } samples).
 server-note-title = My note
 server-note-placeholder = Only you see this. Good RP, toxic admins, your security officer's name...
 server-note-rating-tooltip = Your rating

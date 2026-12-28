@@ -10,6 +10,7 @@ activity-heatmap-peak = Пик: { $day } { $hour }:00, ~{ $players } игрок�
 activity-heatmap-cell = { $day } { $hour }:00 - ~{ $players } игроков
 activity-heatmap-cell-empty = { $day } { $hour }:00 - данных пока нет
 activity-heatmap-hint = Собирается лаунчером, пока он запущен, для избранных серверов (замеров: { $samples }).
+activity-heatmap-hint-shared = Собирается Starlight из публичного списка серверов за последние восемь недель (замеров: { $samples }).
 server-note-title = Моя заметка
 server-note-placeholder = Видна только вам. Хороший РП, токсичная админка, имя вашего СБшника...
 server-note-rating-tooltip = Ваша оценка

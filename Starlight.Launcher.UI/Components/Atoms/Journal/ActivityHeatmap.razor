@@ -30,6 +30,6 @@
                 }
             }
         </div>
-        <span class="heatmap__hint">@L.GetString("activity-heatmap-hint", ("samples", activity.TotalSamples))</span>
+        <span class="heatmap__hint">@L.GetString(activity.Shared ? "activity-heatmap-hint-shared" : "activity-heatmap-hint", ("samples", activity.TotalSamples))</span>
     </div>
 }

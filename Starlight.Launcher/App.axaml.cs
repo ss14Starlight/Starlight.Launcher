@@ -84,6 +84,7 @@ public class App : Application
             Services.GetRequiredService<ServerMonitor>().Start();
             Services.GetRequiredService<FriendsService>().Start();
             Services.GetRequiredService<JournalSyncService>().Start();
+            Services.GetRequiredService<SharedActivityService>().Start();
             Services.GetRequiredService<ContentPreloader>().Start();
             Services.GetRequiredService<GameDataGuard>().Start();
 
@@ -170,7 +171,9 @@ public class App : Application
                         Services.GetRequiredService<ContentPreloader>().Stop();
                         var sync = Services.GetRequiredService<JournalSyncService>();
                         sync.Stop();
-                        return Task.WhenAll(Services.GetRequiredService<JournalService>().FlushAsync(), sync.FlushAsync());
+                        var activity = Services.GetRequiredService<SharedActivityService>();
+                        activity.Stop();
+                        return Task.WhenAll(Services.GetRequiredService<JournalService>().FlushAsync(), sync.FlushAsync(), activity.FlushAsync());
                     }, TimeSpan.FromSeconds(5));
 
                     await Step("trusted files flush", Services.GetRequiredService<GameDataGuard>().FlushAsync, TimeSpan.FromSeconds(5));
@@ -338,6 +341,7 @@ public class App : Application
         _ = services.AddSingleton<ServerMonitor>();
         _ = services.AddSingleton<FriendsService>();
         _ = services.AddSingleton<JournalSyncService>();
+        _ = services.AddSingleton<SharedActivityService>();
         _ = services.AddSingleton<MeteredConnection>();
         _ = services.AddSingleton<ContentPreloader>();
         _ = services.AddSingleton<ReplaysService>();
