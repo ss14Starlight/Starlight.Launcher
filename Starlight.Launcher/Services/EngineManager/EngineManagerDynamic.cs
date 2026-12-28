@@ -420,7 +420,7 @@ public sealed partial class EngineManagerDynamic : IEngineManager
         var installedModule = new InstalledEngineModule(moduleName, moduleVersion);
         if (_settings.GetModules().Contains(installedModule))
         {
-            if (Directory.Exists(moduleVersionDiskPath) && Directory.EnumerateFileSystemEntries(moduleVersionDiskPath).Any())
+            if (HasFiles(moduleVersionDiskPath))
             {
                 Log.Debug("Already have module installed!");
                 return false;

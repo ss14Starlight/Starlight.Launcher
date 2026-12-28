@@ -351,10 +351,11 @@ settings-menu-verify-content-failed = Не удалось проверить к�
 settings-menu-verify-content-cancelled = Проверка контента отменена.
 
 settings-menu-verify-engines-option = Проверить и починить движки
-settings-menu-verify-engines-option-description = Сверяет загруженные движки и модули с их хешами и удаляет повреждённые. Они будут скачаны заново при следующем подключении. Модули, установленные старыми версиями лаунчера, проверить нельзя, поэтому они тоже удаляются.
+settings-menu-verify-engines-option-description = Сверяет загруженные движки и модули с их хешами и удаляет повреждённые. Они будут скачаны заново при следующем подключении. Модули, установленные старыми версиями лаунчера, проверить нельзя, поэтому они остаются без изменений.
 settings-menu-verify-engines-button = Проверить
 settings-menu-verify-engines-ok = Проблем не найдено. Проверено движков: { $engines }, модулей: { $modules }.
 settings-menu-verify-engines-repaired = Исправлено. Будут скачаны заново при следующем подключении: движков - { $engines }, модулей - { $modules }. Удалено лишнего: { $leftovers }.
+settings-menu-verify-engines-unverified = Модулей без хешей, оставлено без проверки: { $modules }.
 settings-menu-verify-engines-failed = Не удалось проверить движки. Подробности в логах лаунчера.
 settings-menu-verify-engines-cancelled = Проверка движков отменена.
 

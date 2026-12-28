@@ -36,15 +36,24 @@ public sealed partial class EngineManagerDynamic
 
         var modules = _settings.GetModules();
         var removedModules = 0;
+        var unverifiedModules = 0;
         foreach (var module in modules)
         {
             cancel.ThrowIfCancellationRequested();
 
             GetModulePaths(module.Name, module.Version, out _, out var path);
+
+            if (!File.Exists(path + ModuleHashesSuffix) && HasFiles(path))
+            {
+                Log.Information("Module {Name} {Version} was installed without file hashes, keeping it unverified", module.Name, module.Version);
+                unverifiedModules++;
+                continue;
+            }
+
             if (await IsModuleValid(module, path, cancel))
                 continue;
 
-            Log.Warning("Module {Name} {Version} is damaged or can't be verified, removing it", module.Name, module.Version);
+            Log.Warning("Module {Name} {Version} is damaged, removing it", module.Name, module.Version);
             _settings.RemoveInstalledModule(module);
             _ = TryDelete(path);
             _ = TryDelete(path + ModuleHashesSuffix);
@@ -56,14 +65,15 @@ public sealed partial class EngineManagerDynamic
         var result = new EngineRepairResult(
             DataResetResult.Success,
             CheckedEngines: engines.Count,
-            CheckedModules: modules.Count,
+            CheckedModules: modules.Count - unverifiedModules,
             RemovedEngines: removedEngines,
             RemovedModules: removedModules,
-            RemovedLeftovers: RemoveLeftovers());
+            RemovedLeftovers: RemoveLeftovers(),
+            UnverifiedModules: unverifiedModules);
 
         Log.Information(
-            "Engine check done: {Engines} engines and {Modules} modules checked, {RemovedEngines} engines, {RemovedModules} modules and {Leftovers} leftovers removed",
-            result.CheckedEngines, result.CheckedModules, result.RemovedEngines, result.RemovedModules, result.RemovedLeftovers);
+            "Engine check done: {Engines} engines and {Modules} modules checked, {UnverifiedModules} modules without hashes skipped, {RemovedEngines} engines, {RemovedModules} modules and {Leftovers} leftovers removed",
+            result.CheckedEngines, result.CheckedModules, result.UnverifiedModules, result.RemovedEngines, result.RemovedModules, result.RemovedLeftovers);
 
         return result;
     }
@@ -92,14 +102,8 @@ public sealed partial class EngineManagerDynamic
     {
         try
         {
-            var hashesPath = directory + ModuleHashesSuffix;
-            if (!File.Exists(hashesPath))
-            {
-                Log.Information("Module {Name} {Version} was installed without file hashes", module.Name, module.Version);
-                return false;
-            }
-
-            var hashes = JsonSerializer.Deserialize<Dictionary<string, string>>(await File.ReadAllBytesAsync(hashesPath, cancel));
+            var hashes = JsonSerializer.Deserialize<Dictionary<string, string>>(
+                await File.ReadAllBytesAsync(directory + ModuleHashesSuffix, cancel));
             if (hashes is not { Count: > 0 })
                 return false;
 
@@ -121,6 +125,9 @@ public sealed partial class EngineManagerDynamic
             return false;
         }
     }
+
+    private static bool HasFiles(string directory)
+        => Directory.Exists(directory) && Directory.EnumerateFileSystemEntries(directory).Any();
 
     private static async Task SaveModuleHashes(string directory, CancellationToken cancel)
     {

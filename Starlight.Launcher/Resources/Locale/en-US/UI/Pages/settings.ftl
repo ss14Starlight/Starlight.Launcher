@@ -351,10 +351,11 @@ settings-menu-verify-content-failed = Couldn't verify the content. See the launc
 settings-menu-verify-content-cancelled = Content check cancelled.
 
 settings-menu-verify-engines-option = Verify and Repair Engines
-settings-menu-verify-engines-option-description = Checks downloaded engines and modules against their hashes and removes broken ones. They will be downloaded again on the next join. Modules installed by older launcher versions can't be checked, so they are removed too.
+settings-menu-verify-engines-option-description = Checks downloaded engines and modules against their hashes and removes broken ones. They will be downloaded again on the next join. Modules installed by older launcher versions can't be checked, so they are left as is.
 settings-menu-verify-engines-button = Verify
 settings-menu-verify-engines-ok = No problems found. Engines checked: { $engines }, modules: { $modules }.
 settings-menu-verify-engines-repaired = Repaired. Will be downloaded again on the next join: engines - { $engines }, modules - { $modules }. Leftovers cleaned up: { $leftovers }.
+settings-menu-verify-engines-unverified = Modules without hashes, left unchecked: { $modules }.
 settings-menu-verify-engines-failed = Couldn't verify the engines. See the launcher logs for details.
 settings-menu-verify-engines-cancelled = Engine check cancelled.
 

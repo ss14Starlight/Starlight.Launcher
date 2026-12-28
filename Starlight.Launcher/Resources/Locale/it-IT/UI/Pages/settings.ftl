@@ -351,10 +351,11 @@ settings-menu-verify-content-failed = Impossibile verificare i contenuti. Vedi i
 settings-menu-verify-content-cancelled = Verifica dei contenuti annullata.
 
 settings-menu-verify-engines-option = Verifica e ripara motori
-settings-menu-verify-engines-option-description = Controlla i motori e i moduli scaricati con i loro hash e rimuove quelli danneggiati. Verranno riscaricati al prossimo accesso. I moduli installati da versioni precedenti del launcher non possono essere verificati, quindi vengono rimossi anch'essi.
+settings-menu-verify-engines-option-description = Controlla i motori e i moduli scaricati con i loro hash e rimuove quelli danneggiati. Verranno riscaricati al prossimo accesso. I moduli installati da versioni precedenti del launcher non possono essere verificati, quindi vengono lasciati invariati.
 settings-menu-verify-engines-button = Verifica
 settings-menu-verify-engines-ok = Nessun problema trovato. Motori controllati: { $engines }, moduli: { $modules }.
 settings-menu-verify-engines-repaired = Riparato. Da riscaricare al prossimo accesso: motori - { $engines }, moduli - { $modules }. Elementi superflui rimossi: { $leftovers }.
+settings-menu-verify-engines-unverified = Moduli senza hash, lasciati senza verifica: { $modules }.
 settings-menu-verify-engines-failed = Impossibile verificare i motori. Vedi i log del launcher per i dettagli.
 settings-menu-verify-engines-cancelled = Verifica dei motori annullata.
 

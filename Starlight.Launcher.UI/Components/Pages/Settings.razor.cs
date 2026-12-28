@@ -125,6 +125,9 @@ public partial class Settings : SettingsPageBase
                 ("modules", result.CheckedModules)), Severity.Success),
         };
 
+        if (result.UnverifiedModules > 0)
+            message = $"{message} {L.GetString("settings-menu-verify-engines-unverified", ("modules", result.UnverifiedModules))}";
+
         _ = _snackbar.Add(message, severity);
         await RefreshStorageUsage();
     }

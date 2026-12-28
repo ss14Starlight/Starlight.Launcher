@@ -121,7 +121,7 @@ public sealed class EngineVerifyTests : IAsyncLifetime
     [Theory]
     [InlineData("corrupt")]
     [InlineData("missing")]
-    [InlineData("no hashes")]
+    [InlineData("no hashes and no files")]
     [InlineData("broken hashes")]
     public async Task BadModule_IsRemoved_AndInstalledAgain(string problem)
     {
@@ -134,8 +134,9 @@ public sealed class EngineVerifyTests : IAsyncLifetime
             case "missing":
                 File.Delete(file);
                 break;
-            case "no hashes":
+            case "no hashes and no files":
                 File.Delete(_hashesPath);
+                Directory.Delete(_modulePath, true);
                 break;
             case "broken hashes":
                 await File.WriteAllTextAsync(_hashesPath, "{", TestContext.Current.CancellationToken);
@@ -152,6 +153,20 @@ public sealed class EngineVerifyTests : IAsyncLifetime
 
         Assert.True(await InstallModule());
         Assert.False((await Verify()).FoundProblems);
+    }
+
+    [Fact]
+    public async Task ModuleWithoutHashes_IsKept_AsUnverified()
+    {
+        File.Delete(_hashesPath);
+
+        var expected = new EngineRepairResult(DataResetResult.Success, CheckedEngines: 1, UnverifiedModules: 1);
+
+        Assert.Equal(expected, await Verify());
+        Assert.Equal(expected, await Verify());
+        _ = Assert.Single(_settings.GetModules());
+        Assert.True(File.Exists(Path.Combine(_modulePath, "locales", "en.pak")));
+        Assert.False(File.Exists(_hashesPath));
     }
 
     [Fact]
@@ -173,7 +188,7 @@ public sealed class EngineVerifyTests : IAsyncLifetime
     [Fact]
     public async Task Cancellation_RemovesNothing()
     {
-        File.Delete(_hashesPath);
+        await File.WriteAllTextAsync(_hashesPath, "{", TestContext.Current.CancellationToken);
         using var cts = new CancellationTokenSource();
         await cts.CancelAsync();
 
