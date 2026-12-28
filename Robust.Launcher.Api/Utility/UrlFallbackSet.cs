@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Immutable;
+using System.IO;
 using System.Linq;
+using System.Net;
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Threading;
@@ -72,10 +74,11 @@ public sealed class UrlFallbackSet
         CancellationToken cancel = default)
     {
         var order = GetAttemptOrder();
+        var gate = new SendGate();
 
         var (response, attempt) = await HappyEyeballsHttp.ParallelTask(
             Urls.Length,
-            (i, token) => AttemptConnection(httpClient, builder(Urls[order[i]]), token),
+            (i, token) => AttemptConnection(httpClient, builder(Urls[order[i]]), gate, i, token),
             AttemptDelay,
             cancel)
             .ConfigureAwait(false);
@@ -88,8 +91,19 @@ public sealed class UrlFallbackSet
         return response;
     }
 
-    private static async Task<HttpResponseMessage> AttemptConnection(HttpClient httpClient, HttpRequestMessage message, CancellationToken cancel)
+    private static async Task<HttpResponseMessage> AttemptConnection(
+        HttpClient httpClient,
+        HttpRequestMessage message,
+        SendGate gate,
+        int attempt,
+        CancellationToken cancel)
     {
+        if (message.Method != HttpMethod.Get && message.Method != HttpMethod.Head)
+        {
+            gate.ThrowIfTaken(attempt);
+            message.Content = new GatedContent(message.Content ?? new ByteArrayContent([]), gate, attempt);
+        }
+
         var response = await httpClient.SendAsync(message, HttpCompletionOption.ResponseHeadersRead, cancel).ConfigureAwait(false);
 
         try
@@ -104,6 +118,64 @@ public sealed class UrlFallbackSet
         }
 
         return response;
+    }
+
+    private sealed class SendGate
+    {
+        private const int Free = -1;
+
+        private int _owner = Free;
+
+        public void ThrowIfTaken(int attempt)
+        {
+            var owner = Volatile.Read(ref _owner);
+            if (owner != Free && owner != attempt)
+                throw AlreadySent();
+        }
+
+        public void Enter(int attempt)
+        {
+            var owner = Interlocked.CompareExchange(ref _owner, attempt, Free);
+            if (owner != Free && owner != attempt)
+                throw AlreadySent();
+        }
+
+        private static HttpRequestException AlreadySent() => new("Request was already sent through another route");
+    }
+
+    private sealed class GatedContent : HttpContent
+    {
+        private readonly HttpContent _inner;
+        private readonly SendGate _gate;
+        private readonly int _attempt;
+
+        public GatedContent(HttpContent inner, SendGate gate, int attempt)
+        {
+            _inner = inner;
+            _gate = gate;
+            _attempt = attempt;
+
+            foreach (var (name, values) in inner.Headers)
+                _ = Headers.TryAddWithoutValidation(name, values);
+        }
+
+        protected override Task SerializeToStreamAsync(Stream stream, TransportContext? context)
+            => SerializeToStreamAsync(stream, context, CancellationToken.None);
+
+        protected override async Task SerializeToStreamAsync(
+            Stream stream,
+            TransportContext? context,
+            CancellationToken cancellationToken)
+        {
+            _gate.Enter(_attempt);
+            await _inner.CopyToAsync(stream, context, cancellationToken).ConfigureAwait(false);
+        }
+
+        protected override bool TryComputeLength(out long length)
+        {
+            length = _inner.Headers.ContentLength ?? 0;
+            return _inner.Headers.ContentLength != null;
+        }
     }
 
     private int[] GetAttemptOrder()
