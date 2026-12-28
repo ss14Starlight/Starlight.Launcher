@@ -42,6 +42,9 @@ public partial class Home : LocalizedComponentBase
         _bridge.FavoritesChanged -= HandleFavorites;
         _bridge.ServersChanged -= OnServersChanged;
         _bridge.StatusChanged -= OnStatusChanged;
+        foreach (var server in _favoriteServers ?? Enumerable.Empty<ServerStatusData>())
+            server.Changed -= OnServerDataChanged;
+
         _disposeCts.Cancel();
         _disposeCts.Dispose();
         _reorder?.Dispose();
@@ -61,7 +64,12 @@ public partial class Home : LocalizedComponentBase
     protected override async Task OnInitializedAsync()
     {
         _reorderLocked = _bridge.GetSettings().FavoritesReorderLocked;
-        UpdateFavorites(await _bridge.GetFavoritesAsync());
+        var favorites = await _bridge.GetFavoritesAsync();
+
+        if (_disposed)
+            return;
+
+        UpdateFavorites(favorites);
         _bridge.FavoritesChanged += HandleFavorites;
         _bridge.ServersChanged += OnServersChanged;
         _bridge.StatusChanged += OnStatusChanged;
@@ -79,6 +87,9 @@ public partial class Home : LocalizedComponentBase
             await InvokeAsync(() =>
             {
                 _ = Interlocked.Exchange(ref _rebuildScheduled, 0);
+                if (_disposed)
+                    return;
+
                 UpdateFavorites(_bridge.GetFavorites());
                 StateHasChanged();
             });
@@ -145,7 +156,11 @@ public partial class Home : LocalizedComponentBase
         {
             await InvokeAsync(async () =>
             {
-                UpdateFavorites(await _bridge.GetFavoritesAsync());
+                var favorites = await _bridge.GetFavoritesAsync();
+                if (_disposed)
+                    return;
+
+                UpdateFavorites(favorites);
                 StateHasChanged();
             });
         }
