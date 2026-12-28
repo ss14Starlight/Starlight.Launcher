@@ -305,6 +305,9 @@ public partial class LauncherUpdater(SettingsService settings, HttpClient httpCl
         {
             var blake2b = await DownloadAndVerify(asset, path, ct);
             VerifySignature(asset, publicKey, signature, blake2b);
+            if (OperatingSystem.IsWindows())
+                await File.WriteAllTextAsync(path + SignatureExtension, signature, ct);
+
             _verifiedDownload = (path, asset.Sha256);
         }
         catch
@@ -470,16 +473,11 @@ public partial class LauncherUpdater(SettingsService settings, HttpClient httpCl
     /// <summary>
     /// Starts the update and asks the app to exit so files aren't locked during install.
     /// </summary>
-    public void RunInstallerAndExit(string downloadedPath, string installDir)
+    public async Task RunInstallerAndExit(string downloadedPath, string installDir)
     {
         if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
         {
-            _ = Process.Start(new ProcessStartInfo
-            {
-                FileName = downloadedPath,
-                UseShellExecute = true
-            });
-            Environment.Exit(0);
+            await RunWindowsInstaller(downloadedPath);
             return;
         }
 

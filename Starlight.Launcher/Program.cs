@@ -29,7 +29,7 @@ internal static class Program
         if (args is [LauncherUpdater.RecoverDeltaArgument])
             return LauncherUpdater.RunRecoverDelta();
 
-        return args is not [LauncherUpdater.ApplyDeltaArgument, _] && LauncherUpdater.RecoverInterruptedDelta(args)
+        return args is not [LauncherUpdater.ApplyDeltaArgument or LauncherUpdater.RunInstallerArgument, _] && LauncherUpdater.RecoverInterruptedDelta(args)
             ? 0
             : Run(args);
     }
@@ -41,6 +41,9 @@ internal static class Program
 
         if (args is [LauncherUpdater.ApplyDeltaArgument, var deltaDir])
             return LauncherUpdater.RunApplyDelta(deltaDir);
+
+        if (args is [LauncherUpdater.RunInstallerArgument, var installerPath])
+            return LauncherUpdater.RunVerifiedInstaller(installerPath);
 
         PinBundledSkia();
 

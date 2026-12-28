@@ -34,9 +34,9 @@ public sealed partial class Bridge : IBridge
         if (LauncherUpdater.IsDelta(downloadedPath))
             await _launcherUpdater.ApplyDeltaAndRestart(downloadedPath);
         else if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows) || RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
-            _launcherUpdater.RunInstallerAndExit(downloadedPath, AppContext.BaseDirectory);
+            await _launcherUpdater.RunInstallerAndExit(downloadedPath, AppContext.BaseDirectory);
         else
-            _launcherUpdater.RunInstallerAndExit(downloadedPath, LauncherUpdater.GetMacAppBundleRoot(AppContext.BaseDirectory));
+            await _launcherUpdater.RunInstallerAndExit(downloadedPath, LauncherUpdater.GetMacAppBundleRoot(AppContext.BaseDirectory));
     }
 
     private async Task FlushUserDataAsync()
