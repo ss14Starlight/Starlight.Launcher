@@ -106,6 +106,29 @@ public partial class Settings : SettingsPageBase
             await RefreshStorageUsage();
     }
 
+    private async Task OnVerifyEngines(CancellationToken cancel)
+    {
+        var result = await Bridge.VerifyEnginesAsync(cancel);
+
+        var (message, severity) = result switch
+        {
+            { Status: DataResetResult.Cancelled } => (L["settings-menu-verify-engines-cancelled"], Severity.Info),
+            { Status: DataResetResult.Busy } => (L["settings-menu-clear-busy"], Severity.Warning),
+            { Status: DataResetResult.ClientRunning } => (L["settings-menu-clear-client-running"], Severity.Warning),
+            { Status: not DataResetResult.Success } => (L["settings-menu-verify-engines-failed"], Severity.Error),
+            { FoundProblems: true } => (L.GetString("settings-menu-verify-engines-repaired",
+                ("engines", result.RemovedEngines),
+                ("modules", result.RemovedModules),
+                ("leftovers", result.RemovedLeftovers)), Severity.Warning),
+            _ => (L.GetString("settings-menu-verify-engines-ok",
+                ("engines", result.CheckedEngines),
+                ("modules", result.CheckedModules)), Severity.Success),
+        };
+
+        _ = _snackbar.Add(message, severity);
+        await RefreshStorageUsage();
+    }
+
     private async Task OnCompactContent(CancellationToken cancel)
     {
         var result = await Bridge.CompactContentAsync(cancel);

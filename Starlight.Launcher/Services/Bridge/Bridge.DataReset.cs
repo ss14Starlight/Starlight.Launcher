@@ -77,6 +77,37 @@ public sealed partial class Bridge : IBridge
         }
     }
 
+    public async Task<EngineRepairResult> VerifyEnginesAsync(CancellationToken cancel = default)
+    {
+        try
+        {
+            var (ran, result) = await _updater.TryRunExclusiveAsync(async c =>
+            {
+                var clientRunning = await Task.Run(() =>
+                {
+                    using var con = _content.GetSqliteConnection(c);
+                    return ContentManager.GetRunningClientVersions(con).Count > 0;
+                }, c);
+
+                return clientRunning
+                    ? new EngineRepairResult(DataResetResult.ClientRunning)
+                    : await _engineManager.VerifyAndRepairAsync(c);
+            }, cancel);
+
+            return ran ? result : new EngineRepairResult(DataResetResult.Busy);
+        }
+        catch (OperationCanceledException)
+        {
+            Log.Information("Engine check was cancelled");
+            return new EngineRepairResult(DataResetResult.Cancelled);
+        }
+        catch (Exception e)
+        {
+            Log.Error(e, "Failed to verify engines");
+            return new EngineRepairResult(DataResetResult.Failed);
+        }
+    }
+
     public async Task<ContentCompactionResult> CompactContentAsync(CancellationToken cancel = default)
     {
         try

@@ -10,6 +10,8 @@ public partial interface IBridge
 
     Task<ContentRepairResult> VerifyContentAsync(CancellationToken cancel = default);
 
+    Task<EngineRepairResult> VerifyEnginesAsync(CancellationToken cancel = default);
+
     Task<ContentCompactionResult> CompactContentAsync(CancellationToken cancel = default);
 
     Task<StorageUsage> GetStorageUsageAsync();

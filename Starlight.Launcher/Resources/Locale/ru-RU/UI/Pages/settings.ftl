@@ -51,6 +51,9 @@ settings-menu-logs-combine-streams-option-description = Записывает п�
 settings-menu-log-retain-amount-option = Количество хранимых логов
 settings-menu-log-retain-amount-option-description = Определяет, сколько файлов логов хранить.
 
+settings-menu-log-max-size-option = Лимит размера логов (МБ)
+settings-menu-log-max-size-option-description = Сколько места на диске могут занимать все логи клиента. При превышении удаляются самые старые записи. 0 - без ограничения.
+
 settings-menu-update-option = Проверить обновления
 settings-menu-update-latest = У вас уже последняя версия.
 settings-menu-update-found = Доступна версия { $latest }!
@@ -346,6 +349,14 @@ settings-menu-verify-content-repaired = Исправлено: удалено п�
 settings-menu-verify-content-rebuilt = База контента была повреждена и создана заново. Контент серверов будет скачан заново при следующем подключении.
 settings-menu-verify-content-failed = Не удалось проверить контент. Подробности в логах лаунчера.
 settings-menu-verify-content-cancelled = Проверка контента отменена.
+
+settings-menu-verify-engines-option = Проверить и починить движки
+settings-menu-verify-engines-option-description = Сверяет загруженные движки и модули с их хешами и удаляет повреждённые. Они будут скачаны заново при следующем подключении. Модули, установленные старыми версиями лаунчера, проверить нельзя, поэтому они тоже удаляются.
+settings-menu-verify-engines-button = Проверить
+settings-menu-verify-engines-ok = Проблем не найдено. Проверено движков: { $engines }, модулей: { $modules }.
+settings-menu-verify-engines-repaired = Исправлено. Будут скачаны заново при следующем подключении: движков - { $engines }, модулей - { $modules }. Удалено лишнего: { $leftovers }.
+settings-menu-verify-engines-failed = Не удалось проверить движки. Подробности в логах лаунчера.
+settings-menu-verify-engines-cancelled = Проверка движков отменена.
 
 settings-menu-compact-content-option = Сжать базу
 settings-menu-compact-content-option-description = Возвращает диску место, оставшееся в базе контента от удалённых файлов. Загруженный контент сохранится. Освободится: { $size }.

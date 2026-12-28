@@ -51,6 +51,9 @@ settings-menu-logs-combine-streams-option-description = Unisce i flussi stdout e
 settings-menu-log-retain-amount-option = Numero di log da conservare
 settings-menu-log-retain-amount-option-description = Determina quanti file di log conservare.
 
+settings-menu-log-max-size-option = Limite dimensione log (MB)
+settings-menu-log-max-size-option-description = Quanto spazio su disco possono occupare in totale i log del client. Se superato, le voci più vecchie vengono eliminate. 0 significa nessun limite.
+
 settings-menu-update-option = Controlla aggiornamenti
 settings-menu-update-latest = Hai già l'ultima versione.
 settings-menu-update-found = La versione { $latest } è disponibile!
@@ -346,6 +349,14 @@ settings-menu-verify-content-repaired = Riparato: file danneggiati rimossi: { $c
 settings-menu-verify-content-rebuilt = Il database dei contenuti era danneggiato ed è stato ricreato. I contenuti dei server verranno riscaricati al prossimo accesso.
 settings-menu-verify-content-failed = Impossibile verificare i contenuti. Vedi i log del launcher per i dettagli.
 settings-menu-verify-content-cancelled = Verifica dei contenuti annullata.
+
+settings-menu-verify-engines-option = Verifica e ripara motori
+settings-menu-verify-engines-option-description = Controlla i motori e i moduli scaricati con i loro hash e rimuove quelli danneggiati. Verranno riscaricati al prossimo accesso. I moduli installati da versioni precedenti del launcher non possono essere verificati, quindi vengono rimossi anch'essi.
+settings-menu-verify-engines-button = Verifica
+settings-menu-verify-engines-ok = Nessun problema trovato. Motori controllati: { $engines }, moduli: { $modules }.
+settings-menu-verify-engines-repaired = Riparato. Da riscaricare al prossimo accesso: motori - { $engines }, moduli - { $modules }. Elementi superflui rimossi: { $leftovers }.
+settings-menu-verify-engines-failed = Impossibile verificare i motori. Vedi i log del launcher per i dettagli.
+settings-menu-verify-engines-cancelled = Verifica dei motori annullata.
 
 settings-menu-compact-content-option = Compatta database
 settings-menu-compact-content-option-description = Restituisce al disco lo spazio lasciato nel database dei contenuti dai file eliminati. I contenuti scaricati vengono conservati. Spazio che verrà liberato: { $size }.

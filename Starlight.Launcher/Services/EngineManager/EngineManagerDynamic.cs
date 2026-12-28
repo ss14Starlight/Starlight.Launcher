@@ -462,6 +462,8 @@ public sealed partial class EngineManagerDynamic : IEngineManager
 
                 ExtractModule(moduleName, moduleVersionDiskPath, tempFile);
             }, cancel);
+
+            await Task.Run(() => SaveModuleHashes(moduleVersionDiskPath, cancel), cancel);
         }
 
         _settings.AddInstalledModule(installedModule);
@@ -781,6 +783,8 @@ public sealed partial class EngineManagerDynamic : IEngineManager
                 {
                     if (Directory.Exists(path))
                         Directory.Delete(path, true);
+
+                    _ = TryDelete(path + ModuleHashesSuffix);
                 }, CancellationToken.None);
             }
             catch (Exception e)

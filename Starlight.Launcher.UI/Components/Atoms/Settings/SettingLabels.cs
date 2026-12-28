@@ -36,6 +36,7 @@ public static class SettingLabels
         [nameof(AppSettings.ClientLogSplitMode)] = "settings-menu-logs-split-mode-option",
         [nameof(AppSettings.ClientLogCombineStreams)] = "settings-menu-logs-combine-streams-option",
         [nameof(AppSettings.ClientLogRetainFiles)] = "settings-menu-log-retain-amount-option",
+        [nameof(AppSettings.ClientLogMaxSizeMb)] = "settings-menu-log-max-size-option",
         [nameof(AppSettings.TrackServerActivity)] = "settings-menu-track-activity-option",
         [nameof(AppSettings.RecordPlayHistory)] = "settings-menu-play-history-option",
         [nameof(AppSettings.DesktopNotifications)] = "settings-menu-desktop-notifications-option",

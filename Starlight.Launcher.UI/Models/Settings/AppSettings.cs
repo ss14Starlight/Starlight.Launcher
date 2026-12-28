@@ -487,6 +487,10 @@ public record AppSettings
     /// </summary>
     public int ClientLogRetainFiles { get; set; } = 20;
     /// <summary>
+    /// How much space all client logs may take, in megabytes. 0 means no limit.
+    /// </summary>
+    public int ClientLogMaxSizeMb { get; set; } = 200;
+    /// <summary>
     /// Default directory for client logs if <see cref="ClientLogDirectory"/> is null.
     /// </summary>
     [JsonIgnore] // This is a computed property, not a setting.

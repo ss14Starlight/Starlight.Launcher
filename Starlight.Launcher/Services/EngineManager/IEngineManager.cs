@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using Microsoft.Data.Sqlite;
 using Robust.Launcher.Api.Models;
+using Starlight.Launcher.UI.Models.Data;
 using static Robust.Launcher.Api.Utility.Helpers;
 
 namespace Starlight.Launcher.Services.EngineManager;
@@ -64,6 +65,9 @@ public interface IEngineManager
         CancellationToken cancel = default);
 
     void ClearAllEngines();
+
+    Task<EngineRepairResult> VerifyAndRepairAsync(CancellationToken cancel = default);
+
     string GetEngineModule(string moduleName, string moduleVersion);
 
     static string ResolveEngineModuleVersion(EngineModuleManifest manifest, string moduleName, string engineVersion)

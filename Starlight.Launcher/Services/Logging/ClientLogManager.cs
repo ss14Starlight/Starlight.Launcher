@@ -13,6 +13,8 @@ public sealed partial class ClientLogManager(SettingsService settings)
 
     private readonly SemaphoreSlim _allocLock = new(1, 1);
 
+    private readonly List<string> _active = [];
+
     [GeneratedRegex(@"^client-launch-(\d+)\.", RegexOptions.IgnoreCase)]
     private static partial Regex LaunchNumberRegex { get; }
 
@@ -34,33 +36,46 @@ public sealed partial class ClientLogManager(SettingsService settings)
         var dir = ResolveDirectory();
         var combine = s.ClientLogCombineStreams;
 
-        string baseName;
+        var maxTotalBytes = Math.Max(0, s.ClientLogMaxSizeMb) * 1024L * 1024L;
+        var maxOlderBytes = maxTotalBytes / 2;
+        var maxFileBytes = maxTotalBytes / (combine ? 4 : 8);
+
+        string stdoutPath;
+        ClientLogTarget stdoutTarget;
+        ClientLogTarget? stderrTarget = null;
+        ClientLogSession session;
 
         await _allocLock.WaitAsync(cancel);
         try
         {
             _ = Directory.CreateDirectory(dir);
 
-            baseName = s.ClientLogSplitMode switch
+            var baseName = s.ClientLogSplitMode switch
             {
                 ClientLogSplitMode.Date => $"{FilePrefix}-{DateTime.Now:yyyy-MM-dd}",
                 ClientLogSplitMode.Launch => $"{FilePrefix}-launch-{NextLaunchNumber(dir)}",
                 _ => FilePrefix,
             };
 
-            TryCleanup(dir, s.ClientLogRetainFiles);
+            string[] active;
+            lock (_active)
+                active = [.. _active];
+
+            TryCleanup(dir, s.ClientLogRetainFiles, maxOlderBytes, baseName, active);
+
+            stdoutPath = Path.Combine(dir, combine ? $"{baseName}.log" : $"{baseName}.stdout.log");
+            stdoutTarget = ClientLogTarget.OpenAppend(stdoutPath, maxFileBytes);
+            if (!combine)
+                stderrTarget = ClientLogTarget.OpenAppend(Path.Combine(dir, $"{baseName}.stderr.log"), maxFileBytes);
+
+            session = new ClientLogSession(stdoutTarget, stderrTarget, () => OnSessionDisposed(baseName));
+            lock (_active)
+                _active.Add(baseName);
         }
         finally
         {
             _ = _allocLock.Release();
         }
-
-        var stdoutPath = Path.Combine(dir, combine ? $"{baseName}.log" : $"{baseName}.stdout.log");
-        var stdoutTarget = ClientLogTarget.OpenAppend(stdoutPath);
-
-        ClientLogTarget? stderrTarget = null;
-        if (!combine)
-            stderrTarget = ClientLogTarget.OpenAppend(Path.Combine(dir, $"{baseName}.stderr.log"));
 
         await stdoutTarget.WriteTextAsync(BuildBanner(context, combine ? "stdout+stderr" : "stdout"), cancel);
         if (stderrTarget != null)
@@ -68,7 +83,7 @@ public sealed partial class ClientLogManager(SettingsService settings)
 
         Log.Debug("Client logs for pid {Pid}: {Path}", context.ProcessId, stdoutPath);
 
-        return new ClientLogSession(stdoutTarget, stderrTarget);
+        return session;
     }
 
     private static int NextLaunchNumber(string dir)
@@ -85,22 +100,33 @@ public sealed partial class ClientLogManager(SettingsService settings)
         return max + 1;
     }
 
-    private static void TryCleanup(string dir, int retain)
+    internal static void TryCleanup(string dir, int retain, long maxBytes, string current, IReadOnlyCollection<string> active)
     {
-        if (retain <= 0)
+        if (retain <= 0 && maxBytes <= 0)
             return;
 
         try
         {
-            var stale = new DirectoryInfo(dir)
+            var groups = new DirectoryInfo(dir)
                 .GetFiles($"{FilePrefix}*.log")
-                .GroupBy(f => StripStreamSuffix(f.Name), StringComparer.OrdinalIgnoreCase)
-                .Select(g => (Group: g, Touched: g.Max(f => f.LastWriteTimeUtc)))
-                .OrderByDescending(x => x.Touched)
-                .Skip(retain);
+                .GroupBy(f => ClientLogTarget.GetBaseName(f.Name), StringComparer.OrdinalIgnoreCase)
+                .OrderByDescending(g => g.Max(f => f.LastWriteTimeUtc));
 
-            foreach (var (group, _) in stale)
+            var count = 0;
+            var bytes = 0L;
+
+            foreach (var group in groups)
             {
+                var isCurrent = group.Key.Equals(current, StringComparison.OrdinalIgnoreCase);
+
+                count++;
+                if (!isCurrent)
+                    bytes += group.Sum(f => f.Length);
+
+                var stale = (retain > 0 && count > retain) || (maxBytes > 0 && bytes > maxBytes);
+                if (!stale || isCurrent || active.Contains(group.Key, StringComparer.OrdinalIgnoreCase))
+                    continue;
+
                 foreach (var file in group)
                 {
                     try
@@ -121,16 +147,10 @@ public sealed partial class ClientLogManager(SettingsService settings)
         }
     }
 
-    private static string StripStreamSuffix(string fileName)
+    private void OnSessionDisposed(string baseName)
     {
-        var name = Path.GetFileNameWithoutExtension(fileName);
-        if (name.EndsWith(".stdout", StringComparison.OrdinalIgnoreCase)
-            || name.EndsWith(".stderr", StringComparison.OrdinalIgnoreCase))
-        {
-            name = name[..^7];
-        }
-
-        return name;
+        lock (_active)
+            _ = _active.Remove(baseName);
     }
 
     private static string BuildBanner(ClientLogContext context, string streamName)

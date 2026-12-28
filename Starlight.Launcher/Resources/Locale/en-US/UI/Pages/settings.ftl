@@ -51,6 +51,9 @@ settings-menu-logs-combine-streams-option-description = Combines stdout and stde
 settings-menu-log-retain-amount-option = Log Retention Amount
 settings-menu-log-retain-amount-option-description = Determines how many log files to keep.
 
+settings-menu-log-max-size-option = Log Size Limit (MB)
+settings-menu-log-max-size-option-description = How much disk space client logs may take in total. When exceeded, the oldest entries are deleted. 0 means no limit.
+
 settings-menu-update-option = Check for update
 settings-menu-update-latest = You are already on the latest version.
 settings-menu-update-found = version { $latest } is now available!
@@ -346,6 +349,14 @@ settings-menu-verify-content-repaired = Repaired: { $corrupt } broken files remo
 settings-menu-verify-content-rebuilt = The content database was damaged and has been recreated. Server content will be downloaded again on the next join.
 settings-menu-verify-content-failed = Couldn't verify the content. See the launcher logs for details.
 settings-menu-verify-content-cancelled = Content check cancelled.
+
+settings-menu-verify-engines-option = Verify and Repair Engines
+settings-menu-verify-engines-option-description = Checks downloaded engines and modules against their hashes and removes broken ones. They will be downloaded again on the next join. Modules installed by older launcher versions can't be checked, so they are removed too.
+settings-menu-verify-engines-button = Verify
+settings-menu-verify-engines-ok = No problems found. Engines checked: { $engines }, modules: { $modules }.
+settings-menu-verify-engines-repaired = Repaired. Will be downloaded again on the next join: engines - { $engines }, modules - { $modules }. Leftovers cleaned up: { $leftovers }.
+settings-menu-verify-engines-failed = Couldn't verify the engines. See the launcher logs for details.
+settings-menu-verify-engines-cancelled = Engine check cancelled.
 
 settings-menu-compact-content-option = Compact Database
 settings-menu-compact-content-option-description = Returns space left in the content database by deleted files to the disk. Downloaded content is kept. Will free up: { $size }.
