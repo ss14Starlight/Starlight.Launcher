@@ -138,7 +138,7 @@ public sealed partial class Updater
         Log.Debug("Total of {ManifestEntriesCount} manifest entries", entries.Count);
 
         var manifestHash = manifest.Finish();
-        if (Convert.ToHexString(manifestHash) != buildInfo.ManifestHash)
+        if (!string.Equals(Convert.ToHexString(manifestHash), buildInfo.ManifestHash, StringComparison.OrdinalIgnoreCase))
             throw new UpdateException("Manifest has incorrect hash!");
 
         Log.Debug("Successfully validated manifest hash");
