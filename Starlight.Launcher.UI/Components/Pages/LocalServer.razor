@@ -214,16 +214,15 @@
                     </SlTooltip>
                 </div>
                 <div class="local-server-console-log" stick-to-end="@_autoScrollEnabled">
-                    @if (_console.Count == 0)
+                    @if (_visibleConsole.Count == 0)
                     {
                         <div class="log-line log-empty">@L["local-server-console-empty"]</div>
                     }
-                    @foreach (var line in _console)
-                    {
+                    <SlVirtualize Items="_visibleConsole" Context="line" ItemSize="18" OverscanCount="10" StickToEnd="_autoScrollEnabled">
                         <div class="@(line.IsError ? "log-line log-line-error" : "log-line")">
                             <span class="log-time">@line.Timestamp.ToString("HH:mm:ss")</span> @line.Text
                         </div>
-                    }
+                    </SlVirtualize>
                 </div>
                 <div class="local-server-console-input">
                     <SlTextField T="string" @bind-Value="_commandInput" Immediate="true"

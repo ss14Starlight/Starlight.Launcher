@@ -38,6 +38,11 @@ public partial class LocalServer : LocalizedComponentBase, IDisposable
 
     private LocalServerState _state = new(LocalServerPhase.Idle);
     private readonly RingBuffer<LocalServerLogLine> _console = new(MaxConsoleLines);
+
+    private IReadOnlyList<LocalServerLogLine>? _pausedConsole;
+
+    private IReadOnlyList<LocalServerLogLine> _visibleConsole => _pausedConsole ?? _console;
+
     private readonly ConcurrentQueue<LocalServerLogLine> _pendingOutput = new();
     private int _flushScheduled;
     private bool _disposed;
@@ -303,7 +308,11 @@ public partial class LocalServer : LocalizedComponentBase, IDisposable
         }
     }
 
-    private void ToggleAutoScroll() => _autoScrollEnabled = !_autoScrollEnabled;
+    private void ToggleAutoScroll()
+    {
+        _autoScrollEnabled = !_autoScrollEnabled;
+        _pausedConsole = _autoScrollEnabled ? null : [.. _console];
+    }
 
     private bool CanSendCommand() => _state.Phase == LocalServerPhase.Running;
 
@@ -324,7 +333,12 @@ public partial class LocalServer : LocalizedComponentBase, IDisposable
             SendCommand();
     }
 
-    private void ClearConsole() => _console.Clear();
+    private void ClearConsole()
+    {
+        _console.Clear();
+        if (_pausedConsole is not null)
+            _pausedConsole = [];
+    }
 
     private void OnStateChanged(LocalServerState state)
     {

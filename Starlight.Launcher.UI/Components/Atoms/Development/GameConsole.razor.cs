@@ -37,16 +37,19 @@ public partial class GameConsole : LocalizedComponentBase
         _bridge.ClientConsoleOutput += OnOutput;
     }
 
-    private IEnumerable<ConsoleLine> Visible()
+    private IReadOnlyList<ConsoleLine> Visible()
     {
-        IEnumerable<ConsoleLine> lines = _lines;
+        if (!_errorsOnly && string.IsNullOrWhiteSpace(_filter))
+            return _lines;
+
+        List<ConsoleLine> visible = [.. _lines];
         if (_errorsOnly)
-            lines = lines.Where(l => l.IsError);
+            _ = visible.RemoveAll(l => !l.IsError);
 
         if (!string.IsNullOrWhiteSpace(_filter))
-            lines = lines.Where(l => l.Text.Contains(_filter, StringComparison.OrdinalIgnoreCase));
+            _ = visible.RemoveAll(l => !l.Text.Contains(_filter, StringComparison.OrdinalIgnoreCase));
 
-        return lines;
+        return visible;
     }
 
     // Reader threads only enqueue, the buffer is touched on the renderer thread.

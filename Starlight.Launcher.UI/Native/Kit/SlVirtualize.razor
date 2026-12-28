@@ -22,6 +22,8 @@
     [Parameter] public double ItemSize { get; set; } = 50;
     [Parameter] public int OverscanCount { get; set; } = 3;
 
+    [Parameter] public bool StickToEnd { get; set; }
+
     private int First => Math.Clamp(_first, 0, Math.Max(0, Items.Count - _count));
 
     private int Last => Math.Min(Items.Count, First + _count);
@@ -39,6 +41,16 @@
 
     private void OnViewport(ViewportEventArgs e)
     {
+        if (e.Visible.Height <= 0)
+            return;
+
+        if (StickToEnd)
+        {
+            _first = int.MaxValue;
+            _count = (int)Math.Ceiling(Math.Max(0, e.Height - e.Visible.Top) / ItemSize) + 1 + OverscanCount;
+            return;
+        }
+
         _first = Math.Max(0, (int)(e.Visible.Top / ItemSize) - OverscanCount);
         _count = (int)Math.Ceiling(e.Visible.Height / ItemSize) + 1 + (OverscanCount * 2);
     }

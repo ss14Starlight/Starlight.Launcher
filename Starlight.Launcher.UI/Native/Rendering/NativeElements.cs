@@ -18,9 +18,12 @@ internal interface IContentHost
 }
 
 /// <summary>The part of an element visible inside of its scrolling parents.</summary>
-public sealed class ViewportEventArgs(Rect visible) : EventArgs
+public sealed class ViewportEventArgs(Rect visible, double height) : EventArgs
 {
     public Rect Visible { get; } = visible;
+
+    /// <summary>Full height of the element.</summary>
+    public double Height { get; } = height;
 }
 
 internal static class NativeElements
@@ -75,7 +78,7 @@ internal static class NativeElements
                 };
                 break;
             case "onviewport":
-                control.EffectiveViewportChanged += (_, e) => _ = node.Raise(name, new ViewportEventArgs(e.EffectiveViewport));
+                control.EffectiveViewportChanged += (_, e) => _ = node.Raise(name, new ViewportEventArgs(e.EffectiveViewport, control.Bounds.Height));
                 break;
         }
 

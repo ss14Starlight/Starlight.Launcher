@@ -28,9 +28,8 @@
         {
             <div class="log-line log-empty">@L["development-console-empty"]</div>
         }
-        @foreach (var line in Visible())
-        {
+        <SlVirtualize Items="Visible()" Context="line" ItemSize="18" OverscanCount="10" StickToEnd="_autoScroll">
             <div class="@(line.IsError ? "log-line log-line-error" : "log-line")"><span class="log-time">@line.Timestamp.ToString("HH:mm:ss")</span>@line.Text</div>
-        }
+        </SlVirtualize>
     </div>
 </SlPaper>
