@@ -43,12 +43,18 @@ public sealed partial class Bridge : IBridge
     {
         try
         {
-            await Task.WhenAll(_journal.FlushAsync(), _gameData.FlushAsync(), _launchProfiles.FlushAsync())
+            await Task.WhenAll(
+                _journal.FlushAsync(),
+                _journalSync.FlushAsync(),
+                _sharedActivity.FlushAsync(),
+                _ratings.FlushAsync(),
+                _gameData.FlushAsync(),
+                _launchProfiles.FlushAsync())
                 .WaitAsync(TimeSpan.FromSeconds(5));
         }
         catch (Exception e)
         {
-            Serilog.Log.Warning(e, "Failed to save journal, trusted files or launch profiles before updating");
+            Serilog.Log.Warning(e, "Failed to save user data before updating");
         }
     }
 
