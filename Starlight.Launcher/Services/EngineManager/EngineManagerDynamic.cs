@@ -156,15 +156,17 @@ public sealed partial class EngineManagerDynamic : IEngineManager
         {
             var installedPath = Path.Combine(settings.DirEngineInstallations, $"{foundVersion.Version}.zip");
             var fileExists = File.Exists(installedPath);
+            var hashMatches = !string.IsNullOrEmpty(installed.Sha256)
+                && string.Equals(installed.Sha256, buildInfo.Sha256, StringComparison.OrdinalIgnoreCase);
 
-            if (fileExists
-                && !string.IsNullOrEmpty(installed.Sha256)
-                && string.Equals(installed.Sha256, buildInfo.Sha256, StringComparison.OrdinalIgnoreCase))
+            if (fileExists && hashMatches)
             {
-                return new EngineInstallationResult(foundVersion.Version, false);
-            }
+                if (await Task.Run(() => IsInstalledEngineIntact(installed, installedPath), cancel))
+                    return new EngineInstallationResult(foundVersion.Version, false);
 
-            if (fileExists)
+                Log.Warning("Engine {Version} is installed but its signature is invalid; re-downloading.", foundVersion.Version);
+            }
+            else if (fileExists)
             {
                 Log.Information(
                     "Engine {Version} is installed but its hash ({Have}) does not match the requested build ({Want}); re-downloading.",
@@ -546,28 +548,60 @@ public sealed partial class EngineManagerDynamic : IEngineManager
     /// </summary>
     public string GetEnginePublicKeyPath(string engineVersion)
     {
-        var cdns = _cdns.Cdns;
         var settings = _settings.GetSettings();
 
 #if DEVELOPMENT
         if (settings.EngineOverrideEnabled)
         {
             // Override builds aren't signed; loader runs with signing disabled and ignores the key.
-            return WriteLoaderKey(cdns[0].PublicKey);
+            return WriteLoaderKey(_cdns.Cdns[0].PublicKey);
         }
 #endif
 
         var signature = GetEngineSignature(engineVersion);
         var enginePath = GetEnginePath(engineVersion);
 
+        if (FindEngineKey(engineVersion, signature, enginePath) is { } publicKey)
+            return WriteLoaderKey(publicKey);
+
+#if DEBUG
+        if (settings.DisableSigning)
+        {
+            Log.Warning(
+                "No configured CDN key validated engine {Version}, but signing is disabled; passing first CDN key.",
+                engineVersion);
+            return WriteLoaderKey(_cdns.Cdns[0].PublicKey);
+        }
+#endif
+
+        throw new UpdateException($"No configured CDN public key validates installed engine {engineVersion}!");
+    }
+
+    private bool IsInstalledEngineIntact(InstalledEngineVersion engine, string path)
+    {
+#if DEBUG
+        if (_settings.GetSettings().DisableSigning)
+            return true;
+#endif
+
+        return FindEngineKey(engine.Version, engine.Signature, path) != null;
+    }
+
+    private string? FindEngineKey(string engineVersion, string signature, string enginePath)
+    {
+        var cdns = _cdns.Cdns;
         var fileInfo = new FileInfo(enginePath);
+
+        if (fileInfo.Length == 0)
+            return null;
+
         var stamp = new VerifiedEngineKey(signature, fileInfo.Length, fileInfo.LastWriteTimeUtc, "");
 
         if (_verifiedEngineKeys.TryGetValue(engineVersion, out var cached)
             && cached with { PublicKey = "" } == stamp
             && cdns.Any(c => c.PublicKey == cached.PublicKey))
         {
-            return WriteLoaderKey(cached.PublicKey);
+            return cached.PublicKey;
         }
 
         using var stream = File.OpenRead(enginePath);
@@ -578,21 +612,11 @@ public sealed partial class EngineManagerDynamic : IEngineManager
             if (VerifySignature(stream, signature, cdn.PublicKey))
             {
                 _verifiedEngineKeys[engineVersion] = stamp with { PublicKey = cdn.PublicKey };
-                return WriteLoaderKey(cdn.PublicKey);
+                return cdn.PublicKey;
             }
         }
 
-#if DEBUG
-        if (settings.DisableSigning)
-        {
-            Log.Warning(
-                "No configured CDN key validated engine {Version}, but signing is disabled; passing first CDN key.",
-                engineVersion);
-            return WriteLoaderKey(cdns[0].PublicKey);
-        }
-#endif
-
-        throw new UpdateException($"No configured CDN public key validates installed engine {engineVersion}!");
+        return null;
     }
 
     private string WriteLoaderKey(string publicKeyPem)
