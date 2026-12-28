@@ -11,10 +11,10 @@ public sealed partial class SettingsService
     private async Task<byte[]> GetLoginKeyAsync()
     {
         if (_loginKey is not null) return _loginKey;
-        await _keyLock.WaitAsync();
+        await _keyLock.WaitAsync().ConfigureAwait(ConfigureAwaitOptions.ForceYielding);
         try
         {
-            return _loginKey ??= await _keyProvider.GetOrCreateKeyAsync(_loginKeyPath);
+            return _loginKey ??= await _keyProvider.GetOrCreateKeyAsync(_loginKeyPath).ConfigureAwait(false);
         }
         finally { _ = _keyLock.Release(); }
     }
@@ -22,10 +22,10 @@ public sealed partial class SettingsService
     private static bool LooksEncrypted(byte[] data) => LoginsCipher.LooksEncrypted(data);
 
     private async Task<byte[]> EncryptAsync(byte[] plaintext)
-        => LoginsCipher.Encrypt(await GetLoginKeyAsync(), plaintext);
+        => LoginsCipher.Encrypt(await GetLoginKeyAsync().ConfigureAwait(false), plaintext);
 
     private async Task<byte[]> DecryptAsync(byte[] data)
-        => LoginsCipher.Decrypt(await GetLoginKeyAsync(), data);
+        => LoginsCipher.Decrypt(await GetLoginKeyAsync().ConfigureAwait(false), data);
 
     /// <summary>
     /// Encrypts a secret stored in settings.json with the key that protects logins.

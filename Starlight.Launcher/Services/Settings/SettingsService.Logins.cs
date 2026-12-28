@@ -21,7 +21,7 @@ public sealed partial class SettingsService
         try
         {
             var loaded = await LoadLoginsAsync();
-            await _loginsLock.WaitAsync();
+            await _loginsLock.WaitAsync().ConfigureAwait(false);
             try
             {
                 foreach (var (id, info) in loaded)
@@ -106,7 +106,7 @@ public sealed partial class SettingsService
     /// <inheritdoc cref="UpdateLoginAtomic"/>
     public async Task<bool> UpdateLoginAtomicAsync(LoginInfo login, Action<LoginInfo> mutate, Func<bool>? canApply = null)
     {
-        await _loginsLock.WaitAsync();
+        await _loginsLock.WaitAsync().ConfigureAwait(false);
         try
         {
             if (!TryMutateStoredLogin(login, mutate, canApply))
@@ -162,7 +162,7 @@ public sealed partial class SettingsService
 
     public async Task<Dictionary<Guid, LoginInfo>> GetLoginsAsync()
     {
-        await _loginsLock.WaitAsync();
+        await _loginsLock.WaitAsync().ConfigureAwait(false);
         try
         {
             return [with(_logins)];
@@ -175,7 +175,7 @@ public sealed partial class SettingsService
 
     public async Task WriteLoginsAsync(Dictionary<Guid, LoginInfo> logins)
     {
-        await _loginsLock.WaitAsync();
+        await _loginsLock.WaitAsync().ConfigureAwait(false);
         try
         {
             _logins = logins;
@@ -204,13 +204,13 @@ public sealed partial class SettingsService
 
     private async Task WriteLoginsCoreAsync()
     {
-        await _loginsLock.WaitAsync();
+        await _loginsLock.WaitAsync().ConfigureAwait(ConfigureAwaitOptions.ForceYielding);
         try
         {
             var json = JsonSerializer.Serialize(_logins.Values, _jsonOptions);
-            var encrypted = await EncryptAsync(Encoding.UTF8.GetBytes(json));
+            var encrypted = await EncryptAsync(Encoding.UTF8.GetBytes(json)).ConfigureAwait(false);
             _logger.LogInformation("Successfully encrypted {Number} logins!", _logins.Count);
-            await AtomicFile.WriteAsync(_loginsPath, encrypted);
+            await AtomicFile.WriteAsync(_loginsPath, encrypted).ConfigureAwait(false);
         }
         finally
         {
@@ -251,7 +251,7 @@ public sealed partial class SettingsService
         {
             var json = Encoding.UTF8.GetString(raw);
             var list = JsonSerializer.Deserialize<List<LoginInfo>>(json) ?? [];
-            await _loginsLock.WaitAsync();
+            await _loginsLock.WaitAsync().ConfigureAwait(false);
 
             try { _logins = list.ToDictionary(x => x.UserId); }
             finally { _ = _loginsLock.Release(); }
