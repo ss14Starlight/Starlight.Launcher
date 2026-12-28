@@ -51,8 +51,12 @@ public partial class MainLayout : LocalizedLayoutBase, IDisposable
         "/servers" => "servers",
         "/hub" => "hub",
         "/local-server" => "local",
-        "/settings" or "/development" => "settings",
-        _ => "default",
+        "/settings" => "settings",
+        "/development" => "development",
+        "/journal" => "journal",
+        "/friends" => "friends",
+        "/auth" => "auth",
+        _ => "home",
     };
 
     private static string PathOf(string url)
