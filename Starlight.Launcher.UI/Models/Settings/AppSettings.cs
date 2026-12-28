@@ -169,6 +169,12 @@ public record AppSettings
     public bool FavoritesReorderLocked { get; init; }
 
     /// <summary>
+    /// Categories of the home page in their order. Use <see cref="CategoryEditor.Resolve"/> to get the full list.
+    /// </summary>
+    [NotTrackedDefault]
+    public List<ServerCategory> ServerCategories { get; init; } = [];
+
+    /// <summary>
     /// Determines should we collapse app to tray on start or not
     /// </summary>
     public bool CollapseInTrayOnStart { get; init; }

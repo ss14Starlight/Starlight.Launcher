@@ -74,7 +74,7 @@ public sealed class ListReorder : IDisposable
         var onHandle = false;
         for (var node = ElementNode.Of(e.Source); node is not null && node != _list; node = node.Host)
         {
-            if (node.Tag is "button" or "a" or "sl-textbox")
+            if (node.Tag is "button" or "a" or "sl-textbox" or "sl-popup")
                 return;
 
             onHandle |= node.Attributes.ContainsKey("data-reorder-handle");

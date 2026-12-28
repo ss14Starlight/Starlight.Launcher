@@ -18,11 +18,9 @@ public partial class ServerItem : LocalizedComponentBase, IDisposable
     [Inject] private IDialogService _dialogService { get; set; } = default!;
     [Inject] private UiTicker _ticker { get; set; } = default!;
     [Parameter, EditorRequired] public ServerStatusData Data { get; set; } = default!;
-    [Parameter] public EventCallback<ServerStatusData> OnFavorites { get; set; }
     [Parameter] public EventCallback<ServerStatusData> OnIgnore { get; set; }
     [Parameter] public EventCallback<ServerStatusData> OnEdit { get; set; }
     [Parameter] public string? CustomName { get; set; }
-    [Parameter] public bool IsInFavorites { get; set; }
     [Parameter] public bool Reorderable { get; set; }
 
     private bool _expanded;
@@ -196,8 +194,6 @@ public partial class ServerItem : LocalizedComponentBase, IDisposable
     }
 
     private void HandleBlur() => _viewingScope?.Dispose();
-
-    private async Task HandleFavorites() => await OnFavorites.InvokeAsync(Data);
 
     private async Task HandleIgnore() => await OnIgnore.InvokeAsync(Data);
 

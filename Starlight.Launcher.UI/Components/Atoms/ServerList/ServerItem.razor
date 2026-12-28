@@ -105,10 +105,7 @@
         </div>
 
         <div class="server-card__actions" @onclick:stopPropagation="true">
-            <SlTooltip Color="Color.Primary" Text="@L["servers-list-item-favorites"]">
-                <SlIconButton Icon="@(IsInFavorites ? Icons.Material.Rounded.Star : Icons.Material.Rounded.StarBorder)"
-                               Size="Size.Small" Color="Color.Primary" OnClick="HandleFavorites" />
-            </SlTooltip>
+            <CategoryMenu Address="@Data.Address" ServerName="@Data.Name" HubAddress="@Data.HubAddress" />
 
             @if (OnEdit.HasDelegate)
             {

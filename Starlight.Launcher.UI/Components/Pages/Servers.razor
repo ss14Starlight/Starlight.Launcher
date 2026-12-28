@@ -103,9 +103,7 @@
                                     Context="server"
                                     ItemSize="64"
                                     OverscanCount="3">
-                            <ServerItem @key="server.Address" Data="server"
-                                        IsInFavorites="@(_favoriteAddresses.Contains(server.Address))"
-                                        OnFavorites="async x => await HandleFavorite(x)" OnIgnore="HandleIgnore" />
+                            <ServerItem @key="server.Address" Data="server" OnIgnore="HandleIgnore" />
                         </SlVirtualize>
                     </div>
                 }

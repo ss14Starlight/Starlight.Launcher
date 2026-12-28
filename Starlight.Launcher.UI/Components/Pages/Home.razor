@@ -1,6 +1,7 @@
 @page "/"
 @using Starlight.Launcher.UI.Components.Atoms.ServerList
 @using Starlight.Launcher.UI.Localization
+@using Starlight.Launcher.UI.Models.Data
 
 @inherits LocalizedComponentBase
 
@@ -20,6 +21,12 @@
 
         <SlSpacer />
 
+        <SlTooltip Text="@L["home-category-create"]">
+            <SlIconButton Icon="@Icons.Material.Filled.Add"
+                           Variant="Variant.Outlined"
+                           OnClick="CreateCategory" />
+        </SlTooltip>
+
         <SlTooltip Text="@(_reorderLocked ? L["home-menu-reorder-unlock"] : L["home-menu-reorder-lock"])">
             <SlIconButton Icon="@(_reorderLocked ? Icons.Material.Filled.Lock : Icons.Material.Filled.LockOpen)"
                            Variant="Variant.Outlined"
@@ -32,22 +39,50 @@
                        OnClick="RefreshServers" />
     </SlStack>
 
-    @if (_favoriteServers.Count == 0)
-    {
-        <SlPaper Class="home-empty pa-4 d-flex align-center justify-center" Outlined="true" Elevation="0" Style="border-style: dashed;">
-            <SlText Typo="Typo.body2" Class="sl-text-secondary">@L["home-favorites-empty"]</SlText>
-        </SlPaper>
-    }
-
-    <div class="server-panel" hidden="@(_favoriteServers.Count == 0)" @ref="_panel">
-        @* Not virtualized: reordering needs every item in the DOM. *@
-        @foreach (var server in _favoriteServers)
+    <div class="server-panel" @ref="_panel">
+        @* Not virtualized: reordering needs every item in the DOM. Headers are items too, so that servers can be dragged past them. *@
+        @foreach (var row in _rows)
         {
-            <div @key="server.Address" data-reorder-key="@server.Address">
-                <ServerItem Data="server" Reorderable="@(!_reorderLocked)"
-                            IsInFavorites="@(_favoriteServers.Contains(server))"
-                            OnFavorites="async x => await HandleFavorite(x)" OnIgnore="HandleIgnore"
-                            CustomName="@_customNames.GetValueOrDefault(server.Address)" OnEdit="EditFavorite" />
+            <div @key="row.Key" data-reorder-key="@row.Key">
+                @if (row.Status is { } status)
+                {
+                    <ServerItem Data="status" Reorderable="@(!_reorderLocked)"
+                                OnIgnore="HandleIgnore"
+                                CustomName="@row.Server!.CustomName" OnEdit="EditFavorite" />
+                }
+                else
+                {
+                    var category = row.Category;
+                    var index = _categories.IndexOf(category);
+                    <div class="server-category @(category.Collapsed ? null : "server-category--expanded")" @onclick="() => ToggleCategory(category)"
+                         role="button" tabindex="0" aria-expanded="@(!category.Collapsed)">
+                        <span class="server-category__chevron">
+                            <SlIcon Icon="@Icons.Material.Rounded.ChevronRight" />
+                        </span>
+                        <span class="server-category__name" title="@CategoryCommands.GetLabel(L, category.Name)">@CategoryCommands.GetLabel(L, category.Name)</span>
+                        <span class="server-category__count">@($"({row.Count})")</span>
+                        <SlSpacer />
+                        @if (category.Name != ServerCategory.Favorites)
+                        {
+                            <SlMenu Icon="@Icons.Material.Filled.MoreVert" Size="Size.Small" Dense="true">
+                                <SlMenuItem Icon="@Icons.Material.Filled.ArrowUpward" Disabled="@(index <= 1)"
+                                             OnClick="() => MoveCategory(category, -1)">@L["home-category-move-up"]</SlMenuItem>
+                                <SlMenuItem Icon="@Icons.Material.Filled.ArrowDownward" Disabled="@(index == _categories.Count - 1)"
+                                             OnClick="() => MoveCategory(category, 1)">@L["home-category-move-down"]</SlMenuItem>
+                                <SlMenuItem Icon="@Icons.Material.Filled.Edit"
+                                             OnClick="() => RenameCategory(category)">@L["home-category-rename"]</SlMenuItem>
+                                <SlMenuItem Icon="@Icons.Material.Filled.Delete" IconColor="Color.Error"
+                                             OnClick="() => DeleteCategory(category)">@L["home-category-delete"]</SlMenuItem>
+                            </SlMenu>
+                        }
+                    </div>
+                    @if (row.Count == 0 && !category.Collapsed)
+                    {
+                        <div class="server-category__empty">
+                            @(category.Name == ServerCategory.Favorites ? L["home-favorites-empty"] : L["home-category-empty"])
+                        </div>
+                    }
+                }
             </div>
         }
     </div>

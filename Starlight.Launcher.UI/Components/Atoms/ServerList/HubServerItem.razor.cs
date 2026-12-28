@@ -15,9 +15,7 @@ public sealed partial class HubServerItem : LocalizedComponentBase
     [Inject] private UiTicker _ticker { get; set; } = default!;
 
     [Parameter, EditorRequired] public ServerListItem Server { get; set; } = default!;
-    [Parameter] public bool IsInFavorites { get; set; }
     [Parameter] public EventCallback<ServerListItem> OnConnect { get; set; }
-    [Parameter] public EventCallback<ServerListItem> OnFavorite { get; set; }
 
     private bool _expanded;
     private bool _hasProfile;
@@ -78,8 +76,6 @@ public sealed partial class HubServerItem : LocalizedComponentBase
     private void Toggle() => _expanded = !_expanded && _hasDescription;
 
     private Task Connect() => OnConnect.InvokeAsync(Server);
-
-    private Task ToggleFavorite() => OnFavorite.InvokeAsync(Server);
 
     private static string FormatType(ServerType type)
         => type.ToString().Replace("_minus", "-").Replace("_plus", "+");

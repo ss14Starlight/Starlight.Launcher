@@ -4,7 +4,6 @@ using Starlight.Launcher.UI.Components.Atoms.Dialogs;
 using Starlight.Launcher.UI.Components.Atoms.ServerList;
 using Starlight.Launcher.UI.Bridge;
 using Starlight.Launcher.UI.Localization;
-using Starlight.Launcher.UI.Models.Data;
 using Starlight.Launcher.UI.Services;
 
 namespace Starlight.Launcher.UI.Components.Pages;
@@ -25,9 +24,6 @@ public sealed partial class NullLinkHub : LocalizedComponentBase, IAsyncDisposab
     private static readonly TimeSpan _refreshInterval = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan _requestTimeout = TimeSpan.FromSeconds(15);
 
-    private IReadOnlySet<string> _favoriteAddresses =
-        new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
     private bool _hideAdult = true;
 
     private IEnumerable<ServerListItem> _visibleServers
@@ -44,8 +40,6 @@ public sealed partial class NullLinkHub : LocalizedComponentBase, IAsyncDisposab
     {
         _cts = new CancellationTokenSource();
         _hideAdult = _bridge.GetSettings().HubHideAdult;
-        _favoriteAddresses = _bridge.GetFavoriteAddressesSnapshot();
-        _bridge.FavoritesChanged += OnFavoritesChanged;
 
         await LoadAsync(_cts.Token);
         _ = PollLoopAsync(_cts.Token);
@@ -130,39 +124,6 @@ public sealed partial class NullLinkHub : LocalizedComponentBase, IAsyncDisposab
         _ = await _dialog.ShowAsync<ConnectingDialog>("Connecting", parameters, options);
     }
 
-    private bool IsFavorite(ServerListItem server)
-        => _favoriteAddresses.Contains(server.ConnectionString);
-
-    private async Task ToggleFavorite(ServerListItem server)
-    {
-        var favorites = _bridge.GetFavorites();
-        var alreadyExist = favorites.FirstOrDefault(x => x.Address == server.ConnectionString);
-
-        if (alreadyExist is null or default(FavoriteServer?))
-        {
-            favorites.Add(new FavoriteServer(ServerMarkup.Strip(server.Title), server.ConnectionString, ""));
-            await _bridge.WriteFavoritesAsync(favorites);
-        }
-        else if (alreadyExist != null)
-        {
-            _ = favorites.Remove(alreadyExist);
-            await _bridge.WriteFavoritesAsync(favorites);
-        }
-    }
-
-    private async void OnFavoritesChanged()
-    {
-        try
-        {
-            await InvokeAsync(() =>
-            {
-                _favoriteAddresses = _bridge.GetFavoriteAddressesSnapshot();
-                StateHasChanged();
-            });
-        }
-        catch (ObjectDisposedException) { }
-    }
-
     public async ValueTask DisposeAsync()
     {
         if (_cts is not null)
@@ -170,8 +131,6 @@ public sealed partial class NullLinkHub : LocalizedComponentBase, IAsyncDisposab
             await _cts.CancelAsync();
             _cts.Dispose();
         }
-
-        _bridge.FavoritesChanged -= OnFavoritesChanged;
     }
 }
 

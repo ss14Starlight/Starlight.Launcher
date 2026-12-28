@@ -33,8 +33,6 @@ public partial class Servers : LocalizedComponentBase, IDisposable
     private CancellationTokenSource? _filterCts;
     private int _rebuildScheduled;
 
-    private IReadOnlySet<string> _favoriteAddresses = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
     private bool _bottomSearch { get; set; }
     private ElementPosition _searchBarPosition { get; set; }
     private ElementPosition _tagsBarPosition { get; set; }
@@ -49,9 +47,6 @@ public partial class Servers : LocalizedComponentBase, IDisposable
         _filters = settings.CachedFilters;
         _filters.TagsExpanded = settings.ServerListToolBarTagsBarOpen;
         _filters.Changed += OnFiltersChanged;
-
-        _favoriteAddresses = _bridge.GetFavoriteAddressesSnapshot();
-        _bridge.FavoritesChanged += OnFavoritesChanged;
 
         _bridge.ServersChanged += OnServersChanged;
         _bridge.StatusChanged += OnStatusChanged;
@@ -88,19 +83,6 @@ public partial class Servers : LocalizedComponentBase, IDisposable
                 if (status != RefreshListStatus.UpdatingMaster)
                     RebuildFromFetcher();
 
-                StateHasChanged();
-            });
-        }
-        catch (ObjectDisposedException) { }
-    }
-
-    private async void OnFavoritesChanged()
-    {
-        try
-        {
-            await InvokeAsync(() =>
-            {
-                _favoriteAddresses = _bridge.GetFavoriteAddressesSnapshot();
                 StateHasChanged();
             });
         }
@@ -229,23 +211,6 @@ public partial class Servers : LocalizedComponentBase, IDisposable
         _filters.OnlyWhitelisted = false;
         ApplyFilters();
         _filters.NotifyChanged();
-    }
-
-    private async Task HandleFavorite(ServerStatusData server)
-    {
-        var favorites = _bridge.GetFavorites();
-        var alreadyExist = favorites.FirstOrDefault(x => x.Address == server.Address);
-
-        if ((alreadyExist == null || alreadyExist == default) && server.HubAddress != null)
-        {
-            favorites.Add(new FavoriteServer(server.Name, server.Address, server.HubAddress));
-            await _bridge.WriteFavoritesAsync(favorites);
-        }
-        else if (alreadyExist != null)
-        {
-            _ = favorites.Remove(alreadyExist);
-            await _bridge.WriteFavoritesAsync(favorites);
-        }
     }
 
     private void HandleIgnore(ServerStatusData server)
@@ -393,7 +358,6 @@ public partial class Servers : LocalizedComponentBase, IDisposable
         _bridge.ServersChanged -= OnServersChanged;
         _bridge.StatusChanged -= OnStatusChanged;
         _filters.Changed -= OnFiltersChanged;
-        _bridge.FavoritesChanged -= OnFavoritesChanged;
         _bridge.ServerNotesChanged -= OnNotesChanged;
         _disposeCts.Cancel();
         _disposeCts.Dispose();

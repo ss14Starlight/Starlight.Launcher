@@ -19,6 +19,7 @@ public static class SettingLabels
         [nameof(AppSettings.Proxy)] = "settings-menu-proxy-option",
         [nameof(AppSettings.LocalServerSources)] = "local-server-sources-option-title",
         [nameof(AppSettings.IgnoredServers)] = "settings-menu-ignored-servers-option",
+        [nameof(AppSettings.ServerCategories)] = "servers-list-item-categories",
         [nameof(AppSettings.SelectedLanguage)] = "settings-menu-language-option",
         [nameof(AppSettings.PreventMultipleClients)] = "settings-menu-multiple-clients-option",
         [nameof(AppSettings.ClaimGameLinks)] = "settings-menu-claim-game-links-option",

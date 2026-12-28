@@ -53,9 +53,7 @@
         </div>
 
         <div class="server-card__actions" @onclick:stopPropagation="true">
-            <SlIconButton Icon="@(IsInFavorites ? Icons.Material.Rounded.Star : Icons.Material.Rounded.StarBorder)"
-                           Size="Size.Small" Color="Color.Primary"
-                           Title="@L["servers-list-item-favorites"]" OnClick="ToggleFavorite" />
+            <CategoryMenu Address="@Server.ConnectionString" ServerName="@ServerMarkup.Strip(Server.Title)" />
             <SlIconButton Icon="@Icons.Material.Filled.Tune"
                            Size="Size.Small" Color="@(_hasProfile ? Color.Primary : Color.Default)"
                            Title="@L["servers-list-item-launch-profile"]" OnClick="OpenLaunchProfile" />

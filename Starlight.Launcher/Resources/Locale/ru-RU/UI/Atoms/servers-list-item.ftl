@@ -1,4 +1,3 @@
-servers-list-item-favorites = Добавить в избранное
 servers-list-item-ignore = Добавить в игнор
 servers-list-item-play = Играть
 servers-list-item-queued = В очереди
@@ -9,3 +8,4 @@ servers-list-item-details-loading = Загрузка...
 servers-list-item-drag = Перетащите, чтобы изменить порядок
 servers-list-item-launch-profile = Профиль запуска
 servers-list-item-edit = Изменить избранное
+servers-list-item-categories = Категории

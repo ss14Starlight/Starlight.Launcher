@@ -1,0 +1,26 @@
+@using Starlight.Launcher.UI.Localization
+
+@inherits LocalizedComponentBase
+
+<SlDialog>
+    <TitleContent>
+        <SlText Typo="Typo.h6">@(CurrentName is null ? L["home-category-create"] : L["home-category-rename"])</SlText>
+    </TitleContent>
+    <DialogContent>
+        <SlTextField T="string" @bind-Value="_name"
+                      Label="@L["category-name-dialog-name"]"
+                      Immediate="true"
+                      AutoFocus="true"
+                      MaxLength="MaxNameLength"
+                      Error="@_duplicate"
+                      ErrorText="@L["category-name-dialog-duplicate"]"
+                      OnKeyDown="HandleKeyDown" />
+    </DialogContent>
+    <DialogActions>
+        <SlButton OnClick="Cancel">@L["general-cancel"]</SlButton>
+        <SlButton Variant="Variant.Filled"
+                   Class="cta-btn-primary"
+                   Disabled="@(string.IsNullOrWhiteSpace(_name) || _duplicate)"
+                   OnClick="Save">@L["category-name-dialog-save"]</SlButton>
+    </DialogActions>
+</SlDialog>

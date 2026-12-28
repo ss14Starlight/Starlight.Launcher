@@ -1,4 +1,3 @@
-servers-list-item-favorites = Add to favorites
 servers-list-item-ignore = Add to ignore
 servers-list-item-play = Play
 servers-list-item-queued = In queue
@@ -9,3 +8,4 @@ servers-list-item-details-loading = Loading...
 servers-list-item-drag = Drag to reorder
 servers-list-item-launch-profile = Launch profile
 servers-list-item-edit = Edit favorite
+servers-list-item-categories = Categories

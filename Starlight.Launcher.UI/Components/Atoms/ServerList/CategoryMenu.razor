@@ -1,0 +1,39 @@
+@using Starlight.Launcher.UI.Localization
+@using Starlight.Launcher.UI.Models.Data
+
+@inherits LocalizedComponentBase
+
+<div class="sl-menu">
+    <SlIconButton Icon="@(_saved ? Icons.Material.Rounded.Bookmark : Icons.Material.Rounded.BookmarkBorder)"
+                   Size="Size.Small" Color="Color.Primary"
+                   Title="@L["servers-list-item-categories"]" OnClick="Toggle" />
+    <sl-popup open="@_open" placement="BottomEdgeAlignedRight" @ondismiss="() => _open = false" @onclick:stopPropagation="true">
+        <div class="sl-popover sl-list sl-menu-list sl-dense category-menu">
+            @if (_open)
+            {
+                <div class="category-menu__list">
+                    @foreach (var category in _categories)
+                    {
+                        var selected = _server is not null && CategoryEditor.IsIn(_server, category.Name);
+                        <div @key="category.Name" class="sl-list-item sl-clickable category-menu__item" tabindex="0" role="checkbox"
+                             aria-checked="@selected" @onclick="() => Select(category)" @onclick:stopPropagation="true">
+                            <SlIcon Icon="@(selected ? Icons.Material.Filled.CheckBox : Icons.Material.Filled.CheckBoxOutlineBlank)"
+                                     Color="@(selected ? Color.Primary : Color.Inherit)" Class="sl-list-item-icon" />
+                            <span class="category-menu__name" title="@CategoryCommands.GetLabel(L, category.Name)">@CategoryCommands.GetLabel(L, category.Name)</span>
+                            @if (category.Name != ServerCategory.Favorites)
+                            {
+                                <SlIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small"
+                                               Title="@L["home-category-delete"]" OnClick="() => Delete(category)" />
+                            }
+                        </div>
+                    }
+                </div>
+                <SlDivider />
+                <div class="sl-list-item sl-clickable category-menu__create" tabindex="0" role="button" @onclick="Create" @onclick:stopPropagation="true">
+                    <SlIcon Icon="@Icons.Material.Filled.Add" Class="sl-list-item-icon" />
+                    <span>@L["home-category-create"]</span>
+                </div>
+            }
+        </div>
+    </sl-popup>
+</div>

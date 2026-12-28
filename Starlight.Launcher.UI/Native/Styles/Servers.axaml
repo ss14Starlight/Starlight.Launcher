@@ -554,8 +554,79 @@
         <Setter Property="Css.Direction" Value="Column" />
     </Style>
 
-    <Style Selector="Box.home-empty">
-        <Setter Property="Margin" Value="8" />
+    <!-- CategoryMenu -->
+
+    <Style Selector="Box.category-menu">
+        <Setter Property="Css.Width" Value="260" />
+    </Style>
+
+    <Style Selector="Box.category-menu__list">
+        <Setter Property="Css.MaxHeight" Value="260" />
+        <Setter Property="Css.Overflow" Value="Auto" />
+    </Style>
+
+    <Style Selector="Box.sl-list.sl-dense Box.category-menu__item">
+        <Setter Property="Css.MinHeight" Value="42" />
+        <Setter Property="Padding" Value="16,4,8,4" />
+    </Style>
+
+    <Style Selector=":is(Control).category-menu__name">
+        <Setter Property="Css.Grow" Value="1" />
+        <Setter Property="Css.Shrink" Value="1" />
+        <Setter Property="Css.MinWidth" Value="0" />
+        <Setter Property="Css.Overflow" Value="Hidden" />
+        <Setter Property="Css.Ellipsis" Value="True" />
+        <Setter Property="Css.WhiteSpace" Value="NoWrap" />
+    </Style>
+
+    <!-- Categories of the home page -->
+
+    <Style Selector="Box.server-category">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Align" Value="Center" />
+        <Setter Property="Css.ColumnGap" Value="8" />
+        <Setter Property="Padding" Value="16,4" />
+        <Setter Property="Css.MinHeight" Value="42" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Background" Value="{Paint 'primary/8'}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Css.Transition" Value="Background 120ms ease" />
+    </Style>
+
+    <Style Selector="Box.server-category:pointerover">
+        <Setter Property="Background" Value="{Paint 'primary/18'}" />
+    </Style>
+
+    <Style Selector=":is(Control).server-category__chevron">
+        <Setter Property="Css.Display" Value="InlineFlex" />
+        <Setter Property="Css.Align" Value="Center" />
+        <Setter Property="Css.Shrink" Value="0" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'text-secondary'}" />
+        <Setter Property="TextElement.FontSize" Value="20" />
+        <Setter Property="Css.Transition" Value="RenderTransform 150ms ease" />
+    </Style>
+
+    <Style Selector="Box.server-category--expanded :is(Control).server-category__chevron">
+        <Setter Property="RenderTransform" Value="rotate(90deg)" />
+    </Style>
+
+    <Style Selector=":is(Control).server-category__name">
+        <Setter Property="Css.MinWidth" Value="0" />
+        <Setter Property="Css.Overflow" Value="Hidden" />
+        <Setter Property="Css.Ellipsis" Value="True" />
+        <Setter Property="Css.WhiteSpace" Value="NoWrap" />
+        <Setter Property="TextElement.FontWeight" Value="SemiBold" />
+    </Style>
+
+    <Style Selector=":is(Control).server-category__count">
+        <Setter Property="Css.Shrink" Value="0" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'text-disabled'}" />
+    </Style>
+
+    <Style Selector="Box.server-category__empty">
+        <Setter Property="Padding" Value="44,12,16,12" />
+        <Setter Property="TextElement.FontSize" Value="14" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'text-secondary'}" />
     </Style>
 
     <Style Selector="Box.server-panel">
