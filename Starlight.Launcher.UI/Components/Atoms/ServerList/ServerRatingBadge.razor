@@ -1,0 +1,19 @@
+@using Starlight.Launcher.UI.Localization
+@using Starlight.Launcher.UI.Models.Ratings
+
+@inherits LocalizedComponentBase
+
+@if (Rating?.Managed == true)
+{
+    <span class="server-card__tag" title="@L["server-rating-managed-tooltip"]">@L["server-rating-managed"]</span>
+}
+@if (Rating?.Average is { } average)
+{
+    <span class="server-card__community-rating" title="@L.GetString("server-rating-summary", ("average", average.ToString("0.00")), ("votes", Rating.Votes))">
+        <SlIcon Icon="@Icons.Material.Filled.StarBorder" Class="server-card__rating-icon" />@average.ToString("0.0")
+    </span>
+}
+
+@code {
+    [Parameter] public ServerRating? Rating { get; set; }
+}

@@ -8,6 +8,7 @@ using Starlight.Launcher.UI.Localization;
 using Microsoft.AspNetCore.Components;
 using Starlight.Launcher.UI.Models.DiscordRichPresence;
 using Starlight.Launcher.UI.Models.Journal;
+using Starlight.Launcher.UI.Models.Ratings;
 
 namespace Starlight.Launcher.UI.Components.Atoms.ServerList;
 
@@ -30,7 +31,8 @@ public partial class ServerItem : LocalizedComponentBase, IDisposable
 
     private List<string>? _displayTags;
 
-    private int _rating;
+    private int? _rating;
+    private ServerRating? _communityRating;
     private bool _watched;
     private bool _queued;
     private bool _hasProfile;
@@ -47,7 +49,8 @@ public partial class ServerItem : LocalizedComponentBase, IDisposable
 
     private void LoadJournal()
     {
-        _rating = _bridge.GetServerNote(Data.Address)?.Rating ?? 0;
+        _rating = _bridge.GetPersonalRating(Data.Address);
+        _communityRating = _bridge.GetServerRating(Data.Address);
         _watched = _bridge.GetServerWatch(Data.Address) is not null;
         _queued = _bridge.GetServerQueueEntry(Data.Address) is not null;
         _hasProfile = _bridge.GetLaunchProfile(Data.Address) is not null;
@@ -129,6 +132,7 @@ public partial class ServerItem : LocalizedComponentBase, IDisposable
         Data.Changed += OnDataChanged;
         _ticker.Tick += OnTick;
         _bridge.ServerNotesChanged += OnJournalChanged;
+        _bridge.ServerRatingsChanged += OnJournalChanged;
         _bridge.ServerWatchesChanged += OnJournalChanged;
         _bridge.ServerQueueChanged += OnJournalChanged;
         _bridge.LaunchProfilesChanged += OnJournalChanged;
@@ -280,6 +284,7 @@ public partial class ServerItem : LocalizedComponentBase, IDisposable
         _ticker.Tick -= OnTick;
         Data.Changed -= OnDataChanged;
         _bridge.ServerNotesChanged -= OnJournalChanged;
+        _bridge.ServerRatingsChanged -= OnJournalChanged;
         _bridge.ServerWatchesChanged -= OnJournalChanged;
         _bridge.ServerQueueChanged -= OnJournalChanged;
         _bridge.LaunchProfilesChanged -= OnJournalChanged;

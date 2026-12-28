@@ -1,0 +1,53 @@
+@using Starlight.Launcher.UI.Localization
+@using Starlight.Launcher.UI.Models.Ratings
+
+@inherits LocalizedComponentBase
+
+@if (_rating is { } rating)
+{
+    <div class="rating-panel" @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">
+        <div class="rating-panel__row">
+            <span class="rating-panel__title">@L["server-rating-title"]</span>
+            @if (rating.Average is { } average)
+            {
+                <span class="rating-panel__text">@L.GetString("server-rating-summary", ("average", average.ToString("0.00")), ("votes", rating.Votes))</span>
+            }
+            else
+            {
+                <span class="rating-panel__text">@L.GetString("server-rating-not-enough-votes", ("votes", rating.Votes), ("required", rating.MinVotes))</span>
+            }
+        </div>
+
+        @if (!rating.CanVote)
+        {
+            <span class="rating-panel__hint">@L["server-rating-not-linked"]</span>
+        }
+        else if (rating.OwnAnnulled)
+        {
+            <span class="rating-panel__hint">@L["server-rating-annulled"]</span>
+        }
+        else
+        {
+            <div class="rating-panel__row">
+                <SlButton Size="Size.Small" Variant="@(_draft == 0 ? Variant.Filled : Variant.Outlined)" Color="Color.Warning"
+                           Disabled="_busy" OnClick="() => Choose(0)">@L["server-rating-zero"]</SlButton>
+                <SlRating SelectedValue="_draft ?? 0" SelectedValueChanged="OnStarsChanged" MaxValue="ServerRating.MaxStars" Size="Size.Small" Color="Color.Warning" />
+                <SlButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary"
+                           Disabled="_busy || _draft is null || _draft == rating.OwnStars" OnClick="SubmitAsync">@L[rating.OwnStars is null ? "server-rating-submit" : "server-rating-update"]</SlButton>
+                @if (rating.OwnStars is { } own)
+                {
+                    <SlButton Size="Size.Small" Variant="Variant.Text" Disabled="_busy" OnClick="WithdrawAsync">@L["server-rating-withdraw"]</SlButton>
+                    <span class="rating-panel__text">@L.GetString("server-rating-own", ("stars", own))</span>
+                }
+            </div>
+            <span class="rating-panel__hint">@L.GetString("server-rating-hint", ("hours", rating.MinPlayHours))</span>
+        }
+
+        <div class="rating-panel__row">
+            <SlButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" StartIcon="@Icons.Material.Filled.OpenInNew"
+                       OnClick="@(() => OpenPage("ratings"))">@L["server-rating-rules"]</SlButton>
+            <SlButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" StartIcon="@Icons.Material.Filled.OpenInNew"
+                       OnClick="@(() => OpenPage("privacy"))">@L["server-rating-privacy"]</SlButton>
+        </div>
+    </div>
+}

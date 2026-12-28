@@ -365,6 +365,20 @@
         <Setter Property="Css.Shrink" Value="0" />
     </Style>
 
+    <Style Selector=":is(Control).server-card__community-rating">
+        <Setter Property="Css.Display" Value="InlineFlex" />
+        <Setter Property="Css.Align" Value="Center" />
+        <Setter Property="Css.ColumnGap" Value="1" />
+        <Setter Property="TextElement.FontSize" Value="12" />
+        <Setter Property="TextElement.FontWeight" Value="SemiBold" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'text-secondary'}" />
+        <Setter Property="Css.Shrink" Value="0" />
+    </Style>
+
+    <Style Selector="Box.server-card__title-line &gt; Box.server-card__tag">
+        <Setter Property="Css.Shrink" Value="0" />
+    </Style>
+
     <Style Selector=":is(Control).server-card__info">
         <Setter Property="Css.Display" Value="Flex" />
         <Setter Property="Css.Wrap" Value="True" />

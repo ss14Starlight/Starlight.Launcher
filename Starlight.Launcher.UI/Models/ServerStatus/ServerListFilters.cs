@@ -26,4 +26,5 @@ public enum ServerSortMode
     Name,
     Ping,
     Rating,
+    CommunityRating,
 }

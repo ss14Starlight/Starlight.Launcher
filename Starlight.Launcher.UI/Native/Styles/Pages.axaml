@@ -531,6 +531,43 @@
         <Setter Property="TextElement.Foreground" Value="{Paint 'text-disabled'}" />
     </Style>
 
+    <!-- ServerRatingPanel -->
+
+    <Style Selector=":is(Control).rating-panel">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Direction" Value="Column" />
+        <Setter Property="Css.RowGap" Value="6" />
+        <Setter Property="Css.MarginTop" Value="12" />
+        <Setter Property="Css.MaxWidth" Value="560" />
+        <Setter Property="Cursor" Value="Arrow" />
+    </Style>
+
+    <Style Selector=":is(Control).rating-panel__row">
+        <Setter Property="Css.Display" Value="Flex" />
+        <Setter Property="Css.Align" Value="Center" />
+        <Setter Property="Css.Wrap" Value="True" />
+        <Setter Property="Css.RowGap" Value="6" />
+        <Setter Property="Css.ColumnGap" Value="8" />
+    </Style>
+
+    <Style Selector=":is(Control).rating-panel__title">
+        <Setter Property="TextElement.FontSize" Value="12" />
+        <Setter Property="TextElement.FontWeight" Value="SemiBold" />
+        <Setter Property="Css.TextCase" Value="Upper" />
+        <Setter Property="Css.LetterSpacing" Value="0.04" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'text-secondary'}" />
+    </Style>
+
+    <Style Selector=":is(Control).rating-panel__text">
+        <Setter Property="TextElement.FontSize" Value="12" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'text-primary'}" />
+    </Style>
+
+    <Style Selector=":is(Control).rating-panel__hint">
+        <Setter Property="TextElement.FontSize" Value="12" />
+        <Setter Property="TextElement.Foreground" Value="{Paint 'text-secondary'}" />
+    </Style>
+
     <!-- ServerNoteEditor -->
 
     <Style Selector=":is(Control).note-editor">

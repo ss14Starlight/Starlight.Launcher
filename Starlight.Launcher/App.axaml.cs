@@ -34,6 +34,7 @@ using Starlight.Launcher.Services.DeepLink;
 using Starlight.Launcher.Services.GameData;
 using Starlight.Launcher.Services.GameLaunch;
 using Starlight.Launcher.Services.Network;
+using Starlight.Launcher.Services.Ratings;
 using Starlight.Launcher.Services.Tray;
 using Starlight.Launcher.Services.UI;
 using Starlight.Launcher.UI.Native;
@@ -85,6 +86,7 @@ public class App : Application
             Services.GetRequiredService<FriendsService>().Start();
             Services.GetRequiredService<JournalSyncService>().Start();
             Services.GetRequiredService<SharedActivityService>().Start();
+            Services.GetRequiredService<ServerRatingsService>().Start();
             Services.GetRequiredService<ContentPreloader>().Start();
             Services.GetRequiredService<GameDataGuard>().Start();
 
@@ -173,7 +175,9 @@ public class App : Application
                         sync.Stop();
                         var activity = Services.GetRequiredService<SharedActivityService>();
                         activity.Stop();
-                        return Task.WhenAll(Services.GetRequiredService<JournalService>().FlushAsync(), sync.FlushAsync(), activity.FlushAsync());
+                        var ratings = Services.GetRequiredService<ServerRatingsService>();
+                        ratings.Stop();
+                        return Task.WhenAll(Services.GetRequiredService<JournalService>().FlushAsync(), sync.FlushAsync(), activity.FlushAsync(), ratings.FlushAsync());
                     }, TimeSpan.FromSeconds(5));
 
                     await Step("trusted files flush", Services.GetRequiredService<GameDataGuard>().FlushAsync, TimeSpan.FromSeconds(5));
@@ -342,6 +346,7 @@ public class App : Application
         _ = services.AddSingleton<FriendsService>();
         _ = services.AddSingleton<JournalSyncService>();
         _ = services.AddSingleton<SharedActivityService>();
+        _ = services.AddSingleton<ServerRatingsService>();
         _ = services.AddSingleton<MeteredConnection>();
         _ = services.AddSingleton<ContentPreloader>();
         _ = services.AddSingleton<ReplaysService>();

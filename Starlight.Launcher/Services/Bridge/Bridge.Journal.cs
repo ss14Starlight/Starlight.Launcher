@@ -50,8 +50,6 @@ public sealed partial class Bridge : IBridge
         remove => _monitor.NotificationRaised -= value;
     }
 
-    public IReadOnlyDictionary<string, ServerNote> GetServerNotes() => _journal.GetNotes();
-
     public ServerNote? GetServerNote(string address) => _journal.GetNote(address);
 
     public void SetServerNote(ServerNote note) => _journal.SetNote(note);

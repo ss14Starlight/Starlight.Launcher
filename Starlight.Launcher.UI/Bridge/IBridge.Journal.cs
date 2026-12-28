@@ -12,7 +12,6 @@ public partial interface IBridge
     event Action? PlayHistoryChanged;
     event Action<LauncherNotification>? NotificationRaised;
 
-    IReadOnlyDictionary<string, ServerNote> GetServerNotes();
     ServerNote? GetServerNote(string address);
     void SetServerNote(ServerNote note);
 

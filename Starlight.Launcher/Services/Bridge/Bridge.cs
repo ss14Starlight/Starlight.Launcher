@@ -19,6 +19,7 @@ using Starlight.Launcher.Services.GameLaunch;
 using Starlight.Launcher.Services.Journal;
 using Starlight.Launcher.Services.LocalServer;
 using Starlight.Launcher.Services.Network;
+using Starlight.Launcher.Services.Ratings;
 using Starlight.Launcher.Services.Replays;
 using Starlight.Launcher.Services.ServerStatus;
 using Starlight.Launcher.Services.Settings;
@@ -39,7 +40,7 @@ public sealed partial class Bridge(LauncherCommands commands, Connector connecto
     ClientDiagnostics clientDiagnostics, DiagnosticsBundle diagnosticsBundle, ClientConsole clientConsole,
     DotnetTools dotnetTools, RenderDocInstaller renderDoc, GameDataGuard gameData,
     LaunchProfileService launchProfiles, ProxyService proxy, ConnectionChecker connectionChecker,
-    JournalSyncService journalSync, SharedActivityService sharedActivity) : IBridge
+    JournalSyncService journalSync, SharedActivityService sharedActivity, ServerRatingsService ratings) : IBridge
 {
     private readonly LauncherCommands _commands = commands;
     private readonly Connector _connector = connector;
@@ -74,6 +75,7 @@ public sealed partial class Bridge(LauncherCommands commands, Connector connecto
     private readonly ConnectionChecker _connectionChecker = connectionChecker;
     private readonly JournalSyncService _journalSync = journalSync;
     private readonly SharedActivityService _sharedActivity = sharedActivity;
+    private readonly ServerRatingsService _ratings = ratings;
     private Window? _window;
 
     public void OpenBrowser(string url)

@@ -8,12 +8,13 @@
     <div class="server-card__row">
 
         <div class="server-card__primary">
-            <span class="server-card__chevron @(_hasDescription ? null : "server-card__chevron--hidden")">
+            <span class="server-card__chevron @(_canExpand ? null : "server-card__chevron--hidden")">
                 <SlIcon Icon="@Icons.Material.Rounded.ChevronRight" />
             </span>
             <div class="server-card__title-block">
                 <div class="server-card__title-line">
                     <span class="server-card__name" title="@ServerMarkup.Strip(Server.Title)">@ServerMarkup.Parse(Server.Title)</span>
+                    <ServerRatingBadge Rating="_rating" />
                 </div>
                 <div class="server-card__summary">
                     <span class="server-card__tag">@FormatType(Server.Type)</span>
@@ -63,6 +64,10 @@
     <SlCollapse Expanded="_expanded">
         <div class="server-card__details">
             <div class="server-card__description">@ServerMarkup.Parse(Server.Description)</div>
+            @if (_expanded)
+            {
+                <ServerRatingPanel Address="@Server.ConnectionString" />
+            }
         </div>
     </SlCollapse>
 </div>

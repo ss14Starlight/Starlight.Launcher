@@ -21,12 +21,13 @@
             <div class="server-card__title-block">
                 <div class="server-card__title-line">
                     <span class="server-card__name" title="@(Data.Name ?? Data.Address)">@(CustomName ?? Data.Name ?? Data.Address)</span>
-                    @if (_rating > 0)
+                    @if (_rating is not null)
                     {
                         <span class="server-card__rating" title="@L["server-note-rating-tooltip"]">
                             <SlIcon Icon="@Icons.Material.Rounded.Star" Class="server-card__rating-icon" />@_rating
                         </span>
                     }
+                    <ServerRatingBadge Rating="_communityRating" />
                     @if (Data.StatusInfo == ServerStatusInfoCode.Fetching)
                     {
                         <SlProgressCircular Size="Size.Small"
@@ -176,6 +177,7 @@
             @if (_expanded)
             {
                 <ActivityHeatmap Activity="_activity" />
+                <ServerRatingPanel Address="@Data.Address" />
                 <ServerNoteEditor Address="@Data.Address" ServerName="@Data.Name" />
             }
         </div>

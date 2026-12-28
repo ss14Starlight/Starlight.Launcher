@@ -3,6 +3,7 @@ using Starlight.Launcher.UI.Bridge;
 using Starlight.Launcher.UI.Components.Atoms.Dialogs;
 using Starlight.Launcher.UI.Components.Pages;
 using Starlight.Launcher.UI.Localization;
+using Starlight.Launcher.UI.Models.Ratings;
 using Starlight.Launcher.UI.Native.Kit;
 using Starlight.Launcher.UI.Services;
 
@@ -19,10 +20,13 @@ public sealed partial class HubServerItem : LocalizedComponentBase
 
     private bool _expanded;
     private bool _hasProfile;
+    private ServerRating? _rating;
 
     private bool _offline => Server.Status == ServerStatus.Offline;
 
     private bool _hasDescription => !string.IsNullOrWhiteSpace(Server.Description);
+
+    private bool _canExpand => _hasDescription || _rating is not null;
 
     private string _statusText => Server.Status switch
     {
@@ -37,24 +41,29 @@ public sealed partial class HubServerItem : LocalizedComponentBase
     {
         base.OnInitialized();
         _ticker.Tick += OnTick;
-        _bridge.LaunchProfilesChanged += OnLaunchProfilesChanged;
+        _bridge.LaunchProfilesChanged += OnServerDataChanged;
+        _bridge.ServerRatingsChanged += OnServerDataChanged;
     }
 
     protected override void OnParametersSet()
     {
-        _expanded &= _hasDescription;
-        LoadProfile();
+        LoadServerData();
+        _expanded &= _canExpand;
     }
 
-    private void LoadProfile() => _hasProfile = _bridge.GetLaunchProfile(Server.ConnectionString) is not null;
+    private void LoadServerData()
+    {
+        _hasProfile = _bridge.GetLaunchProfile(Server.ConnectionString) is not null;
+        _rating = _bridge.GetServerRating(Server.ConnectionString);
+    }
 
-    private async void OnLaunchProfilesChanged()
+    private async void OnServerDataChanged()
     {
         try
         {
             await InvokeAsync(() =>
             {
-                LoadProfile();
+                LoadServerData();
                 StateHasChanged();
             });
         }
@@ -73,7 +82,7 @@ public sealed partial class HubServerItem : LocalizedComponentBase
         catch (ObjectDisposedException) { }
     }
 
-    private void Toggle() => _expanded = !_expanded && _hasDescription;
+    private void Toggle() => _expanded = !_expanded && _canExpand;
 
     private Task Connect() => OnConnect.InvokeAsync(Server);
 
@@ -84,6 +93,7 @@ public sealed partial class HubServerItem : LocalizedComponentBase
     {
         base.Dispose();
         _ticker.Tick -= OnTick;
-        _bridge.LaunchProfilesChanged -= OnLaunchProfilesChanged;
+        _bridge.LaunchProfilesChanged -= OnServerDataChanged;
+        _bridge.ServerRatingsChanged -= OnServerDataChanged;
     }
 }
