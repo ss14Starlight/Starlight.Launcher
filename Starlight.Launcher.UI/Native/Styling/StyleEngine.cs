@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Animation;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Layout;
@@ -157,7 +158,7 @@ internal sealed class StyleEngine
             if (applied.Bindings.Remove(property, out var binding))
                 binding.Dispose();
 
-            control.ClearValue(property);
+            Clear(control, property);
         }
 
         foreach (var (property, value) in values)
@@ -186,6 +187,21 @@ internal sealed class StyleEngine
         var animation = values.GetValueOrDefault(Css.AnimationProperty) as string;
         if (animation != (old.GetValueOrDefault(Css.AnimationProperty) as string))
             Animate(control, applied, animation);
+    }
+
+    private static void Clear(Control control, AvaloniaProperty property)
+    {
+        var transitions = control.Transitions;
+        var transition = control.IsAnimating(property) ? transitions?.OfType<TransitionBase>().FirstOrDefault(t => t.Property == property) : null;
+        if (transition is null)
+        {
+            control.ClearValue(property);
+            return;
+        }
+
+        _ = transitions!.Remove(transition);
+        control.ClearValue(property);
+        transitions.Add(transition);
     }
 
     private static void Animate(Control control, AppliedStyle applied, string? animation)
