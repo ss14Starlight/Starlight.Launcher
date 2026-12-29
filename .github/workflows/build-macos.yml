@@ -77,6 +77,13 @@ jobs:
           </dict>
           </plist>
           PLIST
+      - name: Sign .app bundle (ad-hoc)
+        run: |
+          APP="Starlight Launcher.app"
+          sign() { codesign --force --deep --preserve-metadata=entitlements --timestamp=none --sign - "$APP"; }
+          sign
+          dotnet run --project ${{ env.DELTA_PACKER_PROJECT }} -c Release -- --file-list "$APP"
+          sign
       - name: Create delta update pack
         run: dotnet run --project ${{ env.DELTA_PACKER_PROJECT }} -c Release -- "Starlight Launcher.app" ${{ matrix.rid }} ${{ inputs.version }}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -87,6 +94,10 @@ jobs:
             Starlight.Launcher-*.pack
       - name: Package
         run: ditto -c -k --sequesterRsrc --keepParent "Starlight Launcher.app" Starlight.Launcher-${{ matrix.rid }}-${{ inputs.version }}.zip
+      - name: Verify signature of the packaged app
+        run: |
+          ditto -x -k Starlight.Launcher-${{ matrix.rid }}-${{ inputs.version }}.zip "$RUNNER_TEMP/verify"
+          codesign --verify --deep --strict --verbose=2 "$RUNNER_TEMP/verify/Starlight Launcher.app"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: macos-${{ matrix.rid }}-build

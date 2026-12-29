@@ -84,6 +84,20 @@ public sealed class DeltaUpdateTests : IDisposable
     }
 
     [Fact]
+    public void Packing_KeepsFileListWrittenBeforeSigning()
+    {
+        Write(_build, "Contents/MacOS/app.dll", "app");
+        Write(_build, "Contents/_CodeSignature/CodeResources", "seal");
+        _ = DeltaPackWriter.WriteFileList(_build);
+        var signed = Snapshot(_build);
+
+        _ = DeltaPackWriter.Write(_build, _output, "99.0.0");
+
+        Assert.Contains("Contents/_CodeSignature/CodeResources", signed["Contents/Resources/launcher-files.txt"]);
+        Assert.Equal(signed.OrderBy(p => p.Key), Snapshot(_build).OrderBy(p => p.Key));
+    }
+
+    [Fact]
     public void EqualFiles_ShareOneCopyInPack()
     {
         var files = CreateNewBuild().Files.ToDictionary(f => f.Path);

@@ -90,6 +90,20 @@ Created by the **Starlight Team**, it focuses on:
 
 ## 🚀 Getting Started
 
+### Installing on macOS
+
+The launcher is not notarized by Apple, so macOS blocks its first start:
+
+1. Unpack the archive and move **Starlight Launcher** to **Applications**.
+2. Try to open it and close the warning.
+3. Open **System Settings > Privacy & Security**, scroll down and click **Open Anyway**.
+
+If macOS says that the app is damaged, or there is no such button, run this in Terminal:
+
+```bash
+xattr -dr com.apple.quarantine "/Applications/Starlight Launcher.app"
+```
+
 ### Requirements
 
 - **.NET SDK 11.0**

@@ -252,9 +252,14 @@ public partial class LauncherUpdater
         }
         else
         {
+            var app = Quote(Path.TrimEndingDirectorySeparator(installDir));
+            var launch = OperatingSystem.IsMacOS()
+                ? $"xattr -dr com.apple.quarantine {app} 2>/dev/null; exec open {app}"
+                : $"exec {Quote(exePath)}";
+
             RunDetachedShellScript($"""
                 while kill -0 {Environment.ProcessId} 2>/dev/null; do sleep 0.2; done
-                exec {(OperatingSystem.IsMacOS() ? $"open {Quote(Path.TrimEndingDirectorySeparator(installDir))}" : Quote(exePath))}
+                {launch}
                 """);
         }
 

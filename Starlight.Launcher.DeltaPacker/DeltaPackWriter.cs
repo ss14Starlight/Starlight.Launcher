@@ -9,9 +9,9 @@ internal static class DeltaPackWriter
     private const int CompressionLevel = 19;
 
     /// <summary>
-    /// Adds the file list to the build in <paramref name="root"/> and writes its manifest and pack.
+    /// Adds the file list to the build in <paramref name="root"/>.
     /// </summary>
-    public static DeltaManifest Write(string root, string outputBase, string version)
+    public static List<string> WriteFileList(string root)
     {
         var fileList = DeltaManifest.GetFileListPath(root);
         var paths = Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories)
@@ -23,7 +23,15 @@ internal static class DeltaPackWriter
 
         _ = Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(root, fileList))!);
         File.WriteAllText(Path.Combine(root, fileList), string.Join('\n', paths) + "\n");
+        return paths;
+    }
 
+    /// <summary>
+    /// Adds the file list to the build in <paramref name="root"/> and writes its manifest and pack.
+    /// </summary>
+    public static DeltaManifest Write(string root, string outputBase, string version)
+    {
+        var paths = WriteFileList(root);
         var hashes = paths.AsParallel().AsOrdered().Select(p => Hash(Path.Combine(root, p))).ToList();
 
         var frames = paths.Zip(hashes)
