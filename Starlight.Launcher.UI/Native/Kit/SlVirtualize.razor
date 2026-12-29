@@ -2,16 +2,18 @@
 @implements IHandleEvent
 
 @* Renders only the items near the visible part of the list. *@
-<div @onviewport="OnViewport">
-    <div style="@Height(First)"></div>
+<div @onviewport="OnViewport" @onresize="_onResize">
+    <div style="@Height(0, First)"></div>
     @for (var i = First; i < Last; i++)
     {
         @ChildContent(Items[i])
     }
-    <div style="@Height(Items.Count - Last)"></div>
+    <div style="@Height(Last, Items.Count)"></div>
 </div>
 
 @code {
+    private readonly Dictionary<object, double> _heights = [];
+    private (double Top, double Height)? _visible;
     private int _first;
     private int _count = 20;
 
@@ -22,20 +24,45 @@
     [Parameter] public double ItemSize { get; set; } = 50;
     [Parameter] public int OverscanCount { get; set; } = 3;
 
+    [Parameter] public Func<TItem, object>? ItemKey { get; set; }
+
     [Parameter] public bool StickToEnd { get; set; }
 
     private int First => Math.Clamp(_first, 0, Math.Max(0, Items.Count - _count));
 
     private int Last => Math.Min(Items.Count, First + _count);
 
-    private string Height(int items) => FormattableString.Invariant($"height:{items * ItemSize:0.##}px");
+    private EventCallback<ViewportEventArgs> _onResize
+        => ItemKey is null ? default : EventCallback.Factory.Create<ViewportEventArgs>(this, OnResize);
+
+    private double HeightOf(int index)
+        => ItemKey is not null && _heights.TryGetValue(ItemKey(Items[index]), out var height) ? height : ItemSize;
+
+    private string Height(int from, int to)
+    {
+        var height = (to - from) * ItemSize;
+        if (_heights.Count > 0)
+        {
+            height = 0;
+            for (var i = from; i < to; i++)
+                height += HeightOf(i);
+        }
+
+        return FormattableString.Invariant($"height:{height:0.##}px");
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (ItemKey is not null)
+            UpdateRange();
+    }
 
     // Scrolling within the same items must not render them again.
     async Task IHandleEvent.HandleEventAsync(EventCallbackWorkItem callback, object? arg)
     {
-        var before = (_first, _count);
+        var before = (First, Last);
         await callback.InvokeAsync(arg);
-        if (before != (_first, _count))
+        if (before != (First, Last))
             StateHasChanged();
     }
 
@@ -51,7 +78,54 @@
             return;
         }
 
-        _first = Math.Max(0, (int)(e.Visible.Top / ItemSize) - OverscanCount);
-        _count = (int)Math.Ceiling(e.Visible.Height / ItemSize) + 1 + (OverscanCount * 2);
+        Measure(e);
+        _visible = (e.Visible.Top, e.Visible.Height);
+        UpdateRange();
+    }
+
+    private void OnResize(ViewportEventArgs e)
+    {
+        Measure(e);
+        UpdateRange();
+    }
+
+    private void Measure(ViewportEventArgs e)
+    {
+        if (ItemKey is null)
+            return;
+
+        var children = e.MeasureChildren();
+        if (children.Count != Last - First + 2)
+            return;
+
+        for (var i = First; i < Last; i++)
+        {
+            if (children[i - First + 1] is > 0 and var height)
+                _heights[ItemKey(Items[i])] = height;
+        }
+    }
+
+    private void UpdateRange()
+    {
+        if (_visible is not var (top, height))
+            return;
+
+        var usual = (int)Math.Ceiling(height / ItemSize) + 1 + (OverscanCount * 2);
+        if (ItemKey is null)
+        {
+            _first = Math.Max(0, (int)(top / ItemSize) - OverscanCount);
+            _count = usual;
+            return;
+        }
+
+        var (index, y) = (0, 0d);
+        while (index < Items.Count && y + HeightOf(index) <= top)
+            y += HeightOf(index++);
+
+        _first = Math.Max(0, index - OverscanCount);
+        while (index < Items.Count && y < top + height)
+            y += HeightOf(index++);
+
+        _count = Math.Max(usual, index + OverscanCount - _first);
     }
 }

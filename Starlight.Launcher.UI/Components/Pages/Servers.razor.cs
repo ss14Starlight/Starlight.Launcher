@@ -28,6 +28,7 @@ public partial class Servers : LocalizedComponentBase, IDisposable
     private IReadOnlyList<string> _availableRPTags = [];
     private IReadOnlyList<string> _availableLangTags = [];
     private IReadOnlyList<string> _availableRegionTags = [];
+    private readonly HashSet<string> _expandedServers = [];
     private int _totalCount;
 
     private CancellationTokenSource? _filterCts;

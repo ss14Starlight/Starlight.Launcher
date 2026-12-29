@@ -24,6 +24,8 @@ public partial class ServerItem : LocalizedComponentBase, IDisposable
     [Parameter] public string? CustomName { get; set; }
     [Parameter] public bool Reorderable { get; set; }
 
+    [Parameter] public ISet<string>? ExpandedServers { get; set; }
+
     private bool _expanded;
     private bool _inlineInfo;
     private ServerStatusData? _infoRequestedFor;
@@ -128,6 +130,7 @@ public partial class ServerItem : LocalizedComponentBase, IDisposable
 
     protected override void OnInitialized()
     {
+        _expanded = ExpandedServers?.Contains(Data.Address) ?? false;
         _inlineInfo = _bridge.GetSettings().ServerListShowRoundInfoCollapsed;
         Data.Changed += OnDataChanged;
         _ticker.Tick += OnTick;
@@ -186,6 +189,11 @@ public partial class ServerItem : LocalizedComponentBase, IDisposable
             _bridge.Request(Data);
 
         _expanded = !_expanded;
+
+        if (_expanded)
+            _ = ExpandedServers?.Add(Data.Address);
+        else
+            _ = ExpandedServers?.Remove(Data.Address);
 
         if (_expanded)
         {

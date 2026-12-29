@@ -18,12 +18,14 @@ internal interface IContentHost
 }
 
 /// <summary>The part of an element visible inside of its scrolling parents.</summary>
-public sealed class ViewportEventArgs(Rect visible, double height) : EventArgs
+public sealed class ViewportEventArgs(Rect visible, Control control) : EventArgs
 {
     public Rect Visible { get; } = visible;
 
     /// <summary>Full height of the element.</summary>
-    public double Height { get; } = height;
+    public double Height { get; } = control.Bounds.Height;
+
+    public IReadOnlyList<double> MeasureChildren() => control is Box box ? [.. box.Items.Select(x => x.Bounds.Height)] : [];
 }
 
 internal static class NativeElements
@@ -78,7 +80,10 @@ internal static class NativeElements
                 };
                 break;
             case "onviewport":
-                control.EffectiveViewportChanged += (_, e) => _ = node.Raise(name, new ViewportEventArgs(e.EffectiveViewport, control.Bounds.Height));
+                control.EffectiveViewportChanged += (_, e) => _ = node.Raise(name, new ViewportEventArgs(e.EffectiveViewport, control));
+                break;
+            case "onresize":
+                control.SizeChanged += (_, _) => Avalonia.Threading.Dispatcher.UIThread.Post(() => _ = node.Raise(name, new ViewportEventArgs(default, control)));
                 break;
         }
 

@@ -102,8 +102,9 @@
                         <SlVirtualize Items="_filteredServers"
                                     Context="server"
                                     ItemSize="64"
+                                    ItemKey="server => server.Address"
                                     OverscanCount="3">
-                            <ServerItem @key="server.Address" Data="server" OnIgnore="HandleIgnore" />
+                            <ServerItem @key="server.Address" Data="server" OnIgnore="HandleIgnore" ExpandedServers="_expandedServers" />
                         </SlVirtualize>
                     </div>
                 }
