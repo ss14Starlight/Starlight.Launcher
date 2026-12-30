@@ -57,7 +57,6 @@ public sealed partial class DotnetTools
         "C63F30E1C83C248A15F19B915CD7FFA421364084DA283CAEA096D84F9DD143A996B8FB04F8474858386D5B201BD5094F34E5AA7B1EFF2B650CCCCEE439E5DA92");
 
     public const string MonitorUrlBase = "http://127.0.0.1:52323";
-    private const string MonitorMetricsUrl = "http://127.0.0.1:52325";
 
     private const int MaxOutputLines = 2000;
     private const int MaxRunsKept = 20;
@@ -76,6 +75,9 @@ public sealed partial class DotnetTools
 
     [GeneratedRegex(@"\x1B\[[0-9;?]*[ -/]*[@-~]")]
     private static partial Regex AnsiEscape { get; }
+
+    [GeneratedRegex(@"Authorization: Bearer (?<key>\S+)")]
+    private static partial Regex MonitorAuthHeader { get; }
 
     /// <summary>
     /// Raised whenever a run changes or prints something.
@@ -263,10 +265,9 @@ public sealed partial class DotnetTools
             case DiagnosticTool.Monitor:
                 var dll = await EnsureToolAsync(_monitor, run);
                 run.Url = MonitorUrlBase;
-                // Bound to loopback only, so going without auth exposes nothing beyond this machine.
                 return new ProcessStartInfo(runtime.Muxer)
                 {
-                    ArgumentList = { dll, "collect", "--no-auth", "--urls", MonitorUrlBase, "--metricUrls", MonitorMetricsUrl },
+                    ArgumentList = { dll, "collect", "--temp-apikey", "--urls", MonitorUrlBase, "--metrics", "false" },
                 };
             default:
                 throw new ArgumentOutOfRangeException(nameof(request));
@@ -348,9 +349,24 @@ public sealed partial class DotnetTools
     {
         while (await reader.ReadLineAsync() is { } line)
         {
-            run.AddOutput(AnsiEscape.Replace(line, ""));
+            var text = AnsiEscape.Replace(line, "");
+            if (run.Tool == DiagnosticTool.Monitor && TakeAuthHeader(ref text) is { } header)
+                run.AuthHeader = header;
+
+            run.AddOutput(text);
             Changed();
         }
+    }
+
+    internal static string? TakeAuthHeader(ref string line)
+    {
+        var match = MonitorAuthHeader.Match(line);
+        if (!match.Success)
+            return null;
+
+        var key = match.Groups["key"];
+        line = $"{line[..key.Index]}***{line[(key.Index + key.Length)..]}";
+        return match.Value;
     }
 
     private void PruneRuns()
@@ -390,6 +406,7 @@ public sealed partial class DotnetTools
         public ToolRunStatus Status { get; private set; } = ToolRunStatus.Installing;
         public string? OutputPath { get; set; }
         public string? Url { get; set; }
+        public string? AuthHeader { get; set; }
         public bool StopRequested { get; private set; }
         public CancellationToken Cancel => _cts.Token;
 
@@ -442,6 +459,6 @@ public sealed partial class DotnetTools
         }
 
         public ToolRunInfo ToInfo()
-            => new(Id, Tool, Pid, Status, StartedAt, OutputPath, Url, CopyOutput());
+            => new(Id, Tool, Pid, Status, StartedAt, OutputPath, Url, AuthHeader, CopyOutput());
     }
 }

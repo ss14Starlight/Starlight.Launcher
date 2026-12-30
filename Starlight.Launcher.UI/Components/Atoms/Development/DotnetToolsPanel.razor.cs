@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Components;
 using Starlight.Launcher.UI.Bridge;
 using Starlight.Launcher.UI.Localization;
 using Starlight.Launcher.UI.Models.Diagnostics;
+using Starlight.Launcher.UI.Native;
 using Starlight.Launcher.UI.Native.Kit;
 
 namespace Starlight.Launcher.UI.Components.Atoms.Development;
@@ -71,6 +72,16 @@ public partial class DotnetToolsPanel : LocalizedComponentBase
     {
         if (!_expanded.Remove(id))
             _ = _expanded.Add(id);
+    }
+
+    private async Task CopyAuthHeader(ToolRunInfo monitor)
+    {
+        if (monitor.AuthHeader is not { } header)
+            return;
+
+        _ = await Desktop.CopyAsync(header)
+            ? _snackbar.Add(L["development-tool-monitor-key-copied"], Severity.Success)
+            : _snackbar.Add(L["development-console-copy-failed"], Severity.Warning);
     }
 
     private async Task OpenCapturesFolder()

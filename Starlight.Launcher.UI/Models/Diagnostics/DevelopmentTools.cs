@@ -35,7 +35,7 @@ public sealed record ToolRequest(DiagnosticTool Tool, string? Profile = null, in
 
 /// <summary>
 /// State of one tool run. <see cref="OutputPath"/> is the file it writes, <see cref="Url"/> the address of the server
-/// it started (dotnet-monitor).
+/// it started (dotnet-monitor), <see cref="AuthHeader"/> the HTTP header its API requires.
 /// </summary>
 public sealed record ToolRunInfo(
     Guid Id,
@@ -45,6 +45,7 @@ public sealed record ToolRunInfo(
     DateTimeOffset StartedAt,
     string? OutputPath,
     string? Url,
+    string? AuthHeader,
     IReadOnlyList<string> Output);
 
 public enum ToolStartStatus

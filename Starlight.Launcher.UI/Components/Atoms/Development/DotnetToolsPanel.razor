@@ -75,9 +75,14 @@
         </div>
         @if (ActiveMonitor() is { } monitor)
         {
+            <SlButton Variant="Variant.Text" Color="Color.Primary" StartIcon="@Icons.Material.Filled.ContentCopy" Class="mr-2"
+                       Disabled="@(monitor.AuthHeader == null)"
+                       OnClick="@(() => CopyAuthHeader(monitor))">
+                @L["development-tool-monitor-copy-key"]
+            </SlButton>
             <SlButton Variant="Variant.Text" Color="Color.Primary" StartIcon="@Icons.Material.Filled.OpenInBrowser" Class="mr-2"
                        Disabled="@(monitor.Status != ToolRunStatus.Running)"
-                       OnClick="@(() => _bridge.OpenBrowser($"{monitor.Url}/processes"))">
+                       OnClick="@(() => _bridge.OpenBrowser($"{monitor.Url}/"))">
                 @L["development-tool-monitor-open"]
             </SlButton>
             <SlButton Variant="Variant.Outlined" Color="Color.Error" StartIcon="@Icons.Material.Filled.Stop"
