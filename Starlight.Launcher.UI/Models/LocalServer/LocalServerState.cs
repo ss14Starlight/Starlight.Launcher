@@ -8,8 +8,10 @@ public enum LocalServerPhase
     Extracting,
     DownloadingRuntime,
     InstallingRuntime,
+    BackingUp,
     Starting,
     Running,
+    Restarting,
     Stopping,
     Stopped,
     Error
@@ -23,5 +25,7 @@ public sealed record LocalServerState(
     long? DownloadedBytes = null,
     long? TotalBytes = null,
     string? ErrorMessage = null,
-    string? RuntimeVersion = null
+    string? RuntimeVersion = null,
+    int? RestartAttempt = null,
+    int? MaxRestartAttempts = null
 );

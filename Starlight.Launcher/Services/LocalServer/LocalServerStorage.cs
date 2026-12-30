@@ -3,7 +3,7 @@ using Serilog;
 
 namespace Starlight.Launcher.Services.LocalServer;
 
-internal sealed class LocalServerStorage(string launcherDataDir)
+internal sealed partial class LocalServerStorage(string launcherDataDir)
 {
     public const string InstallMarkerFileName = ".starlight-install-complete";
 

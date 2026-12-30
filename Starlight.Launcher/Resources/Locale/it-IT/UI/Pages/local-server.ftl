@@ -47,18 +47,28 @@ local-server-clear-confirm-yes = Elimina
 local-server-clear-confirm-cancel = Annulla
 local-server-clear-done = Server locali installati eliminati.
 
+local-server-auto-restart-option = Riavvia dopo un crash
+local-server-auto-restart-option-description = Avvia di nuovo il server se termina con un errore. Dopo 5 crash consecutivi resta spento.
+local-server-backup-option = Backup dei dati prima di un aggiornamento
+local-server-backup-option-description = Archivia i dati e la configurazione del server prima di avviare una nuova build. Se il backup non riesce, il server non viene avviato. Gli archivi si trovano nella cartella "backups" accanto ai dati del server.
+local-server-backups-keep-option = Backup da conservare
+local-server-backups-keep-option-description = Conteggiati separatamente per ogni fonte, i più vecchi vengono eliminati.
+
 local-server-status-idle = Inattivo
 local-server-status-fetching = Recupero del manifest...
 local-server-status-downloading = Download in corso... { $percent }
 local-server-status-extracting = Estrazione...
 local-server-status-downloading-runtime = Download di .NET { $version }... { $percent }
 local-server-status-installing-runtime = Installazione di .NET { $version }...
+local-server-status-backing-up = Backup dei dati...
 local-server-status-starting = Avvio...
 local-server-status-running = In esecuzione
+local-server-status-restarting = Riavvio dopo un crash ({ $attempt } di { $max })...
 local-server-status-stopping = Arresto...
 local-server-status-stopped = Fermato
 local-server-status-error = Errore
 local-server-error-runtime-unavailable = Il server richiede .NET { $version }, che non è installato e non è stato possibile scaricare. Controlla la connessione a Internet e riprova.
+local-server-error-backup-failed = Impossibile eseguire il backup dei dati prima dell'aggiornamento, quindi il server non è stato avviato: { $reason }
 
 # Server configuration
 

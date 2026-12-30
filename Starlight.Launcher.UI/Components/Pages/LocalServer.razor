@@ -105,6 +105,26 @@
                 </div>
             </SlPaper>
 
+            <BoolOption Title="@L["local-server-auto-restart-option"]"
+                        Description="@L["local-server-auto-restart-option-description"]"
+                        Icon="@Icons.Material.Filled.RestartAlt"
+                        SelfValueControl="true"
+                        SelfValueControlInitialization="async () => (await _bridge.GetSettingsAsync()).LocalServerAutoRestart"
+                        SelfValueControlAction="x => _ = SaveSettings(s => s with { LocalServerAutoRestart = x })" />
+            <BoolOption Title="@L["local-server-backup-option"]"
+                        Description="@L["local-server-backup-option-description"]"
+                        Icon="@Icons.Material.Filled.FolderZip"
+                        SelfValueControl="true"
+                        SelfValueControlInitialization="async () => (await _bridge.GetSettingsAsync()).LocalServerBackupBeforeUpdate"
+                        SelfValueControlAction="x => _ = SaveSettings(s => s with { LocalServerBackupBeforeUpdate = x })" />
+            <NumericFieldOption Title="@L["local-server-backups-keep-option"]"
+                        Description="@L["local-server-backups-keep-option-description"]"
+                        Icon="@Icons.Material.Filled.Numbers"
+                        Min="1"
+                        SelfValueControl="true"
+                        SelfValueControlInitialization="async () => (await _bridge.GetSettingsAsync()).LocalServerBackupsToKeep"
+                        SelfValueControlAction="x => _ = SaveSettings(s => s with { LocalServerBackupsToKeep = x })" />
+
             <SlText Typo="Typo.h6" Class="mt-6 mb-2">@L["local-server-config-title"]</SlText>
             <SlPaper Class="sl-option-card pa-4 mb-4" Outlined="true" Elevation="0">
                 @if (_selectedSource is null)

@@ -571,6 +571,21 @@ public record AppSettings
     /// </summary>
     public List<LocalServerSourceConfig> LocalServerSources { get; init; } = [new() { Name = "Starlight", Url = "https://cdn.starlight.network/fork/starlight/manifest", Enabled = true }, new() { Name = "Wizdens", Url = "https://wizards.cdn.spacestation14.com/fork/wizards/manifest", Enabled = true }];
 
+    /// <summary>
+    /// Archive data and config of a local server before a new build is started with them.
+    /// </summary>
+    public bool LocalServerBackupBeforeUpdate { get; init; } = true;
+
+    /// <summary>
+    /// How many backups to keep for each source, older ones are deleted after a new one is made.
+    /// </summary>
+    public int LocalServerBackupsToKeep { get; init; } = 3;
+
+    /// <summary>
+    /// Start the local server again after it exits with an error.
+    /// </summary>
+    public bool LocalServerAutoRestart { get; init; } = true;
+
     #endregion Local Server
 
 }

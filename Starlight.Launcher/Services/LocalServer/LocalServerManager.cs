@@ -71,6 +71,7 @@ public sealed partial class LocalServerManager(HttpClient http, SettingsService 
 
                 _startCts = startCts;
                 _startTask = finished.Task;
+                _restartPolicy.Reset();
                 break;
             }
         }
@@ -138,16 +139,15 @@ public sealed partial class LocalServerManager(HttpClient http, SettingsService 
             _ = Directory.CreateDirectory(storage.GetDataDirectory(source));
             LastServerDirectory = storage.GetServerDirectory(source);
 
-            var runtime = await EnsureRuntimeAsync(installDir, sourceName, buildHash, build.Time, cancel);
-
-            PrepareConfig(storage, source, installDir, cvarOverrides);
-
-            cancel.ThrowIfCancellationRequested();
-            SetState(new LocalServerState(LocalServerPhase.Starting, sourceName, buildHash, build.Time));
-
-            LaunchProcess(storage, source, installDir, exePath, runtime);
-
-            SetState(new LocalServerState(LocalServerPhase.Running, sourceName, buildHash, build.Time));
+            var launch = new ServerLaunch(storage, source, sourceName, buildHash, build.Time, installDir);
+            await LaunchAsync(
+                launch,
+                async () =>
+                {
+                    await BackUpBeforeUpdateAsync(launch, cancel);
+                    PrepareConfig(storage, source, installDir, cvarOverrides);
+                },
+                cancel);
         }
         catch (OperationCanceledException) when (cancel.IsCancellationRequested)
         {
@@ -160,6 +160,21 @@ public sealed partial class LocalServerManager(HttpClient http, SettingsService 
             SetState(new LocalServerState(LocalServerPhase.Error, sourceName, buildHash, ErrorMessage: e.Message));
             throw;
         }
+    }
+
+    private async Task LaunchAsync(ServerLaunch launch, Func<Task>? prepare, CancellationToken cancel)
+    {
+        var runtime = await EnsureRuntimeAsync(launch.InstallDir, launch.SourceName, launch.BuildHash, launch.BuildTime, cancel);
+
+        if (prepare is not null)
+            await prepare();
+
+        cancel.ThrowIfCancellationRequested();
+        SetState(new LocalServerState(LocalServerPhase.Starting, launch.SourceName, launch.BuildHash, launch.BuildTime));
+
+        LaunchProcess(launch, runtime);
+
+        SetState(new LocalServerState(LocalServerPhase.Running, launch.SourceName, launch.BuildHash, launch.BuildTime));
     }
 
     public void Stop() => _ = StopAsync();
@@ -238,8 +253,8 @@ public sealed partial class LocalServerManager(HttpClient http, SettingsService 
     {
         try
         {
-            AppendLine("> shutdown", isError: false);
-            await process.StandardInput.WriteLineAsync("shutdown");
+            AppendLine($"> {ShutdownCommand}", isError: false);
+            await process.StandardInput.WriteLineAsync(ShutdownCommand);
             await process.StandardInput.FlushAsync();
         }
         catch (Exception e)
@@ -272,6 +287,12 @@ public sealed partial class LocalServerManager(HttpClient http, SettingsService 
 
         try
         {
+            if (text.Trim().Equals(ShutdownCommand, StringComparison.OrdinalIgnoreCase))
+            {
+                lock (_lock)
+                    _shutdownRequested = true;
+            }
+
             process.StandardInput.WriteLine(text);
             process.StandardInput.Flush();
             AppendLine($"> {text}", isError: false);
@@ -384,13 +405,9 @@ public sealed partial class LocalServerManager(HttpClient http, SettingsService 
             ];
     }
 
-    private void LaunchProcess(
-        LocalServerStorage storage,
-        string source,
-        string installDir,
-        string exePath,
-        DotnetInstallation? runtime)
+    private void LaunchProcess(ServerLaunch launch, DotnetInstallation? runtime)
     {
+        var (storage, source, installDir) = (launch.Storage, launch.Source, launch.InstallDir);
         var startInfo = new ProcessStartInfo
         {
             WorkingDirectory = installDir,
@@ -413,6 +430,7 @@ public sealed partial class LocalServerManager(HttpClient http, SettingsService 
         }
         else
         {
+            var exePath = GetServerExecutablePath(installDir);
             if (!File.Exists(exePath))
                 throw new UpdateException($"Server executable not found at {exePath}.");
 
@@ -443,7 +461,11 @@ public sealed partial class LocalServerManager(HttpClient http, SettingsService 
         lock (_lock)
         {
             _process = process;
-            _pumpTask = Task.Run(() => PumpOutputAsync(process));
+            _shutdownRequested = false;
+
+            var startTask = _startTask;
+            var startedAt = Stopwatch.GetTimestamp();
+            _pumpTask = Task.Run(() => PumpOutputAsync(process, launch, startTask, startedAt));
         }
     }
 
@@ -484,7 +506,7 @@ public sealed partial class LocalServerManager(HttpClient http, SettingsService 
         }
     }
 
-    private async Task PumpOutputAsync(Process process)
+    private async Task PumpOutputAsync(Process process, ServerLaunch launch, Task startTask, long startedAt)
     {
         try
         {
@@ -508,12 +530,25 @@ public sealed partial class LocalServerManager(HttpClient http, SettingsService 
             Log.Warning(e, "Failed to await local server exit");
         }
 
+        var uptime = Stopwatch.GetElapsedTime(startedAt);
         AppendLine($"[Starlight.Launcher] Server process exited (code {exitCode?.ToString() ?? "unknown"}).", isError: false);
 
+        await startTask;
+
+        var restartAllowed = exitCode is not (null or 0) && _settings.GetSettings().LocalServerAutoRestart;
+        Func<Task>? restart;
         lock (_lock)
         {
             if (_process != process)
                 return;
+
+            restart = restartAllowed ? TryPrepareRestart(launch, uptime) : null;
+        }
+
+        if (restart is not null)
+        {
+            _ = restart();
+            return;
         }
 
         SetState(exitCode is null or 0

@@ -133,6 +133,9 @@ public partial class LocalServer : LocalizedComponentBase, IDisposable
         await InvokeAsync(StateHasChanged);
     }
 
+    private async Task SaveSettings(Func<AppSettings, AppSettings> change)
+        => await _bridge.WriteSettingsAsync(change(await _bridge.GetSettingsAsync()));
+
     private Task OnSourceIndexSelected(int index)
     {
         _selectedIndex = index;
@@ -248,6 +251,10 @@ public partial class LocalServer : LocalizedComponentBase, IDisposable
         catch (LocalServerRuntimeUnavailableException e)
         {
             _ = _snackbar.Add(L.GetString("local-server-error-runtime-unavailable", ("version", e.RuntimeVersion)), Severity.Error);
+        }
+        catch (LocalServerBackupFailedException e)
+        {
+            _ = _snackbar.Add(L.GetString("local-server-error-backup-failed", ("reason", e.Reason)), Severity.Error);
         }
         catch (Exception e)
         {
@@ -385,12 +392,13 @@ public partial class LocalServer : LocalizedComponentBase, IDisposable
 
     private bool CanStop() => _state.Phase is LocalServerPhase.FetchingManifest or LocalServerPhase.Downloading
         or LocalServerPhase.Extracting or LocalServerPhase.DownloadingRuntime or LocalServerPhase.InstallingRuntime
-        or LocalServerPhase.Starting or LocalServerPhase.Running;
+        or LocalServerPhase.BackingUp or LocalServerPhase.Starting or LocalServerPhase.Running or LocalServerPhase.Restarting;
 
     private Color GetStatusColor() => _state.Phase switch
     {
         LocalServerPhase.Running => Color.Success,
         LocalServerPhase.Error => Color.Error,
+        LocalServerPhase.Restarting => Color.Warning,
         LocalServerPhase.Idle or LocalServerPhase.Stopped => Color.Default,
         _ => Color.Info
     };
@@ -404,8 +412,11 @@ public partial class LocalServer : LocalizedComponentBase, IDisposable
         LocalServerPhase.DownloadingRuntime => L.GetString("local-server-status-downloading-runtime",
             ("version", _state.RuntimeVersion ?? ""), ("percent", FormatPercent())),
         LocalServerPhase.InstallingRuntime => L.GetString("local-server-status-installing-runtime", ("version", _state.RuntimeVersion ?? "")),
+        LocalServerPhase.BackingUp => L["local-server-status-backing-up"],
         LocalServerPhase.Starting => L["local-server-status-starting"],
         LocalServerPhase.Running => L["local-server-status-running"],
+        LocalServerPhase.Restarting => L.GetString("local-server-status-restarting",
+            ("attempt", _state.RestartAttempt ?? 0), ("max", _state.MaxRestartAttempts ?? 0)),
         LocalServerPhase.Stopping => L["local-server-status-stopping"],
         LocalServerPhase.Stopped => L["local-server-status-stopped"],
         LocalServerPhase.Error => L["local-server-status-error"],

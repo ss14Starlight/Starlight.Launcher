@@ -47,18 +47,28 @@ local-server-clear-confirm-yes = Очистить
 local-server-clear-confirm-cancel = Отмена
 local-server-clear-done = Установленные локальные серверы очищены.
 
+local-server-auto-restart-option = Перезапуск после падения
+local-server-auto-restart-option-description = Запускать сервер снова, если он завершился с ошибкой. После 5 падений подряд он останется выключенным.
+local-server-backup-option = Резервная копия перед обновлением
+local-server-backup-option-description = Сохранять данные и конфигурацию сервера в архив перед запуском новой сборки. Если копию создать не удалось, сервер не запустится. Архивы лежат в папке "backups" рядом с данными сервера.
+local-server-backups-keep-option = Сколько копий хранить
+local-server-backups-keep-option-description = Считается отдельно для каждого источника, самые старые удаляются.
+
 local-server-status-idle = Ожидание
 local-server-status-fetching = Получение манифеста...
 local-server-status-downloading = Загрузка... { $percent }
 local-server-status-extracting = Распаковка...
 local-server-status-downloading-runtime = Скачивание .NET { $version }... { $percent }
 local-server-status-installing-runtime = Установка .NET { $version }...
+local-server-status-backing-up = Резервное копирование...
 local-server-status-starting = Запуск...
 local-server-status-running = Работает
+local-server-status-restarting = Перезапуск после падения ({ $attempt } из { $max })...
 local-server-status-stopping = Остановка...
 local-server-status-stopped = Остановлен
 local-server-status-error = Ошибка
 local-server-error-runtime-unavailable = Серверу нужен .NET { $version }: он не установлен, а скачать его не удалось. Проверьте подключение к интернету и попробуйте снова.
+local-server-error-backup-failed = Не удалось создать резервную копию данных перед обновлением, поэтому сервер не запущен: { $reason }
 
 # Server configuration
 

@@ -47,18 +47,28 @@ local-server-clear-confirm-yes = Clear
 local-server-clear-confirm-cancel = Cancel
 local-server-clear-done = Installed local servers cleared.
 
+local-server-auto-restart-option = Restart after a crash
+local-server-auto-restart-option-description = Start the server again if it exits with an error. After 5 crashes in a row it stays off.
+local-server-backup-option = Back up data before an update
+local-server-backup-option-description = Archive server data and configuration before a new build is started. If the backup fails, the server is not started. Archives are in the "backups" folder next to the server data.
+local-server-backups-keep-option = Backups to keep
+local-server-backups-keep-option-description = Kept separately for each source, the oldest ones are deleted.
+
 local-server-status-idle = Idle
 local-server-status-fetching = Fetching manifest...
 local-server-status-downloading = Downloading... { $percent }
 local-server-status-extracting = Extracting...
 local-server-status-downloading-runtime = Downloading .NET { $version }... { $percent }
 local-server-status-installing-runtime = Installing .NET { $version }...
+local-server-status-backing-up = Backing up data...
 local-server-status-starting = Starting...
 local-server-status-running = Running
+local-server-status-restarting = Restarting after a crash ({ $attempt } of { $max })...
 local-server-status-stopping = Stopping...
 local-server-status-stopped = Stopped
 local-server-status-error = Error
 local-server-error-runtime-unavailable = The server needs .NET { $version }, which is not installed and could not be downloaded. Check your internet connection and try again.
+local-server-error-backup-failed = Could not back up server data before the update, so the server was not started: { $reason }
 
 # Server configuration
 
