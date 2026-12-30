@@ -59,11 +59,30 @@ jobs:
         shell: pwsh
         run: Get-ChildItem publish/win-x64 -Recurse
       - name: Install Inno Setup
-        run: choco install innosetup --no-progress -y
+        shell: pwsh
+        env:
+          INNO_SETUP_VERSION: "6.7.4"
+          INNO_SETUP_SHA256: a549929319f9120716677c685535ca4671e4b937b5fdc87e2585f32d8eb30e8c
+        run: |
+          $ErrorActionPreference = "Stop"
+          $tag = "is-" + $env:INNO_SETUP_VERSION.Replace(".", "_")
+          $setup = Join-Path $env:RUNNER_TEMP "innosetup.exe"
+          Invoke-WebRequest "https://github.com/jrsoftware/issrc/releases/download/$tag/innosetup-$env:INNO_SETUP_VERSION.exe" -OutFile $setup
+
+          $hash = (Get-FileHash $setup -Algorithm SHA256).Hash
+          if ($hash -ne $env:INNO_SETUP_SHA256) {
+            throw "Inno Setup hash mismatch: expected $env:INNO_SETUP_SHA256, got $hash"
+          }
+
+          $dir = Join-Path $env:RUNNER_TEMP "InnoSetup"
+          $process = Start-Process $setup -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-", "/ALLUSERS", "/DIR=`"$dir`"" -Wait -PassThru
+          if ($process.ExitCode -ne 0) {
+            throw "Inno Setup installation failed with exit code $($process.ExitCode)"
+          }
       - name: Build installer
         shell: pwsh
         run: >
-          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          & "${{ runner.temp }}\InnoSetup\ISCC.exe"
           /DAppName=${{ env.APP_NAME }}
           /DAppVersion=${{ inputs.version }}
           /DExeName=${{ env.EXE_NAME }}
