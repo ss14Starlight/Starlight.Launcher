@@ -10,6 +10,7 @@
 # Binaries
 *.dll binary
 *.exe binary
+*.icns binary
 *.ico binary
 *.nupkg binary
 *.png binary

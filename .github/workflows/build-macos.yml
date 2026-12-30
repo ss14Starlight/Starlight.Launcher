@@ -69,7 +69,7 @@ jobs:
             chmod +x "$APP/Contents/MacOS/Starlight.Launcher"
             chmod +x "$APP/Contents/MacOS/loader/Robust.Loader"
             chmod 755 "$APP/Contents/MacOS/loader/createdump"
-            cp Starlight.Launcher/Resources/AppIcon/icon.icns "$APP/Contents/Resources/icon.icns" || true
+            cp PublishFiles/icon.icns "$APP/Contents/Resources/icon.icns"
             cp Info.plist "$APP/Contents/Info.plist"
           done
       - name: Sign .app bundles (ad-hoc)
