@@ -16,8 +16,10 @@ env:
   TEST_PROJECT: 'Starlight.Launcher.Tests/Starlight.Launcher.Tests.csproj'
 
 jobs:
-  test:
+  macos:
     runs-on: macos-latest
+    env:
+      RIDS: osx-x64 osx-arm64
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -28,34 +30,15 @@ jobs:
       - name: Run tests
         shell: bash
         run: dotnet test ${{ env.TEST_PROJECT }} -c Release
-
-  macos:
-    needs: test
-    runs-on: macos-latest
-    strategy:
-      matrix:
-        rid: [osx-x64, osx-arm64]
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          submodules: recursive
-      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
-        with:
-          dotnet-version: ${{ env.DOTNET_VERSION }}
-      - name: Publish (${{ matrix.rid }}, self-contained)
+      - name: Publish (self-contained)
         run: |
-          dotnet publish ${{ env.MAIN_PROJECT }} -c Release -r ${{ matrix.rid }} --self-contained true -p:FullRelease=true -p:Version=${{ inputs.version }} -o publish/${{ matrix.rid }}
-          dotnet publish ${{ env.LOADER_PROJECT }} -c Release -r ${{ matrix.rid }} --self-contained true -p:Version=${{ inputs.version }} -o publish/${{ matrix.rid }}/loader
-      - name: Assemble .app bundle
+          for rid in $RIDS; do
+            dotnet publish ${{ env.MAIN_PROJECT }} -c Release -r $rid --self-contained true -p:FullRelease=true -p:Version=${{ inputs.version }} -o publish/$rid
+            dotnet publish ${{ env.LOADER_PROJECT }} -c Release -r $rid --self-contained true -p:Version=${{ inputs.version }} -o publish/$rid/loader
+          done
+      - name: Create Info.plist
         run: |
-          APP="Starlight Launcher.app"
-          mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-          cp -R publish/${{ matrix.rid }}/. "$APP/Contents/MacOS/"
-          chmod +x "$APP/Contents/MacOS/Starlight.Launcher"
-          chmod +x "$APP/Contents/MacOS/loader/Robust.Loader"
-          chmod 755 "$APP/Contents/MacOS/loader/createdump"
-          cp Starlight.Launcher/Resources/AppIcon/icon.icns "$APP/Contents/Resources/icon.icns" || true
-          cat > "$APP/Contents/Info.plist" <<PLIST
+          cat > Info.plist <<PLIST
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
           <plist version="1.0">
@@ -77,28 +60,50 @@ jobs:
           </dict>
           </plist>
           PLIST
-      - name: Sign .app bundle (ad-hoc)
+      - name: Assemble .app bundles
         run: |
-          APP="Starlight Launcher.app"
-          sign() { codesign --force --deep --preserve-metadata=entitlements --timestamp=none --sign - "$APP"; }
-          sign
-          dotnet run --project ${{ env.DELTA_PACKER_PROJECT }} -c Release -- --file-list "$APP"
-          sign
-      - name: Create delta update pack
-        run: dotnet run --project ${{ env.DELTA_PACKER_PROJECT }} -c Release -- "Starlight Launcher.app" ${{ matrix.rid }} ${{ inputs.version }}
+          for rid in $RIDS; do
+            APP="bundle/$rid/Starlight Launcher.app"
+            mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+            cp -R publish/$rid/. "$APP/Contents/MacOS/"
+            chmod +x "$APP/Contents/MacOS/Starlight.Launcher"
+            chmod +x "$APP/Contents/MacOS/loader/Robust.Loader"
+            chmod 755 "$APP/Contents/MacOS/loader/createdump"
+            cp Starlight.Launcher/Resources/AppIcon/icon.icns "$APP/Contents/Resources/icon.icns" || true
+            cp Info.plist "$APP/Contents/Info.plist"
+          done
+      - name: Sign .app bundles (ad-hoc)
+        run: |
+          sign() { codesign --force --deep --preserve-metadata=entitlements --timestamp=none --sign - "$1"; }
+          for rid in $RIDS; do
+            APP="bundle/$rid/Starlight Launcher.app"
+            sign "$APP"
+            dotnet run --project ${{ env.DELTA_PACKER_PROJECT }} -c Release -- --file-list "$APP"
+            sign "$APP"
+          done
+      - name: Create delta update packs
+        run: |
+          for rid in $RIDS; do
+            dotnet run --project ${{ env.DELTA_PACKER_PROJECT }} -c Release -- "bundle/$rid/Starlight Launcher.app" $rid ${{ inputs.version }}
+          done
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: macos-${{ matrix.rid }}-delta
+          name: macos-delta
           path: |
             Starlight.Launcher-*.files.json
             Starlight.Launcher-*.pack
       - name: Package
-        run: ditto -c -k --sequesterRsrc --keepParent "Starlight Launcher.app" Starlight.Launcher-${{ matrix.rid }}-${{ inputs.version }}.zip
-      - name: Verify signature of the packaged app
         run: |
-          ditto -x -k Starlight.Launcher-${{ matrix.rid }}-${{ inputs.version }}.zip "$RUNNER_TEMP/verify"
-          codesign --verify --deep --strict --verbose=2 "$RUNNER_TEMP/verify/Starlight Launcher.app"
+          for rid in $RIDS; do
+            ditto -c -k --sequesterRsrc --keepParent "bundle/$rid/Starlight Launcher.app" Starlight.Launcher-$rid-${{ inputs.version }}.zip
+          done
+      - name: Verify signatures of the packaged apps
+        run: |
+          for rid in $RIDS; do
+            ditto -x -k Starlight.Launcher-$rid-${{ inputs.version }}.zip "$RUNNER_TEMP/verify-$rid"
+            codesign --verify --deep --strict --verbose=2 "$RUNNER_TEMP/verify-$rid/Starlight Launcher.app"
+          done
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: macos-${{ matrix.rid }}-build
-          path: Starlight.Launcher-${{ matrix.rid }}-*.zip
+          name: macos-build
+          path: Starlight.Launcher-*.zip
