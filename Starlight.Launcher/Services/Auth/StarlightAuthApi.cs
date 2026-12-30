@@ -447,6 +447,24 @@ public sealed class StarlightAuthApi(HttpClient http, SettingsService settings, 
         }
     }
 
+    public async Task RevokeSessionAsync(string sessionId, string refreshToken)
+    {
+        try
+        {
+            using var timeout = Linked(CancellationToken.None);
+
+            using var resp = await http.PostAsJsonAsync(
+                new Uri(ApiUrl, "api/token/revoke"), new { sessionId, refreshToken }, timeout.Token);
+
+            if (!resp.IsSuccessStatusCode)
+                Log.Warning("Revoking session {Session} failed with {Status}", sessionId, resp.StatusCode);
+        }
+        catch (Exception e)
+        {
+            Log.Warning(e, "Could not reach the auth server to revoke session {Session}", sessionId);
+        }
+    }
+
     private static CancellationTokenSource Linked(CancellationToken cancel)
     {
         var cts = CancellationTokenSource.CreateLinkedTokenSource(cancel);

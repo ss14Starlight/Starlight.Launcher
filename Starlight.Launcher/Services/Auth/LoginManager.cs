@@ -917,7 +917,7 @@ public sealed class LoginManager : ObservableObject, IAsyncDisposable
     }
 
     /// <summary>
-    ///    Removes a login from the set of known accounts and ends its SS14 session on the auth server.
+    ///    Removes a login from the set of known accounts and ends its SS14, Discord and Steam sessions on the server.
     ///    Logout runs in background, see <see cref="WaitForLogoutsAsync"/>.
     /// </summary>
     public void RemoveLogin(Guid userId)
@@ -948,6 +948,33 @@ public sealed class LoginManager : ObservableObject, IAsyncDisposable
         try
         {
             var info = data.LoginInfo;
+
+            await Task.WhenAll(
+                LogoutSs14Async(info),
+                RevokeStarlightSessionAsync(info, steam: false),
+                RevokeStarlightSessionAsync(info, steam: true));
+        }
+        finally
+        {
+            _ = data.Gate.Release();
+        }
+    }
+
+    private async Task RevokeStarlightSessionAsync(LoginInfo info, bool steam)
+    {
+        if (GetSessionId(info, steam) is not { Length: > 0 } sessionId
+            || GetRefreshToken(info, steam) is not { Length: > 0 } refreshToken)
+        {
+            return;
+        }
+
+        await _starlightAuthApi.RevokeSessionAsync(sessionId, refreshToken);
+    }
+
+    private async Task LogoutSs14Async(LoginInfo info)
+    {
+        try
+        {
             if (info.Token is not { } token || string.IsNullOrWhiteSpace(token.Token) || token.IsTimeExpired())
                 return;
 
@@ -958,11 +985,7 @@ public sealed class LoginManager : ObservableObject, IAsyncDisposable
         }
         catch (Exception e)
         {
-            Log.Warning(e, "Could not log out removed login {Login}", data.LoginInfo);
-        }
-        finally
-        {
-            _ = data.Gate.Release();
+            Log.Warning(e, "Could not log out removed login {Login}", info);
         }
     }
 
