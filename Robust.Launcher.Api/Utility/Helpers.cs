@@ -136,7 +136,8 @@ public static class Helpers
     /// Downloads to the end of <paramref name="stream"/>, asking the server only for the part it doesn't have yet.
     /// </summary>
     public static async Task ResumeDownloadToStream(this HttpClient client, string uri, Stream stream,
-        DownloadProgressCallback? progress = null, CancellationToken cancel = default, long maxSize = long.MaxValue)
+        DownloadProgressCallback? progress = null, CancellationToken cancel = default, long maxSize = long.MaxValue,
+        long? sizeHint = null)
         => await Task.Run(async () =>
             {
                 var offset = stream.Length;
@@ -164,11 +165,11 @@ public static class Helpers
                 }
 
                 _ = stream.Seek(offset, SeekOrigin.Begin);
-                await CopyResponse(response, stream, offset, progress, cancel, maxSize);
+                await CopyResponse(response, stream, offset, progress, cancel, maxSize, sizeHint);
             }, cancel);
 
     private static async Task CopyResponse(HttpResponseMessage response, Stream stream, long offset,
-        DownloadProgressCallback? progress, CancellationToken cancel, long maxSize)
+        DownloadProgressCallback? progress, CancellationToken cancel, long maxSize, long? sizeHint = null)
     {
         if (offset + response.Content.Headers.ContentLength > maxSize)
             throw SizeLimitStream.CreateException(maxSize);
@@ -176,7 +177,7 @@ public static class Helpers
         await using var contentStream = new SizeLimitStream(
             new ThrottledStream(new StallTimeoutStream(await response.Content.ReadAsStreamAsync(cancel))),
             maxSize - offset);
-        var totalLength = offset + response.Content.Headers.ContentLength;
+        var totalLength = (offset + response.Content.Headers.ContentLength) ?? sizeHint;
         if (totalLength.HasValue)
         {
             progress?.Invoke(offset, totalLength.Value);

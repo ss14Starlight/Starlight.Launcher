@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Components;
 using Starlight.Launcher.UI.Bridge;
 using Starlight.Launcher.UI.Components.Atoms.Dialogs;
 using Starlight.Launcher.UI.Localization;
+using Starlight.Launcher.UI.Models.Helpers;
 using Starlight.Launcher.UI.Models.Journal;
 using Starlight.Launcher.UI.Models.Replays;
 using Starlight.Launcher.UI.Native;
@@ -36,6 +37,7 @@ public partial class Journal : LocalizedComponentBase, IDisposable
     private bool _replaysLoading;
     private ReplayEntry? _downloading;
     private double _downloadProgress;
+    private CancellationTokenSource? _downloadCts;
     private readonly CancellationTokenSource _cts = new();
 
     protected override void OnInitialized()
@@ -161,12 +163,13 @@ public partial class Journal : LocalizedComponentBase, IDisposable
             if (_replays is null)
                 return [];
 
+            var replays = _replays.OrderByDescending(_bridge.IsReplayPinned);
             var q = _replaysQuery?.Trim();
             if (string.IsNullOrEmpty(q))
-                return [.. _replays];
+                return [.. replays];
 
             var id = q.TrimStart('#');
-            return [.. _replays.Where(r =>
+            return [.. replays.Where(r =>
                 r.Round.ToString(CultureInfo.InvariantCulture) == id
                     || (r.Server?.Contains(q, StringComparison.OrdinalIgnoreCase) ?? false)
                     || r.Date.ToString("d").Contains(q, StringComparison.OrdinalIgnoreCase))];
@@ -216,9 +219,40 @@ public partial class Journal : LocalizedComponentBase, IDisposable
 
     private async Task WatchReplay(ReplayEntry replay)
     {
-        if (_downloading is not null)
+        if (await DownloadReplay(replay, pin: false) is not { } file)
             return;
 
+        var parameters = new DialogParameters<ConnectingDialog>
+        {
+            { x => x.ContentBundle, file },
+            { x => x.Title, file.FileName }
+        };
+
+        _ = await _dialogService.ShowAsync<ConnectingDialog>(null, parameters, new DialogOptions
+        {
+            BackdropClick = false,
+            CloseOnEscapeKey = false,
+            CloseButton = false,
+            MaxWidth = MaxWidth.ExtraSmall,
+            FullWidth = true
+        });
+    }
+
+    private async Task TogglePin(ReplayEntry replay)
+    {
+        if (_bridge.IsReplayDownloaded(replay))
+            _bridge.SetReplayPinned(replay, !_bridge.IsReplayPinned(replay));
+        else
+            _ = await DownloadReplay(replay, pin: true);
+    }
+
+    private async Task<IFileResult?> DownloadReplay(ReplayEntry replay, bool pin)
+    {
+        if (_downloading is not null)
+            return null;
+
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(_cts.Token);
+        _downloadCts = cts;
         _downloading = replay;
         _downloadProgress = 0;
         StateHasChanged();
@@ -231,34 +265,46 @@ public partial class Journal : LocalizedComponentBase, IDisposable
 
         try
         {
-            var file = await _bridge.DownloadReplayAsync(replay, progress, _cts.Token);
-
-            var parameters = new DialogParameters<ConnectingDialog>
+            var download = await _bridge.DownloadReplayAsync(replay, pin, progress, cts.Token);
+            if (download.Removed.Count > 0)
             {
-                { x => x.ContentBundle, file },
-                { x => x.Title, file.FileName }
-            };
+                _ = _snackbar.Add(L.GetString("journal-replays-removed", ("names", string.Join(", ", download.Removed.Select(ReplayTitle)))), Severity.Info);
+                _ = LoadReplaysAsync(true);
+            }
 
-            _ = await _dialogService.ShowAsync<ConnectingDialog>(null, parameters, new DialogOptions
-            {
-                BackdropClick = false,
-                CloseOnEscapeKey = false,
-                CloseButton = false,
-                MaxWidth = MaxWidth.ExtraSmall,
-                FullWidth = true
-            });
+            return download.File;
         }
-        catch (OperationCanceledException) { }
+        catch (OperationCanceledException) when (cts.IsCancellationRequested)
+        {
+            return null;
+        }
         catch (Exception)
         {
-            _ = _snackbar.Add(L["journal-replay-download-failed"], Severity.Error);
+            _ = _snackbar.Add(L[_bridge.GetReplayPartialSize(replay) > 0 ? "journal-replay-download-interrupted" : "journal-replay-download-failed"], Severity.Error);
+            return null;
         }
         finally
         {
+            _downloadCts = null;
             _downloading = null;
             try { await InvokeAsync(StateHasChanged); }
             catch (ObjectDisposedException) { }
         }
+    }
+
+    private static string ReplayTitle(ReplayEntry replay)
+        => replay.Round > 0 ? $"#{replay.Round}" : replay.FileName;
+
+    private string ReplayMeta(ReplayEntry replay, long partial)
+    {
+        var meta = replay.Date.ToString("g");
+        if (replay.Size is not { } size)
+            return meta;
+
+        meta += $" \u00b7 {FormatSize(size)}";
+        return partial > 0 && size > 0
+            ? $"{meta} \u00b7 {L.GetString("journal-replay-partial", ("percent", Math.Min(100, partial * 100 / size)))}"
+            : meta;
     }
 
     private async Task ClearHistory()

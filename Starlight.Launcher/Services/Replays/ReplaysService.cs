@@ -1,10 +1,8 @@
 using System.IO.Compression;
-using Robust.Launcher.Api.Utility;
 using Serilog;
 using Starlight.Launcher.Models.Helpers;
 using Starlight.Launcher.Services.Auth;
 using Starlight.Launcher.Services.Settings;
-using Starlight.Launcher.UI.Models.Helpers;
 using Starlight.Launcher.UI.Models.Replays;
 
 namespace Starlight.Launcher.Services.Replays;
@@ -14,6 +12,8 @@ public sealed partial class ReplaysService(HttpClient http, StarlightAuthApi sta
     private const int KeepDownloaded = 10;
 
     private static readonly TimeSpan _listTimeout = TimeSpan.FromSeconds(15);
+
+    private readonly SemaphoreSlim _downloadLock = new(1, 1);
 
     private string _cacheDir => Path.Combine(settings.GetSettings().DirLauncherData, "replays");
 
@@ -25,8 +25,7 @@ public sealed partial class ReplaysService(HttpClient http, StarlightAuthApi sta
             timeout.CancelAfter(_listTimeout);
 
             var list = await http.GetFromJsonAsync<List<ReplayEntry>>(new Uri(starlight.ApiUrl, "api/replays"), timeout.Token);
-            await Task.Run(() => Remember(list ?? []), cancel);
-            return new ReplaysResult(true, list ?? []);
+            return new ReplaysResult(true, await Task.Run(() => AddDownloaded(list ?? []), cancel));
         }
         catch (OperationCanceledException) when (cancel.IsCancellationRequested)
         {
@@ -41,83 +40,38 @@ public sealed partial class ReplaysService(HttpClient http, StarlightAuthApi sta
 
     public bool IsDownloaded(ReplayEntry replay) => File.Exists(LocalPath(replay));
 
-    public async Task<IFileResult> DownloadAsync(ReplayEntry replay, IProgress<double>? progress, CancellationToken cancel = default)
+    public async Task<ReplayDownload> DownloadAsync(ReplayEntry replay, bool pin, IProgress<double>? progress, CancellationToken cancel = default)
     {
-        var path = LocalPath(replay);
-        if (File.Exists(path))
+        await _downloadLock.WaitAsync(cancel);
+        try
         {
-            if (IsValidZip(path))
+            var path = LocalPath(replay);
+            var cached = File.Exists(path) && IsValidZip(path);
+            if (!cached)
             {
-                File.SetLastWriteTimeUtc(path, DateTime.UtcNow);
-                Remember([replay]);
-                return new FileResult(path);
-            }
-
-            ThrowIfNoDownloadPath(replay);
-            Log.Warning("Cached replay {Path} is not a valid zip, downloading it again", path);
-            File.Delete(path);
-        }
-
-        ThrowIfNoDownloadPath(replay);
-        _ = Directory.CreateDirectory(_cacheDir);
-        var temp = path + ".part";
-
-        using (var response = await http.GetAsync(new Uri(starlight.ApiUrl, replay.DownloadPath.TrimStart('/')), HttpCompletionOption.ResponseHeadersRead, cancel))
-        {
-            _ = response.EnsureSuccessStatusCode();
-            var total = response.Content.Headers.ContentLength ?? replay.Size;
-
-            await using var source = await response.Content.ReadAsStreamAsync(cancel);
-            long read = 0;
-            await using (var target = File.Create(temp))
-            {
-                var buffer = new byte[81920];
-                var progressLimiter = new ProgressLimiter();
-                int n;
-                while ((n = await source.ReadAsync(buffer, cancel)) > 0)
+                ThrowIfNoDownloadPath(replay);
+                if (File.Exists(path))
                 {
-                    await target.WriteAsync(buffer.AsMemory(0, n), cancel);
-                    read += n;
-                    if (total is > 0 && progressLimiter.TryReport())
-                        progress?.Report(Math.Min(1, (double)read / total.Value));
-                }
-
-                if (total is > 0)
-                    progress?.Report(Math.Min(1, (double)read / total.Value));
-            }
-
-            if (response.Content.Headers.ContentLength is { } expected && read != expected)
-            {
-                File.Delete(temp);
-                throw new IOException($"Replay download was cut short: got {read} of {expected} bytes");
-            }
-        }
-
-        if (IsValidZip(temp))
-        {
-            File.Move(temp, path, true);
-        }
-        else
-        {
-            // The server keeps replays of rounds whose recording was cut off, those lack the zip's tail.
-            Log.Warning("Downloaded replay {Path} is not a valid zip, trying to recover it", path);
-            try
-            {
-                if (ZipRepair.TryRepair(temp, path) == 0 || !IsValidZip(path))
-                {
+                    Log.Warning("Cached replay {Path} is not a valid zip, downloading it again", path);
                     File.Delete(path);
-                    throw new InvalidDataException("Downloaded replay is not a valid zip archive");
                 }
-            }
-            finally
-            {
-                File.Delete(temp);
-            }
-        }
 
-        Prune();
-        Remember([replay]);
-        return new FileResult(path);
+                _ = Directory.CreateDirectory(_cacheDir);
+                await DownloadFileAsync(replay, path, progress, cancel);
+            }
+
+            File.SetLastWriteTimeUtc(path, DateTime.UtcNow);
+            if (pin)
+                SetPinned(replay, true);
+
+            var removed = cached ? [] : Prune();
+            Remember([replay]);
+            return new ReplayDownload(new FileResult(path), removed);
+        }
+        finally
+        {
+            _ = _downloadLock.Release();
+        }
     }
 
     private static bool IsValidZip(string path)
@@ -142,27 +96,40 @@ public sealed partial class ReplaysService(HttpClient http, StarlightAuthApi sta
         return Path.Combine(_cacheDir, name);
     }
 
-    private void Prune()
+    private List<ReplayEntry> Prune()
     {
+        if (_downloaded.LoadFailed)
+            return [];
+
+        var removed = new List<ReplayEntry>();
         try
         {
+            CullPartialDownloads();
+
+            var pinned = _downloaded.Read(doc => doc.Pinned.ToHashSet(StringComparer.OrdinalIgnoreCase));
+            var known = GetKnown();
             var stale = new DirectoryInfo(_cacheDir)
                 .EnumerateFiles("*.zip")
+                .Where(f => !pinned.Contains(f.Name))
                 .OrderByDescending(f => f.LastWriteTimeUtc)
-                .Skip(KeepDownloaded);
+                .Skip(KeepDownloaded)
+                .ToList();
 
             foreach (var file in stale)
-                file.Delete();
-
-            foreach (var part in Directory.EnumerateFiles(_cacheDir, "*.part"))
             {
-                if (DateTime.UtcNow - File.GetLastWriteTimeUtc(part) > TimeSpan.FromDays(1))
-                    File.Delete(part);
+                var entry = known.GetValueOrDefault(Path.Combine(_cacheDir, file.Name)) ?? FromFile(file);
+                if (!TryDelete(file.FullName))
+                    continue;
+
+                Log.Information("Deleted old replay {FileName}, only the last {Count} are kept", file.Name, KeepDownloaded);
+                removed.Add(entry);
             }
         }
         catch (Exception e)
         {
-            Log.Debug(e, "Can't prune the replay cache");
+            Log.Warning(e, "Can't prune the replay cache");
         }
+
+        return removed;
     }
 }

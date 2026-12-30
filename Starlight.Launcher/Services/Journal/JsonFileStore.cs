@@ -18,10 +18,15 @@ public sealed class JsonFileStore<T> where T : class, new()
 
     private readonly bool _readOnly;
 
+    /// <summary>
+    ///     File exists but its contents could not be loaded, so the store started out empty.
+    /// </summary>
+    public bool LoadFailed { get; }
+
     public JsonFileStore(string path)
     {
         _path = path;
-        (_value, _readOnly) = Load(path);
+        (_value, _readOnly, LoadFailed) = Load(path);
     }
 
     public TResult Read<TResult>(Func<T, TResult> read)
@@ -99,7 +104,7 @@ public sealed class JsonFileStore<T> where T : class, new()
         }
     }
 
-    private static (T, bool ReadOnly) Load(string path)
+    private static (T, bool ReadOnly, bool Failed) Load(string path)
     {
         string json;
         try
@@ -108,17 +113,17 @@ public sealed class JsonFileStore<T> where T : class, new()
         }
         catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException)
         {
-            return (new T(), false);
+            return (new T(), false, false);
         }
         catch (Exception e)
         {
             Log.Error(e, "Failed to read {Path}; changes won't be saved this session", path);
-            return (new T(), true);
+            return (new T(), true, true);
         }
 
         try
         {
-            return (JsonSerializer.Deserialize<T>(json) ?? new T(), false);
+            return (JsonSerializer.Deserialize<T>(json) ?? new T(), false, false);
         }
         catch (JsonException e)
         {
@@ -126,7 +131,7 @@ public sealed class JsonFileStore<T> where T : class, new()
             try { File.Move(path, backup, true); } catch { /* best effort */ }
 
             Log.Error(e, "Failed to parse {Path}; backed up to {Backup}", path, backup);
-            return (new T(), false);
+            return (new T(), false, true);
         }
     }
 }

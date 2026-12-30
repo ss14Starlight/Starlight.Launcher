@@ -11,6 +11,34 @@ public sealed partial class ReplaysService
     private readonly JsonFileStore<DownloadedDocument> _downloaded =
         new(Path.Combine(settings.GetSettings().DirLauncherData, "replays", "downloaded.json"));
 
+    internal Task FlushAsync() => _downloaded.FlushAsync();
+
+    public bool IsPinned(ReplayEntry replay)
+    {
+        var path = LocalPath(replay);
+        var name = Path.GetFileName(path);
+        return _downloaded.Read(doc => doc.Pinned.Contains(name, StringComparer.OrdinalIgnoreCase)) && File.Exists(path);
+    }
+
+    public void SetPinned(ReplayEntry replay, bool pinned)
+    {
+        var name = Path.GetFileName(LocalPath(replay));
+        _downloaded.Update(doc =>
+        {
+            _ = doc.Pinned.RemoveAll(p => string.Equals(p, name, StringComparison.OrdinalIgnoreCase));
+            if (pinned)
+                doc.Pinned.Add(name);
+        });
+        _ = _downloaded.FlushAsync();
+    }
+
+    private List<ReplayEntry> AddDownloaded(List<ReplayEntry> listed)
+    {
+        Remember(listed);
+        var paths = listed.Select(LocalPath).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return [.. listed.Concat(GetDownloaded().Where(r => !paths.Contains(LocalPath(r)))).OrderByDescending(r => r.Date)];
+    }
+
     private void Remember(IReadOnlyCollection<ReplayEntry> replays)
     {
         var known = replays.Where(r => !string.IsNullOrEmpty(r.DownloadPath) && IsDownloaded(r)).ToList();
@@ -33,10 +61,7 @@ public sealed partial class ReplaysService
             if (!Directory.Exists(_cacheDir))
                 return [];
 
-            var known = _downloaded.Read(doc => doc.Replays.ToList())
-                .DistinctBy(LocalPath, StringComparer.OrdinalIgnoreCase)
-                .ToDictionary(LocalPath, StringComparer.OrdinalIgnoreCase);
-
+            var known = GetKnown();
             return [.. new DirectoryInfo(_cacheDir)
                 .EnumerateFiles("*.zip")
                 .Select(f => known.GetValueOrDefault(Path.Combine(_cacheDir, f.Name)) ?? FromFile(f))
@@ -48,6 +73,11 @@ public sealed partial class ReplaysService
             return [];
         }
     }
+
+    private Dictionary<string, ReplayEntry> GetKnown()
+        => _downloaded.Read(doc => doc.Replays.ToList())
+            .DistinctBy(LocalPath, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(LocalPath, StringComparer.OrdinalIgnoreCase);
 
     private static ReplayEntry FromFile(FileInfo file)
     {
@@ -79,5 +109,7 @@ public sealed partial class ReplaysService
     private sealed class DownloadedDocument
     {
         public List<ReplayEntry> Replays { get; set; } = [];
+
+        public List<string> Pinned { get; set; } = [];
     }
 }

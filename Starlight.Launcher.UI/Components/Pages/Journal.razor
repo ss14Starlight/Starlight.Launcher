@@ -194,6 +194,7 @@
                 <SlAlert Severity="Severity.Info" Dense="true" Class="mb-2">
                     @L.GetString("journal-replay-downloading", ("name", downloading.FileName), ("percent", Math.Round(_downloadProgress * 100)))
                     <SlProgressLinear Value="_downloadProgress * 100" Color="Color.Primary" Class="mt-1" />
+                    <SlButton Variant="Variant.Text" Size="Size.Small" Class="mt-1" OnClick="() => _downloadCts?.Cancel()">@L["journal-replay-stop"]</SlButton>
                 </SlAlert>
             }
 
@@ -220,10 +221,16 @@
                 <SlText Typo="Typo.caption" Class="sl-text-secondary d-block mb-2">@L[_replaysOk ? "journal-replays-hint" : "journal-replays-offline"]</SlText>
                 <div class="journal-list">
                     <SlVirtualize Items="_filteredReplays" Context="replay" ItemSize="56" OverscanCount="6">
+                        @{
+                            var downloaded = _bridge.IsReplayDownloaded(replay);
+                            var pinned = _bridge.IsReplayPinned(replay);
+                            var partial = downloaded || replay == _downloading ? 0 : _bridge.GetReplayPartialSize(replay);
+                            var watchKey = partial == 0 ? "journal-replay-watch" : "journal-replay-continue";
+                        }
                         <div class="journal-replay" @key="replay.FileName">
                             <div class="journal-replay__main">
                                 <span class="journal-replay__title">
-                                    @(replay.Round > 0 ? $"#{replay.Round}" : replay.FileName)
+                                    @ReplayTitle(replay)
                                     @if (replay.Server is { } server)
                                     {
                                         <span class="journal-replay__server">@server</span>
@@ -233,11 +240,16 @@
                                         <span class="journal-replay__mine">@L["journal-replay-played"]</span>
                                     }
                                 </span>
-                                <span class="journal-replay__meta">@replay.Date.ToString("g")@(replay.Size is { } size ? $" · {FormatSize(size)}" : "")</span>
+                                <span class="journal-replay__meta">@ReplayMeta(replay, partial)</span>
                             </div>
-                            <SlButton Variant="@(_bridge.IsReplayDownloaded(replay) ? Variant.Outlined : Variant.Filled)" Color="Color.Primary" Size="Size.Small"
+                            <SlTooltip Text="@L[pinned ? "journal-replay-unpin" : downloaded ? "journal-replay-pin" : "journal-replay-pin-download"]">
+                                <SlIconButton Icon="@(pinned ? Icons.Material.Filled.PushPin : Icons.Material.Outlined.PushPin)" Size="Size.Small"
+                                               Color="@(pinned ? Color.Primary : Color.Default)"
+                                               Disabled="!downloaded && _downloading is not null" OnClick="() => TogglePin(replay)" />
+                            </SlTooltip>
+                            <SlButton Variant="@(downloaded ? Variant.Outlined : Variant.Filled)" Color="Color.Primary" Size="Size.Small"
                                        StartIcon="@Icons.Material.Rounded.PlayArrow" Disabled="_downloading is not null" OnClick="() => WatchReplay(replay)">
-                                @L["journal-replay-watch"]
+                                @L[watchKey]
                             </SlButton>
                         </div>
                     </SlVirtualize>
