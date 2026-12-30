@@ -408,12 +408,11 @@ public sealed class StarlightAuthApi(HttpClient http, SettingsService settings, 
     /// <summary>
     ///     Exchanges a refresh token for a new token pair.
     /// </summary>
-    public async Task<TokenRefreshResult> RefreshTokenAsync(
-        string sessionId, string refreshToken, CancellationToken cancel = default)
+    public async Task<TokenRefreshResult> RefreshTokenAsync(string sessionId, string refreshToken)
     {
         try
         {
-            using var timeout = Linked(cancel);
+            using var timeout = Linked(CancellationToken.None);
 
             using var resp = await http.PostAsJsonAsync(
                 new Uri(ApiUrl, "api/token/refresh"), new { sessionId, refreshToken }, timeout.Token);
@@ -440,10 +439,6 @@ public sealed class StarlightAuthApi(HttpClient http, SettingsService settings, 
             }
 
             return new TokenRefreshResult(TokenCheckOutcome.Valid, tokens);
-        }
-        catch (OperationCanceledException) when (cancel.IsCancellationRequested)
-        {
-            throw;
         }
         catch (Exception e)
         {

@@ -425,6 +425,8 @@ public class Connector(Updater updater, IEngineManager engineManager, HttpClient
 
         await using var gameDataWatch = await _gameData.BeginSessionAsync(launch.Target is { } server ? server.Name ?? server.Address : null);
 
+        cancel.ThrowIfCancellationRequested();
+
         var clientProc = await ConnectLaunchClient(launchInfo, info, buildInfo, connectAddress, parsedAddr, contentBundle, account, profile, trust);
 
         if (clientProc != null)

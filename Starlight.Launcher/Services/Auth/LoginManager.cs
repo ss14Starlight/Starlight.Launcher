@@ -557,8 +557,10 @@ public sealed class LoginManager : ObservableObject, IAsyncDisposable
 
         async Task<(CredentialState State, bool Persist)> RenewAsync()
         {
+            cancel.ThrowIfCancellationRequested();
+
             Log.Debug("Renewing {Provider} token for {Login}", provider, info);
-            var result = await _starlightAuthApi.RefreshTokenAsync(sessionId!, refreshToken!, cancel);
+            var result = await _starlightAuthApi.RefreshTokenAsync(sessionId!, refreshToken!);
 
             switch (result.Outcome)
             {
