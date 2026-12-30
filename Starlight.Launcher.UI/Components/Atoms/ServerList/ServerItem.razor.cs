@@ -40,7 +40,9 @@ public partial class ServerItem : LocalizedComponentBase, IDisposable
     private bool _hasProfile;
     private ServerActivity? _activity;
 
-    protected override void OnParametersSet()
+    protected override void OnParametersSet() => LoadData();
+
+    private void LoadData()
     {
         _displayTags = Data.Tags?.Select(ParseTag)
             .Where(t => !string.IsNullOrEmpty(t))
@@ -175,7 +177,14 @@ public partial class ServerItem : LocalizedComponentBase, IDisposable
 
     private async void OnDataChanged()
     {
-        try { await InvokeAsync(StateHasChanged); }
+        try
+        {
+            await InvokeAsync(() =>
+            {
+                LoadData();
+                StateHasChanged();
+            });
+        }
         catch (ObjectDisposedException) { }
     }
 

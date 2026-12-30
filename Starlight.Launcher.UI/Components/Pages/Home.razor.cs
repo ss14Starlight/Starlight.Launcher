@@ -52,8 +52,6 @@ public partial class Home : LocalizedComponentBase
         _bridge.FavoritesChanged -= HandleFavorites;
         _bridge.ServersChanged -= OnServersChanged;
         _bridge.StatusChanged -= OnStatusChanged;
-        foreach (var (_, status) in _servers)
-            status.Changed -= OnServerDataChanged;
 
         _disposeCts.Cancel();
         _disposeCts.Dispose();
@@ -116,9 +114,6 @@ public partial class Home : LocalizedComponentBase
 
     private void UpdateFavorites(List<FavoriteServer> servers)
     {
-        foreach (var (_, status) in _servers)
-            status.Changed -= OnServerDataChanged;
-
         var settings = _bridge.GetSettings();
 
         _servers = [.. servers
@@ -128,7 +123,6 @@ public partial class Home : LocalizedComponentBase
             {
                 var status = _statusCache.GetStatusFor(x.Address, x.HubAddress);
                 _ = _statusCache.TryInitialUpdateStatus(status);
-                status.Changed += OnServerDataChanged;
                 return (x, status);
             })];
 
@@ -141,12 +135,6 @@ public partial class Home : LocalizedComponentBase
             if (!category.Collapsed)
                 _rows.AddRange(content.Select(x => new Row(category, content.Count, x.Server, x.Status)));
         }
-    }
-
-    private async void OnServerDataChanged()
-    {
-        try { await InvokeAsync(StateHasChanged); }
-        catch (ObjectDisposedException) { }
     }
 
     private async void HandleFavorites()
