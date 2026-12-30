@@ -131,9 +131,7 @@ public partial class Servers : LocalizedComponentBase, IDisposable
         if (!string.IsNullOrWhiteSpace(_filters.SearchQuery))
         {
             var q = _filters.SearchQuery.Trim();
-            query = query.Where(s =>
-                (s.Name?.Contains(q, StringComparison.OrdinalIgnoreCase) ?? false)
-                    || s.Address.Contains(q, StringComparison.OrdinalIgnoreCase));
+            query = query.Where(s => MatchesSearch(s, q));
         }
 
         if (_filters.SelectedRP.Count > 0)
@@ -183,6 +181,12 @@ public partial class Servers : LocalizedComponentBase, IDisposable
 
         _filteredServers = [.. query];
     }
+
+    public static bool MatchesSearch(ServerStatusData server, string query)
+        => server.Address.Contains(query, StringComparison.OrdinalIgnoreCase)
+            || (server.Name?.Contains(query, StringComparison.OrdinalIgnoreCase) ?? false)
+            || (server.Map?.Contains(query, StringComparison.OrdinalIgnoreCase) ?? false)
+            || (server.Preset?.Contains(query, StringComparison.OrdinalIgnoreCase) ?? false);
 
     private static IEnumerable<ServerStatusData> SortByRating(IEnumerable<ServerStatusData> query, Func<ServerStatusData, double?> getRating)
         => query
