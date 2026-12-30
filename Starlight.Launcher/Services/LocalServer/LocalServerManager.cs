@@ -31,6 +31,8 @@ public sealed partial class LocalServerManager(HttpClient http, SettingsService 
     private Process? _process;
     private Task _pumpTask = Task.CompletedTask;
     private Task _stopTask = Task.CompletedTask;
+    private CancellationTokenSource? _startCts;
+    private Task _startTask = Task.CompletedTask;
     private Win32JobObject? _jobObject;
 
     public LocalServerState CurrentState { get; private set; } = new(LocalServerPhase.Idle);
@@ -55,8 +57,47 @@ public sealed partial class LocalServerManager(HttpClient http, SettingsService 
         IReadOnlyList<ServerCVarValue> cvarOverrides,
         CancellationToken cancel = default)
     {
-        await StopAsync();
+        using var startCts = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+        var finished = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
+        while (true)
+        {
+            await StopAsync();
+
+            lock (_lock)
+            {
+                if (_startCts is not null || _process is not null || !_stopTask.IsCompleted)
+                    continue;
+
+                _startCts = startCts;
+                _startTask = finished.Task;
+                break;
+            }
+        }
+
+        try
+        {
+            await StartCoreAsync(sourceName, manifestUrl, cvarOverrides, startCts.Token);
+        }
+        catch (OperationCanceledException) when (startCts.IsCancellationRequested)
+        {
+            cancel.ThrowIfCancellationRequested();
+        }
+        finally
+        {
+            lock (_lock)
+                _startCts = null;
+
+            finished.SetResult();
+        }
+    }
+
+    private async Task StartCoreAsync(
+        string sourceName,
+        string manifestUrl,
+        IReadOnlyList<ServerCVarValue> cvarOverrides,
+        CancellationToken cancel)
+    {
         string? buildHash = null;
         try
         {
@@ -101,13 +142,14 @@ public sealed partial class LocalServerManager(HttpClient http, SettingsService 
 
             PrepareConfig(storage, source, installDir, cvarOverrides);
 
+            cancel.ThrowIfCancellationRequested();
             SetState(new LocalServerState(LocalServerPhase.Starting, sourceName, buildHash, build.Time));
 
             LaunchProcess(storage, source, installDir, exePath, runtime);
 
             SetState(new LocalServerState(LocalServerPhase.Running, sourceName, buildHash, build.Time));
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (cancel.IsCancellationRequested)
         {
             SetState(new LocalServerState(LocalServerPhase.Stopped, sourceName, buildHash));
             throw;
@@ -126,17 +168,51 @@ public sealed partial class LocalServerManager(HttpClient http, SettingsService 
     {
         lock (_lock)
         {
-            if (_process is not { } process)
-                return _stopTask.IsCompleted ? Task.CompletedTask : _stopTask;
+            if (!_stopTask.IsCompleted)
+                return _stopTask;
 
-            var pumpTask = _pumpTask;
-            _process = null;
-            return _stopTask = Task.Run(() => StopProcessAsync(process, pumpTask));
+            if (_startCts is { } startCts)
+            {
+                var startTask = _startTask;
+                return _stopTask = Task.Run(() => StopStartingAsync(startCts, startTask));
+            }
+
+            return _process is null ? Task.CompletedTask : _stopTask = Task.Run(StopProcessAsync);
         }
     }
 
-    private async Task StopProcessAsync(Process process, Task pumpTask)
+    private async Task StopStartingAsync(CancellationTokenSource startCts, Task startTask)
     {
+        SetState(CurrentState with { Phase = LocalServerPhase.Stopping });
+
+        lock (_lock)
+        {
+            if (_startCts == startCts)
+                _ = startCts.CancelAsync();
+        }
+
+        await startTask;
+
+        await StopProcessAsync();
+
+        if (CurrentState.Phase == LocalServerPhase.Stopping)
+            SetState(CurrentState with { Phase = LocalServerPhase.Stopped });
+    }
+
+    private async Task StopProcessAsync()
+    {
+        Process? process;
+        Task pumpTask;
+        lock (_lock)
+        {
+            process = _process;
+            pumpTask = _pumpTask;
+            _process = null;
+        }
+
+        if (process is null)
+            return;
+
         SetState(CurrentState with { Phase = LocalServerPhase.Stopping });
 
         try
@@ -268,12 +344,18 @@ public sealed partial class LocalServerManager(HttpClient http, SettingsService 
 
         var runtime = await _dotnet.EnsureRuntimeAsync(
             requirements,
-            p => SetState(new LocalServerState(
-                p.Installing ? LocalServerPhase.InstallingRuntime : LocalServerPhase.DownloadingRuntime,
-                sourceName, buildHash, buildTime,
-                p.Installing ? null : p.Downloaded,
-                p.Installing ? null : p.Total,
-                RuntimeVersion: p.Version)),
+            p =>
+            {
+                if (cancel.IsCancellationRequested)
+                    return;
+
+                SetState(new LocalServerState(
+                    p.Installing ? LocalServerPhase.InstallingRuntime : LocalServerPhase.DownloadingRuntime,
+                    sourceName, buildHash, buildTime,
+                    p.Installing ? null : p.Downloaded,
+                    p.Installing ? null : p.Total,
+                    RuntimeVersion: p.Version));
+            },
             cancel);
 
         AppendLine($"[Starlight.Launcher] Using .NET {runtime.NetCoreVersion} from {runtime.Root}.", isError: false);
@@ -502,7 +584,11 @@ public sealed partial class LocalServerManager(HttpClient http, SettingsService 
         await _http.DownloadToStream(
             asset.Url,
             tempFile,
-            (downloaded, total) => SetState(new LocalServerState(LocalServerPhase.Downloading, sourceName, buildHash, buildTime, downloaded, total)),
+            (downloaded, total) =>
+            {
+                if (!cancel.IsCancellationRequested)
+                    SetState(new LocalServerState(LocalServerPhase.Downloading, sourceName, buildHash, buildTime, downloaded, total));
+            },
             cancel);
 
         _ = tempFile.Seek(0, SeekOrigin.Begin);
@@ -511,10 +597,11 @@ public sealed partial class LocalServerManager(HttpClient http, SettingsService 
         if (!string.Equals(actualSha, asset.Sha256, StringComparison.OrdinalIgnoreCase))
             throw new UpdateException($"Downloaded server build hash mismatch: expected {asset.Sha256}, got {actualSha}.");
 
+        cancel.ThrowIfCancellationRequested();
         SetState(new LocalServerState(LocalServerPhase.Extracting, sourceName, buildHash, buildTime));
 
         _ = tempFile.Seek(0, SeekOrigin.Begin);
-        await Task.Run(() => ExtractZipToDirectory(installDir, tempFile), cancel);
+        await ExtractZipToDirectoryAsync(installDir, tempFile, cancel);
 
         // Written last: marks the install as complete and safe to launch.
         await File.WriteAllTextAsync(Path.Combine(installDir, LocalServerStorage.InstallMarkerFileName), asset.Sha256, cancel);

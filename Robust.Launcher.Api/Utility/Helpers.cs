@@ -26,6 +26,13 @@ public static class Helpers
         zipArchive.ExtractToDirectory(directory);
     }
 
+    public static async Task ExtractZipToDirectoryAsync(string directory, Stream zipStream, CancellationToken cancel)
+        => await Task.Run(async () =>
+            {
+                await using var zipArchive = new ZipArchive(zipStream);
+                await zipArchive.ExtractToDirectoryAsync(directory, cancel);
+            }, cancel);
+
     public static void ClearDirectory(string directory)
     {
         var dirInfo = new DirectoryInfo(directory);

@@ -371,7 +371,7 @@ public sealed partial class DotnetRuntimeManager
 
         if (archive.Url.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
         {
-            await Task.Run(() => ExtractZipToDirectory(tempDir, tempFile), cancel);
+            await ExtractZipToDirectoryAsync(tempDir, tempFile, cancel);
         }
         else
         {
