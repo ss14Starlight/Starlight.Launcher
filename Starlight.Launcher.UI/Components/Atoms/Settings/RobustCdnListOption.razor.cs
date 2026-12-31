@@ -90,7 +90,8 @@ public partial class RobustCdnListOption : LocalizedComponentBase
         }
 
         _keysUnlocked = !_keysUnlocked;
-        await _bridge.WriteSettingsAsync(await _bridge.GetSettingsAsync() with { AllowCdnsKeyChange = _keysUnlocked });
+        var unlocked = _keysUnlocked;
+        await Task.Run(() => _bridge.UpdateSettings(s => s with { AllowCdnsKeyChange = unlocked }));
     }
 
     private async Task UpdateKey(int index, string key)

@@ -105,8 +105,7 @@ public partial class LocalServer : LocalizedComponentBase, IDisposable
         }
 
         _policyAccepted = true;
-        var settings = await _bridge.GetSettingsAsync();
-        await _bridge.WriteSettingsAsync(settings with { LocalServerPolicyAccepted = true });
+        await SaveSettings(s => s with { LocalServerPolicyAccepted = true });
         await InvokeAsync(StateHasChanged);
     }
 
@@ -127,14 +126,13 @@ public partial class LocalServer : LocalizedComponentBase, IDisposable
         if (_selectedIndex >= _sources.Count)
             _selectedIndex = _sources.Count > 0 ? 0 : -1;
 
-        var settings = await _bridge.GetSettingsAsync();
-        await _bridge.WriteSettingsAsync(settings with { LocalServerSources = sources });
+        await SaveSettings(s => s with { LocalServerSources = sources });
         LoadCVarState();
         await InvokeAsync(StateHasChanged);
     }
 
-    private async Task SaveSettings(Func<AppSettings, AppSettings> change)
-        => await _bridge.WriteSettingsAsync(change(await _bridge.GetSettingsAsync()));
+    private Task SaveSettings(Func<AppSettings, AppSettings> change)
+        => Task.Run(() => _bridge.UpdateSettings(change));
 
     private Task OnSourceIndexSelected(int index)
     {
@@ -213,8 +211,8 @@ public partial class LocalServer : LocalizedComponentBase, IDisposable
         LoadCVarState();
         _customCVars.AddRange(unfinished);
 
-        var settings = await _bridge.GetSettingsAsync();
-        await _bridge.WriteSettingsAsync(settings with { LocalServerSources = _sources });
+        var sources = _sources;
+        await SaveSettings(s => s with { LocalServerSources = sources });
 
         _ = _snackbar.Add(L["local-server-config-saved"], Severity.Success);
     }
