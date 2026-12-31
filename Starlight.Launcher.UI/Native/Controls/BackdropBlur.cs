@@ -111,8 +111,9 @@ internal sealed class BackdropBlur : Control
             }
 
             // Two steps of two: linear sampling reads only the nearest pixels and would skip some at once.
-            using (var source = surface.Snapshot())
-            using (var pixels = source.ToShader(SKShaderTileMode.Clamp, SKShaderTileMode.Clamp, _linear, SKMatrix.CreateTranslation(-area.Left, -area.Top)))
+            var origin = gpu is null ? SKPointI.Empty : area.Location;
+            using (var source = gpu is null ? surface.Snapshot() : surface.Snapshot(area))
+            using (var pixels = source.ToShader(SKShaderTileMode.Clamp, SKShaderTileMode.Clamp, _linear, SKMatrix.CreateTranslation(origin.X - area.Left, origin.Y - area.Top)))
             using (var paint = new SKPaint { Shader = pixels })
             {
                 half.Canvas.Scale(0.5f);
