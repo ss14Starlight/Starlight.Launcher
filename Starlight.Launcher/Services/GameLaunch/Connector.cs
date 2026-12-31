@@ -142,6 +142,12 @@ public class Connector(Updater updater, IEngineManager engineManager, HttpClient
 
         var (info, parsedAddr, infoAddr) = await GetServerInfoAsync(address, cancel);
 
+        if (info.BuildInformation is not { } buildInfo)
+        {
+            Log.Error("Server {Address} did not provide build information", address);
+            throw new ConnectException(ConnectionStatus.MissingBuildInfo);
+        }
+
         using var session = _presence.BeginServerSession(
             UriHelper.GetServerStatusAddress(parsedAddr),
             displayName);
@@ -152,15 +158,12 @@ public class Connector(Updater updater, IEngineManager engineManager, HttpClient
         launch.Status = ConnectionStatus.Updating;
         session.SetState(PresenceState.DownloadingContent);
 
-        // Must have been set when retrieving build info (inferred to be automatic zipping).
-        Debug.Assert(info.BuildInformation != null, "info.BuildInformation != null");
-
         var trust = await _nullLink.GetTrustAsync(address, cancel);
-        var installation = await RunUpdateAsync(info.BuildInformation, trust, cancel);
+        var installation = await RunUpdateAsync(buildInfo, trust, cancel);
 
         var connectAddress = GetConnectAddress(info, infoAddr);
 
-        await LaunchClientWrap(launch, session, installation, info, info.BuildInformation, connectAddress, parsedAddr, false, profile, trust, cancel);
+        await LaunchClientWrap(launch, session, installation, info, buildInfo, connectAddress, parsedAddr, false, profile, trust, cancel);
     }
 
     private async Task HandlePrivacyPolicyAsync(LaunchState launch, ServerInfo info, CancellationToken cancel)

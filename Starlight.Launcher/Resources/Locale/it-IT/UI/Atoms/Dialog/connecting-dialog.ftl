@@ -37,4 +37,5 @@ connecting-dialog-confirm-unknown = Un link chiede di connettersi a { $address }
 connecting-dialog-confirm-connect = Connetti
 connecting-dialog-profile-account-missing = L'account scelto nel profilo di avvio di questo server non è più nel launcher. Accedi di nuovo o scegline un altro nel profilo.
 connecting-dialog-unsupported-platform = Il motore di gioco richiesto da questo server non ha una versione per il tuo sistema operativo o processore.
+connecting-dialog-missing-build-info = Il server non ha indicato quale build del gioco utilizza, quindi il launcher non può avviare il gioco. Riprova più tardi o contatta gli amministratori del server.
 connecting-dialog-launcher-files-missing = Mancano alcuni file del launcher necessari per avviare il gioco. Un antivirus potrebbe averli rimossi: controlla la quarantena, poi reinstalla il launcher.

@@ -37,4 +37,5 @@ connecting-dialog-confirm-unknown = A link is asking to connect to { $address }.
 connecting-dialog-confirm-connect = Connect
 connecting-dialog-profile-account-missing = The account chosen in the launch profile of this server is no longer in the launcher. Sign in to it again or pick another one in the profile.
 connecting-dialog-unsupported-platform = The game engine this server needs has no version for your operating system or processor.
+connecting-dialog-missing-build-info = The server did not report which game build it uses, so the launcher can't start the game. Try again later or contact the server's administrators.
 connecting-dialog-launcher-files-missing = Some launcher files needed to start the game are missing. An antivirus may have removed them: check its quarantine, then reinstall the launcher.

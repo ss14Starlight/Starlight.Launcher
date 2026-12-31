@@ -85,7 +85,8 @@ public sealed partial class ConnectingDialog : LocalizedComponentBase, IDisposab
         or ConnectionStatus.InsecureEngine
         or ConnectionStatus.ProfileAccountMissing
         or ConnectionStatus.UnsupportedPlatform
-        or ConnectionStatus.LauncherFilesMissing;
+        or ConnectionStatus.LauncherFilesMissing
+        or ConnectionStatus.MissingBuildInfo;
 
     private string _statusText => _launch.Status switch
     {
@@ -117,6 +118,7 @@ public sealed partial class ConnectingDialog : LocalizedComponentBase, IDisposab
         ConnectionStatus.ProfileAccountMissing => L["connecting-dialog-profile-account-missing"],
         ConnectionStatus.UnsupportedPlatform => L["connecting-dialog-unsupported-platform"],
         ConnectionStatus.LauncherFilesMissing => L["connecting-dialog-launcher-files-missing"],
+        ConnectionStatus.MissingBuildInfo => L["connecting-dialog-missing-build-info"],
         _ => L["connecting-dialog-status-starting"]
     };
 

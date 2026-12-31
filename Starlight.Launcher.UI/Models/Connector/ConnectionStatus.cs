@@ -52,5 +52,10 @@ public enum ConnectionStatus
     /// <summary>
     /// Loader is gone from the launcher folder, usually because of an antivirus.
     /// </summary>
-    LauncherFilesMissing
+    LauncherFilesMissing,
+
+    /// <summary>
+    /// Server did not say which game build it runs, so there is nothing to download.
+    /// </summary>
+    MissingBuildInfo
 }
