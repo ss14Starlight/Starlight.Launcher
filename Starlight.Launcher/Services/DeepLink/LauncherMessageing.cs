@@ -27,6 +27,8 @@ public class LauncherMessaging
 
     internal string PipeNameSuffix { get; init; } = "";
 
+    internal TimeSpan ClientTimeout { get; init; } = TimeSpan.FromSeconds(2);
+
     private const int ConnectAttempts = 5;
     private const int ConnectTimeoutMs = 500;
 
@@ -191,7 +193,9 @@ public class LauncherMessaging
         Log.Information("IPC: launcher {Version} was started, {Decision}", version, yield ? "closing to let it take over" : "staying");
 
         var reply = JsonSerializer.Serialize(new LauncherTakeOverReply(yield, Environment.ProcessId));
-        await _pipeServer!.WriteAsync(_noBomUtf8.GetBytes(reply + "\n"), cancel).ConfigureAwait(false);
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+        timeout.CancelAfter(ClientTimeout);
+        await _pipeServer!.WriteAsync(_noBomUtf8.GetBytes(reply + "\n"), timeout.Token).ConfigureAwait(false);
 
         if (yield)
             YieldRequested?.Invoke();
@@ -274,7 +278,8 @@ public class LauncherMessaging
                 {
                     while (true)
                     {
-                        var line = await reader.ReadLineAsync().WaitAsync(token).ConfigureAwait(false);
+                        using var timeout = new CancellationTokenSource(ClientTimeout);
+                        var line = await reader.ReadLineAsync(timeout.Token).AsTask().WaitAsync(token).ConfigureAwait(false);
                         if (line is null) break;
 
                         line = line.TrimStart('\uFEFF');
@@ -301,9 +306,13 @@ public class LauncherMessaging
                         }
                     }
                 }
-                catch (OperationCanceledException)
+                catch (OperationCanceledException) when (token.IsCancellationRequested)
                 {
                     throw;
+                }
+                catch (OperationCanceledException)
+                {
+                    Log.Warning("IPC: client did not respond in {Timeout}, dropping it", ClientTimeout);
                 }
                 catch (Exception e)
                 {
