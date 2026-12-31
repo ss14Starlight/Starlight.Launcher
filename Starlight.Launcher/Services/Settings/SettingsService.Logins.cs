@@ -338,17 +338,30 @@ public sealed partial class SettingsService
     {
         var key = await GetLoginKeyAsync().ConfigureAwait(false);
 
-        await _loginsLock.WaitAsync().ConfigureAwait(ConfigureAwaitOptions.ForceYielding);
+        var writeLock = _writeLocks.GetOrAdd(_loginsPath, _ => new SemaphoreSlim(1, 1));
+        await writeLock.WaitAsync().ConfigureAwait(ConfigureAwaitOptions.ForceYielding);
         try
         {
-            var json = JsonSerializer.Serialize(_logins.Values, _jsonOptions);
-            var encrypted = LoginsCipher.Encrypt(key, Encoding.UTF8.GetBytes(json));
-            _logger.LogInformation("Successfully encrypted {Number} logins!", _logins.Count);
+            byte[] json;
+            int count;
+            await _loginsLock.WaitAsync().ConfigureAwait(false);
+            try
+            {
+                json = JsonSerializer.SerializeToUtf8Bytes(_logins.Values, _jsonOptions);
+                count = _logins.Count;
+            }
+            finally
+            {
+                _ = _loginsLock.Release();
+            }
+
+            var encrypted = LoginsCipher.Encrypt(key, json);
+            _logger.LogInformation("Successfully encrypted {Number} logins!", count);
             await AtomicFile.WriteAsync(_loginsPath, encrypted).ConfigureAwait(false);
         }
         finally
         {
-            _ = _loginsLock.Release();
+            _ = writeLock.Release();
         }
     }
 
