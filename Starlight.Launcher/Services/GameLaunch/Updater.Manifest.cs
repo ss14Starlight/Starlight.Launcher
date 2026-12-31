@@ -84,7 +84,7 @@ public sealed partial class Updater
         Log.Debug("Downloading content manifest from {ContentManifestUrl}", buildInfo.ManifestUrl);
 
         var request = new HttpRequestMessage(HttpMethod.Get, buildInfo.ManifestUrl);
-        var manifestResp = await _http.SendZStdAsync(request, HttpCompletionOption.ResponseHeadersRead, cancel);
+        using var manifestResp = await _http.SendZStdAsync(request, HttpCompletionOption.ResponseHeadersRead, cancel);
         _ = manifestResp.EnsureSuccessStatusCode();
 
         var manifest = Blake2BHasherStream.CreateReader(
@@ -231,7 +231,7 @@ public sealed partial class Updater
         // Send HTTP request
 
         request.Headers.AcceptEncoding.Add(new StringWithQualityHeaderValue("zstd"));
-        var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancel);
+        using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancel);
         _ = response.EnsureSuccessStatusCode();
 
         var totalBytes = GetTotalDownloadSize(response);
@@ -530,7 +530,7 @@ public sealed partial class Updater
         // Do HTTP OPTIONS to figure out supported download protocol versions.
         var request = new HttpRequestMessage(HttpMethod.Options, url);
 
-        var resp = await _http.SendAsync(request, cancel);
+        using var resp = await _http.SendAsync(request, cancel);
         _ = resp.EnsureSuccessStatusCode();
 
         if (!resp.Headers.TryGetValues("X-Robust-Download-Min-Protocol", out var minHeaders)
