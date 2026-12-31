@@ -157,3 +157,21 @@ auth-profile-unauthorized-hint = Log in again to load the NullLink profile.
 auth-profile-unavailable-title = Could not load the profile
 auth-profile-unavailable-hint = NullLink is unreachable right now. Try again in a moment.
 auth-profile-retry = Try again
+
+# Sessions
+
+auth-sessions-title = Active sessions
+auth-sessions-hint = Devices signed in through Discord or Steam. SS14 password logins on other devices are not listed: the SS14 auth server does not report them.
+auth-sessions-current = This launcher
+auth-sessions-unknown-platform = Unknown device
+auth-sessions-dates = Signed in { $created }, last renewed { $renewed }
+auth-sessions-renewed = Last renewed { $renewed }
+auth-sessions-empty = No active sessions.
+auth-sessions-revoke = End session
+auth-sessions-revoke-current-confirm = This session belongs to this launcher. You will have to sign in again to use it here.
+auth-sessions-revoke-all = Sign out everywhere
+auth-sessions-revoke-all-confirm = All Discord and Steam sessions will end on every device, and the account will be removed from this launcher together with its SS14 login. Links to Discord and Steam stay. SS14 password logins on other devices are not affected, change the password to end them.
+auth-sessions-revoked = Session ended.
+auth-sessions-revoked-all = Signed out on all devices.
+auth-sessions-error-unauthorized = Session expired. Log in again to manage sessions.
+auth-sessions-error-unavailable = Could not reach the session service. Try again in a moment.

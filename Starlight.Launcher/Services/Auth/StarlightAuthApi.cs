@@ -46,6 +46,9 @@ public sealed class StarlightAuthApi(HttpClient http, SettingsService settings, 
     /// </summary>
     private static readonly TimeSpan _requestTimeout = TimeSpan.FromSeconds(15);
 
+    private static readonly string _platform =
+        OperatingSystem.IsWindows() ? "Windows" : OperatingSystem.IsMacOS() ? "macOS" : "Linux";
+
     /// <summary>
     ///     Read live so that changing the API URL in settings takes effect without a restart,
     ///     and so we do not capture a URL before settings finished loading.
@@ -57,7 +60,7 @@ public sealed class StarlightAuthApi(HttpClient http, SettingsService settings, 
     ///    <c>claim=true</c> asks the server to keep tokens out of the deep link.
     /// </summary>
     public string BuildLauncherLoginUrl(bool steam, string state)
-        => new Uri(ApiUrl, $"api/{(steam ? "steam" : "discord")}-auth/launcher-login?state={Uri.EscapeDataString(state)}&claim=true").ToString();
+        => new Uri(ApiUrl, $"api/{(steam ? "steam" : "discord")}-auth/launcher-login?state={Uri.EscapeDataString(state)}&claim=true&platform={_platform}").ToString();
 
     /// <summary>
     ///    Asks the auth server whether the browser login started with <paramref name="verifier"/> has finished.
@@ -415,7 +418,7 @@ public sealed class StarlightAuthApi(HttpClient http, SettingsService settings, 
             using var timeout = Linked(CancellationToken.None);
 
             using var resp = await http.PostAsJsonAsync(
-                new Uri(ApiUrl, "api/token/refresh"), new { sessionId, refreshToken }, timeout.Token);
+                new Uri(ApiUrl, "api/token/refresh"), new { sessionId, refreshToken, platform = _platform }, timeout.Token);
 
             // Expired / revoked / reuse detected -> the user genuinely has to log in again.
             if (resp.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden or HttpStatusCode.BadRequest)

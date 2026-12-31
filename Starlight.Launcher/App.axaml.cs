@@ -374,6 +374,7 @@ public class App : Application
         _ = services.AddSingleton<LoginManager>();
         _ = services.AddSingleton<StarlightAuthApi>();
         _ = services.AddSingleton<StarlightBackend>();
+        _ = services.AddSingleton<AccountSessionsService>();
         _ = services.AddSingleton<SteamAuthService>();
         _ = services.AddSingleton<DiscordAuthService>();
         _ = services.AddSingleton<ClientLogManager>();

@@ -158,3 +158,20 @@ auth-profile-unavailable-title = Impossibile caricare il profilo
 auth-profile-unavailable-hint = NullLink non è raggiungibile al momento. Riprova tra poco.
 auth-profile-retry = Riprova
 
+# Sessioni
+
+auth-sessions-title = Sessioni attive
+auth-sessions-hint = Dispositivi con accesso tramite Discord o Steam. Gli accessi con password SS14 su altri dispositivi non sono elencati: il server di autenticazione SS14 non li comunica.
+auth-sessions-current = Questo launcher
+auth-sessions-unknown-platform = Dispositivo sconosciuto
+auth-sessions-dates = Accesso { $created }, ultimo rinnovo { $renewed }
+auth-sessions-renewed = Ultimo rinnovo { $renewed }
+auth-sessions-empty = Nessuna sessione attiva.
+auth-sessions-revoke = Termina sessione
+auth-sessions-revoke-current-confirm = Questa sessione appartiene a questo launcher. Per usarla di nuovo qui dovrai accedere un'altra volta.
+auth-sessions-revoke-all = Esci ovunque
+auth-sessions-revoke-all-confirm = Tutte le sessioni Discord e Steam verranno terminate su ogni dispositivo e l'account verrà rimosso da questo launcher insieme al suo accesso SS14. I collegamenti a Discord e Steam restano. Gli accessi con password SS14 su altri dispositivi non vengono toccati, cambia la password per terminarli.
+auth-sessions-revoked = Sessione terminata.
+auth-sessions-revoked-all = Disconnesso da tutti i dispositivi.
+auth-sessions-error-unauthorized = Sessione scaduta. Accedi di nuovo per gestire le sessioni.
+auth-sessions-error-unavailable = Servizio sessioni non raggiungibile. Riprova tra poco.

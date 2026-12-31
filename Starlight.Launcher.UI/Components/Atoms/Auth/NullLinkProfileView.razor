@@ -240,5 +240,10 @@
                 </SlButton>
             </div>
         }
+
+        @if (Account.LoginInfo.DiscordToken != null || Account.LoginInfo.SteamToken != null)
+        {
+            <AccountSessionsView Account="Account" Busy="Busy" />
+        }
     </div>
 </div>

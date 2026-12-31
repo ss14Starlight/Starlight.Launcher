@@ -664,6 +664,22 @@ public sealed class LoginManager : ObservableObject, IAsyncDisposable
         }
     }
 
+    private static void ClearStarlightTokens(LoginInfo info, bool steam)
+    {
+        if (steam)
+        {
+            info.SteamToken = null;
+            info.SteamRefreshToken = null;
+            info.SteamSessionId = null;
+        }
+        else
+        {
+            info.DiscordToken = null;
+            info.DiscordRefreshToken = null;
+            info.DiscordSessionId = null;
+        }
+    }
+
     #endregion Starlight (Discord / Steam) tokens
 
     #region Public operations
@@ -848,18 +864,10 @@ public sealed class LoginManager : ObservableObject, IAsyncDisposable
             _ = await ApplyAsync(existing, info =>
             {
                 if (discordLinked)
-                {
-                    info.DiscordToken = null;
-                    info.DiscordRefreshToken = null;
-                    info.DiscordSessionId = null;
-                }
+                    ClearStarlightTokens(info, steam: false);
 
                 if (steamLinked)
-                {
-                    info.SteamToken = null;
-                    info.SteamRefreshToken = null;
-                    info.SteamSessionId = null;
-                }
+                    ClearStarlightTokens(info, steam: true);
             });
             LoginsChanged?.Invoke();
         }
@@ -929,6 +937,52 @@ public sealed class LoginManager : ObservableObject, IAsyncDisposable
         {
             _pendingLogouts = Task.WhenAll(_pendingLogouts, Task.Run(() => LogoutRemovedAsync(removed)));
         }
+    }
+
+    public async Task ForgetSessionAsync(LoggedInAccount account, string sessionId)
+    {
+        if (account is not ActiveLoginData data)
+            return;
+
+        bool empty;
+        await data.Gate.WaitAsync();
+        try
+        {
+            var info = data.LoginInfo;
+            var discord = info.DiscordSessionId == sessionId;
+            var steam = info.SteamSessionId == sessionId;
+            if (!discord && !steam)
+                return;
+
+            _ = await ApplyAsync(data, i =>
+            {
+                if (discord)
+                    ClearStarlightTokens(i, steam: false);
+
+                if (steam)
+                    ClearStarlightTokens(i, steam: true);
+            });
+
+            empty = info is { Token: null, DiscordToken: null, SteamToken: null };
+            if (!empty)
+            {
+                data.SetCredentialStates(
+                    data.RobustState,
+                    discord ? CredentialState.None : data.DiscordState,
+                    steam ? CredentialState.None : data.SteamState);
+                data.SetStatus(Combine(data.RobustState, data.DiscordState, data.SteamState));
+                await PersistAsync(info);
+            }
+        }
+        finally
+        {
+            _ = data.Gate.Release();
+        }
+
+        if (empty)
+            RemoveLogin(data.UserId);
+        else
+            LoginsChanged?.Invoke();
     }
 
     /// <summary>

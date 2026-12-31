@@ -157,3 +157,21 @@ auth-profile-unauthorized-hint = Войдите заново, чтобы заг�
 auth-profile-unavailable-title = Не удалось загрузить профиль
 auth-profile-unavailable-hint = NullLink сейчас недоступен. Попробуйте чуть позже.
 auth-profile-retry = Повторить
+
+# Сессии
+
+auth-sessions-title = Активные сессии
+auth-sessions-hint = Устройства, на которых выполнен вход через Discord или Steam. Входы по паролю SS14 на других устройствах не видны: сервер авторизации SS14 о них не сообщает.
+auth-sessions-current = Этот лаунчер
+auth-sessions-unknown-platform = Неизвестное устройство
+auth-sessions-dates = Вход { $created }, обновлена { $renewed }
+auth-sessions-renewed = Обновлена { $renewed }
+auth-sessions-empty = Активных сессий нет.
+auth-sessions-revoke = Завершить сессию
+auth-sessions-revoke-current-confirm = Это сессия текущего лаунчера. Чтобы снова использовать её здесь, придётся войти заново.
+auth-sessions-revoke-all = Выйти везде
+auth-sessions-revoke-all-confirm = Все сессии Discord и Steam завершатся на всех устройствах, а аккаунт будет удалён из этого лаунчера вместе со входом SS14. Привязки Discord и Steam сохранятся. Входы по паролю SS14 на других устройствах останутся, чтобы завершить их, смените пароль.
+auth-sessions-revoked = Сессия завершена.
+auth-sessions-revoked-all = Выполнен выход на всех устройствах.
+auth-sessions-error-unauthorized = Сессия истекла. Войдите заново, чтобы управлять сессиями.
+auth-sessions-error-unavailable = Сервис сессий недоступен. Попробуйте чуть позже.

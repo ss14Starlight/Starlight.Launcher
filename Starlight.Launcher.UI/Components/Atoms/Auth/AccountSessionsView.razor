@@ -1,0 +1,64 @@
+@using Starlight.Launcher.UI.Localization
+@using Starlight.Launcher.UI.Models.Auth
+
+@inherits LocalizedComponentBase
+
+<section class="profile-section">
+    <div class="server-head">
+        <h3 class="section-title">@L["auth-sessions-title"]</h3>
+        <div class="profile-actions">
+            <SlTooltip Text="@L["auth-profile-refresh"]">
+                <SlIconButton Icon="@Icons.Material.Filled.Refresh" Size="Size.Small"
+                               Disabled="_loading || _working" OnClick="LoadAsync" />
+            </SlTooltip>
+            <SlButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Error"
+                       StartIcon="@Icons.Material.Filled.PowerSettingsNew"
+                       Disabled="_working || Busy" OnClick="RevokeAllAsync">
+                @L["auth-sessions-revoke-all"]
+            </SlButton>
+        </div>
+    </div>
+    <SlText Typo="Typo.caption" Class="sl-text-secondary">@L["auth-sessions-hint"]</SlText>
+
+    @if (_result is { Status: AccountSessionsStatus.Success, Sessions: { } sessions })
+    {
+        @if (sessions.Length == 0)
+        {
+            <p class="section-empty">@L["auth-sessions-empty"]</p>
+        }
+        else
+        {
+            <div class="server-list">
+                @foreach (var session in sessions)
+                {
+                    <div class="server-row" @key="session.Id">
+                        <div class="server-head">
+                            <SlIcon Icon="@(session.Provider == "Steam" ? Icons.Custom.Brands.Steam : Icons.Custom.Brands.Discord)" Size="Size.Small" />
+                            <span class="server-title">@session.Provider</span>
+                            <span class="server-project">@(session.Platform ?? L["auth-sessions-unknown-platform"])</span>
+                            @if (IsCurrent(session))
+                            {
+                                <span class="profile-badge profile-badge-active">@L["auth-sessions-current"]</span>
+                            }
+                            <div class="profile-actions">
+                                <SlButton Size="Size.Small" Variant="Variant.Text" Color="Color.Error"
+                                           Disabled="_working || Busy" OnClick="() => RevokeAsync(session)">
+                                    @L["auth-sessions-revoke"]
+                                </SlButton>
+                            </div>
+                        </div>
+                        <span class="achievement-meta">@Describe(session)</span>
+                    </div>
+                }
+            </div>
+        }
+    }
+    else if (_loading)
+    {
+        <SlSkeleton Height="64px" Class="rounded-lg" />
+    }
+    else if (_result is not null)
+    {
+        <p class="section-empty">@ErrorText(_result.Status)</p>
+    }
+</section>
