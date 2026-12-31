@@ -106,11 +106,10 @@ public sealed partial class ReplaysService(HttpClient http, StarlightAuthApi sta
         {
             CullPartialDownloads();
 
-            var pinned = _downloaded.Read(doc => doc.Pinned.ToHashSet(StringComparer.OrdinalIgnoreCase));
             var known = GetKnown();
             var stale = new DirectoryInfo(_cacheDir)
                 .EnumerateFiles("*.zip")
-                .Where(f => !pinned.Contains(f.Name))
+                .Where(f => !IsPinned(f.FullName))
                 .OrderByDescending(f => f.LastWriteTimeUtc)
                 .Skip(KeepDownloaded)
                 .ToList();

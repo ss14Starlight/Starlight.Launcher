@@ -8,28 +8,70 @@ namespace Starlight.Launcher.Services.Replays;
 
 public sealed partial class ReplaysService
 {
+    private const string PinExtension = ".pin";
+
     private readonly JsonFileStore<DownloadedDocument> _downloaded =
-        new(Path.Combine(settings.GetSettings().DirLauncherData, "replays", "downloaded.json"));
+        OpenDownloaded(Path.Combine(settings.GetSettings().DirLauncherData, "replays"));
 
     internal Task FlushAsync() => _downloaded.FlushAsync();
 
     public bool IsPinned(ReplayEntry replay)
     {
         var path = LocalPath(replay);
-        var name = Path.GetFileName(path);
-        return _downloaded.Read(doc => doc.Pinned.Contains(name, StringComparer.OrdinalIgnoreCase)) && File.Exists(path);
+        return IsPinned(path) && File.Exists(path);
     }
 
     public void SetPinned(ReplayEntry replay, bool pinned)
     {
-        var name = Path.GetFileName(LocalPath(replay));
-        _downloaded.Update(doc =>
+        var path = LocalPath(replay);
+        if (pinned)
         {
-            _ = doc.Pinned.RemoveAll(p => string.Equals(p, name, StringComparison.OrdinalIgnoreCase));
-            if (pinned)
-                doc.Pinned.Add(name);
-        });
+            _ = TryCreatePin(path);
+            return;
+        }
+
+        _ = TryDelete(path + PinExtension);
+        if (!IsLegacyPinned(path))
+            return;
+
+        _downloaded.Update(doc => RemoveLegacyPin(doc, Path.GetFileName(path)));
         _ = _downloaded.FlushAsync();
+    }
+
+    private bool IsPinned(string path) => File.Exists(path + PinExtension) || IsLegacyPinned(path);
+
+    private bool IsLegacyPinned(string path)
+        => _downloaded.Read(doc => doc.Pinned.Contains(Path.GetFileName(path), StringComparer.OrdinalIgnoreCase));
+
+    private static void RemoveLegacyPin(DownloadedDocument doc, string name)
+        => _ = doc.Pinned.RemoveAll(p => string.Equals(p, name, StringComparison.OrdinalIgnoreCase));
+
+    private static bool TryCreatePin(string path)
+    {
+        try
+        {
+            File.WriteAllBytes(path + PinExtension, []);
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Log.Warning(e, "Can't pin replay {Path}", path);
+            return false;
+        }
+    }
+
+    private static JsonFileStore<DownloadedDocument> OpenDownloaded(string dir)
+    {
+        var store = new JsonFileStore<DownloadedDocument>(Path.Combine(dir, "downloaded.json"));
+
+        var moved = store.Read(doc => doc.Pinned.ToList())
+            .Where(name => !File.Exists(Path.Combine(dir, name)) || TryCreatePin(Path.Combine(dir, name)))
+            .ToList();
+
+        if (moved.Count > 0)
+            store.Update(doc => moved.ForEach(name => RemoveLegacyPin(doc, name)));
+
+        return store;
     }
 
     private List<ReplayEntry> AddDownloaded(List<ReplayEntry> listed)
