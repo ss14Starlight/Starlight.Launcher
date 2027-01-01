@@ -61,7 +61,7 @@ public sealed partial class ReplaysService(HttpClient http, StarlightAuthApi sta
             }
 
             File.SetLastWriteTimeUtc(path, DateTime.UtcNow);
-            if (pin)
+            if (pin || IsPinned(path))
                 SetPinned(replay, true);
 
             var removed = cached ? [] : Prune();
@@ -87,13 +87,14 @@ public sealed partial class ReplaysService(HttpClient http, StarlightAuthApi sta
         }
     }
 
-    private string LocalPath(ReplayEntry replay)
+    private string LocalPath(ReplayEntry replay) => Path.Combine(_cacheDir, LocalName(replay));
+
+    private static string LocalName(ReplayEntry replay)
     {
         var name = Path.GetFileName(replay.FileName);
-        if (string.IsNullOrWhiteSpace(name) || name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
-            name = $"replay-{replay.Round}.zip";
-
-        return Path.Combine(_cacheDir, name);
+        return string.IsNullOrWhiteSpace(name) || name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0
+            ? $"replay-{replay.Round}.zip"
+            : name;
     }
 
     private List<ReplayEntry> Prune()

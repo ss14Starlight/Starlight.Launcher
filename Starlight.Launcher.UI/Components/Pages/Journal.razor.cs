@@ -156,24 +156,21 @@ public partial class Journal : LocalizedComponentBase, IDisposable
         }
     }
 
-    private List<ReplayEntry> _filteredReplays
+    private List<ReplayEntry> GetFilteredReplays()
     {
-        get
-        {
-            if (_replays is null)
-                return [];
+        if (_replays is null)
+            return [];
 
-            var replays = _replays.OrderByDescending(_bridge.IsReplayPinned);
-            var q = _replaysQuery?.Trim();
-            if (string.IsNullOrEmpty(q))
-                return [.. replays];
+        var replays = _replays.OrderByDescending(_bridge.IsReplayPinned);
+        var q = _replaysQuery?.Trim();
+        if (string.IsNullOrEmpty(q))
+            return [.. replays];
 
-            var id = q.TrimStart('#');
-            return [.. replays.Where(r =>
-                r.Round.ToString(CultureInfo.InvariantCulture) == id
-                    || (r.Server?.Contains(q, StringComparison.OrdinalIgnoreCase) ?? false)
-                    || r.Date.ToString("d").Contains(q, StringComparison.OrdinalIgnoreCase))];
-        }
+        var id = q.TrimStart('#');
+        return [.. replays.Where(r =>
+            r.Round.ToString(CultureInfo.InvariantCulture) == id
+                || (r.Server?.Contains(q, StringComparison.OrdinalIgnoreCase) ?? false)
+                || r.Date.ToString("d").Contains(q, StringComparison.OrdinalIgnoreCase))];
     }
 
     private void OnTabChanged(int index)

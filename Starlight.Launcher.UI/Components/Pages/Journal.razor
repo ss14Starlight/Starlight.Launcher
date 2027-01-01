@@ -209,7 +209,7 @@
                     <SlText Typo="Typo.body2" Class="sl-text-secondary">@L["journal-replays-unavailable"]</SlText>
                 </div>
             }
-            else if (_filteredReplays.Count == 0)
+            else if (GetFilteredReplays() is var replays && replays.Count == 0)
             {
                 <div class="journal-empty">
                     <SlIcon Icon="@Icons.Material.Outlined.SearchOff" />
@@ -220,10 +220,10 @@
             {
                 <SlText Typo="Typo.caption" Class="sl-text-secondary d-block mb-2">@L[_replaysOk ? "journal-replays-hint" : "journal-replays-offline"]</SlText>
                 <div class="journal-list">
-                    <SlVirtualize Items="_filteredReplays" Context="replay" ItemSize="56" OverscanCount="6">
+                    <SlVirtualize Items="replays" Context="replay" ItemSize="56" OverscanCount="6">
                         @{
                             var downloaded = _bridge.IsReplayDownloaded(replay);
-                            var pinned = _bridge.IsReplayPinned(replay);
+                            var pinned = downloaded && _bridge.IsReplayPinned(replay);
                             var partial = downloaded || replay == _downloading ? 0 : _bridge.GetReplayPartialSize(replay);
                             var watchKey = partial == 0 ? "journal-replay-watch" : "journal-replay-continue";
                         }

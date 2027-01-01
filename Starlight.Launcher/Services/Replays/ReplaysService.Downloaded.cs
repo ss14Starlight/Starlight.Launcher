@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Serilog;
@@ -13,12 +14,33 @@ public sealed partial class ReplaysService
     private readonly JsonFileStore<DownloadedDocument> _downloaded =
         OpenDownloaded(Path.Combine(settings.GetSettings().DirLauncherData, "replays"));
 
+    private readonly Lock _pinsLock = new();
+    private PinCache? _pins;
+
+    private ConcurrentDictionary<string, byte> _pinned
+    {
+        get
+        {
+            var dir = _cacheDir;
+            if (_pins is { } pins && pins.Dir == dir)
+                return pins.Names;
+
+            lock (_pinsLock)
+            {
+                if (_pins?.Dir != dir)
+                    _pins = new PinCache(dir, LoadPinned(dir));
+
+                return _pins.Names;
+            }
+        }
+    }
+
     internal Task FlushAsync() => _downloaded.FlushAsync();
 
     public bool IsPinned(ReplayEntry replay)
     {
-        var path = LocalPath(replay);
-        return IsPinned(path) && File.Exists(path);
+        var name = LocalName(replay);
+        return _pinned.ContainsKey(name) || IsLegacyPinned(name);
     }
 
     public void SetPinned(ReplayEntry replay, bool pinned)
@@ -26,11 +48,15 @@ public sealed partial class ReplaysService
         var path = LocalPath(replay);
         if (pinned)
         {
-            _ = TryCreatePin(path);
+            if (TryCreatePin(path))
+                _pinned[Path.GetFileName(path)] = 0;
+
             return;
         }
 
-        _ = TryDelete(path + PinExtension);
+        if (TryDelete(path + PinExtension))
+            _ = _pinned.TryRemove(Path.GetFileName(path), out _);
+
         if (!IsLegacyPinned(path))
             return;
 
@@ -58,6 +84,29 @@ public sealed partial class ReplaysService
             Log.Warning(e, "Can't pin replay {Path}", path);
             return false;
         }
+    }
+
+    private static ConcurrentDictionary<string, byte> LoadPinned(string dir)
+    {
+        var pinned = new ConcurrentDictionary<string, byte>(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            if (!Directory.Exists(dir))
+                return pinned;
+
+            foreach (var pin in Directory.EnumerateFiles(dir, "*" + PinExtension))
+            {
+                var path = pin[..^PinExtension.Length];
+                if (File.Exists(path))
+                    pinned[Path.GetFileName(path)] = 0;
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Log.Warning(e, "Can't list pinned replays");
+        }
+
+        return pinned;
     }
 
     private static JsonFileStore<DownloadedDocument> OpenDownloaded(string dir)
@@ -147,6 +196,8 @@ public sealed partial class ReplaysService
 
     [GeneratedRegex(@"\d{4}_\d{2}_\d{2}-\d{2}_\d{2}")]
     private static partial Regex DateRegex();
+
+    private sealed record PinCache(string Dir, ConcurrentDictionary<string, byte> Names);
 
     private sealed class DownloadedDocument
     {
