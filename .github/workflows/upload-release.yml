@@ -18,6 +18,7 @@ permissions:
 jobs:
   upload:
     runs-on: ubuntu-latest
+    environment: release
     permissions:
       contents: write
     steps:
