@@ -162,8 +162,7 @@ public sealed class DeltaUpdateTests : IDisposable
     [Fact]
     public async Task RunningExecutable_IsReplaced()
     {
-        if (!OperatingSystem.IsWindows())
-            return;
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Windows only");
 
         CreateOldInstall();
         var exe = Path.Combine(_install, "app.exe");

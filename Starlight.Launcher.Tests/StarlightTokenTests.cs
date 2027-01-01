@@ -1,10 +1,10 @@
 using Robust.Launcher.Api.Models;
 using Robust.Launcher.Api.Models.Data;
-using Starlight.Launcher.Services.Bridge;
+using Starlight.Launcher.Services.Auth;
 
 namespace Starlight.Launcher.Tests;
 
-public sealed class ProfileTokenTests
+public sealed class StarlightTokenTests
 {
     [Theory]
     [InlineData(1, 1, null, "discord")]
@@ -16,7 +16,7 @@ public sealed class ProfileTokenTests
     [InlineData(null, null, null, null)]
     [InlineData(1, 1, "discord", "steam")]
     [InlineData(1, null, "discord", null)]
-    public void PickProfileToken_PrefersLiveToken(int? discordHours, int? steamHours, string? rejected, string? expected)
+    public void LiveTokenIsPreferred(int? discordHours, int? steamHours, string? rejected, string? expected)
     {
         var info = new LoginInfo
         {
@@ -24,7 +24,7 @@ public sealed class ProfileTokenTests
             SteamToken = Make("steam", steamHours),
         };
 
-        Assert.Equal(expected, Bridge.PickProfileToken(info, rejected));
+        Assert.Equal(expected, StarlightBackend.PickToken(info, rejected));
     }
 
     private static LoginToken? Make(string token, int? hours)

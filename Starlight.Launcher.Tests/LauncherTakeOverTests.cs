@@ -64,8 +64,7 @@ public sealed class LauncherTakeOverTests
     public async Task InstanceThatNeverAnswers_StillGetsMessages()
     {
         // Pipe path is built from the environment on Linux.
-        if (!OperatingSystem.IsWindows())
-            return;
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Windows only");
 
         var name = "Starlight.Launcher.CommandPipe_" + Convert.ToHexString(System.Text.Encoding.UTF8.GetBytes(Environment.UserName)) + _suffix;
         await using var old = new NamedPipeServerStream(

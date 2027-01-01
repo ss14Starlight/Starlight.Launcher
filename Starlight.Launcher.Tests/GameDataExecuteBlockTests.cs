@@ -11,6 +11,7 @@ public sealed class GameDataExecuteBlockTests
     [Fact]
     public void BlocksExecution_ButNotReadingWritingOrDeleting()
     {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Windows only");
         if (!OperatingSystem.IsWindows())
             return;
 

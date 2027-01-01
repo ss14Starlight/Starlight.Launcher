@@ -1,5 +1,3 @@
-using Robust.Launcher.Api.Models;
-using Robust.Launcher.Api.Models.Data;
 using Starlight.Launcher.Services.Auth;
 using Starlight.Launcher.UI.Bridge;
 using Starlight.Launcher.UI.Models.Auth;
@@ -38,13 +36,5 @@ public sealed partial class Bridge : IBridge
     }
 
     private static string? ProfileToken(LoggedInAccount account, string? rejected = null)
-        => PickProfileToken(account.LoginInfo, rejected);
-
-    internal static string? PickProfileToken(LoginInfo info, string? rejected = null)
-        => new[] { info.DiscordToken, info.SteamToken }
-            .OfType<LoginToken>()
-            .Where(x => !string.IsNullOrWhiteSpace(x.Token) && x.Token != rejected)
-            .OrderBy(x => x.IsTimeExpired())
-            .FirstOrDefault()
-            ?.Token;
+        => StarlightBackend.PickToken(account.LoginInfo, rejected);
 }
